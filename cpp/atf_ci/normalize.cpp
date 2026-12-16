@@ -78,6 +78,17 @@ static void UpdateGitfile() {
 
 // -----------------------------------------------------------------------------
 
+// True when FNAME is a tracked C or C++ source under cpp/ that no dev.targsrc row
+// compiles, so its functions never link.  dev.targsrc rows name only files that the
+// table loaded before the regeneration holds, so a file new to it has no row either.
+static bool UncompiledQ(strptr fname) {
+    bool source = StartsWithQ(fname,"cpp/") && (EndsWithQ(fname,".cpp") || EndsWithQ(fname,".c"));
+    atf_ci::FGitfile *gitfile = source ? atf_ci::ind_gitfile_Find(fname) : NULL;
+    return source && !(gitfile && gitfile->c_targsrc);
+}
+
+// -----------------------------------------------------------------------------
+
 // Regenerate dev.gitfile from the git index, then check each tracked file against
 // the filesystem and the dev.gitpath patterns.  The patterns state where each kind
 // of file lives (cpp/%.cpp, include/%.h, bin/%), so a script committed as
@@ -86,6 +97,8 @@ static void UpdateGitfile() {
 // that holds part of this one.
 // A deny pattern refuses the files it matches, whatever else matches them.  A
 // pattern has no negation, so test/%.sh with deny:Y states "no .sh" among test/%.
+// A tracked source under cpp/ needs a dev.targsrc row: a .cpp no target compiles, such as
+// the file of a dmmeta.cppsplit row without its row, fails the link of its users.
 void atf_ci::citest_gitfile() {
     UpdateGitfile();
     ind_beg(atf_ci::_db_gitpath_curs,gitpath,atf_ci::_db) {
@@ -104,13 +117,15 @@ void atf_ci::citest_gitfile() {
             }ind_end;
             bool placed=allowed && !denied;
             bool exist=FileObjectExistsQ(gitfile.gitfile);
-            if (!exist || !placed) {
-                prlog((!exist ? "atf_ci.missing_file" : "atf_ci.stray_file")
+            bool uncompiled=UncompiledQ(gitfile.gitfile);
+            if (!exist || !placed || uncompiled) {
+                prlog((!exist ? "atf_ci.missing_file" : !placed ? "atf_ci.stray_file" : "atf_ci.uncompiled_file")
                       <<Keyval("success","N")
                       <<Keyval("gitfile",gitfile.gitfile)
                       <<Keyval("comment",!exist ? "File missing from filesystem"
                                : denied ? "A dev.gitpath deny pattern refuses this file"
-                               : "No dev.gitpath pattern matches this file"));
+                               : !placed ? "No dev.gitpath pattern matches this file"
+                               : "No dev.targsrc row compiles this file: add one naming the target that links it"));
                 algo_lib::_db.exit_code=1;
             }
         }

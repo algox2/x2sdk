@@ -17,6 +17,27 @@ prints them.
 
 ### Alarm codes
 <a href="#alarm-codes"></a>
+#### addr_absent -- Fabric address absent: the node sends and hears nothing on it
+<a href="#addr_absent"></a>
+A transaction or commit process binds its fabric endpoints to the address that the
+topology gives its node's fabric interface.  When the host does not hold that
+address, at start or later, the process keeps running, but every datagram it sends
+through the interface is dropped and counted on `send_drop`, and no peer reaches
+it.  The object names the node and the address, as in
+`addr_absent@net.node-1.10.0.1.5`.  The alarm raises after the address has been
+absent for 60 seconds and clears 10 seconds after the host holds it.  Once the
+address returns, each process measures the interface's MTU and sends at its size.
+
+Causes:
+
+- A DHCP client or another network manager deleted a static address, as cloud-init's
+  dhcpcd does an hour after boot.  Check: `ip addr` on the node; the address is
+  missing from the interface.
+- The topology names an address the host never held.  Check: `node -ssim` against
+  `ip addr`.
+
+Put the address back on the interface; the process needs no restart.
+
 #### appender_offline -- Partition offline: it accepts no new data
 <a href="#appender_offline"></a>
 The partition has no writer attached, so it accepts no new data.  Publishes to it
@@ -891,6 +912,29 @@ Causes:
 The committer logs `x2cmt.read_slow` with the path and the duration in
 milliseconds.  The `lat-store_read` metrics of the named committer carry the
 full latency distribution.
+
+#### records_lost -- Records lost: no committer holds them and no floor freed them
+<a href="#records_lost"></a>
+A reader asked for records of a stream, and every committer of its partition
+answered that it lacks them, above the stream's retention floor.  No reader gets
+past the range, and no retention explains it.  The alarm names the reader's
+`x2txn` process, the stream, the partition and the range (`objtype` stream,
+`objinst` such as `x2txn-0-3./public/ssteps@/sys/txn/part-1[0,1001)`), and the
+gauge `records_lost` reads the count of positions.  It raises once the gauge has
+stood for 10 seconds and clears 20 seconds after the range reads again.  A
+committer that is silent may still hold the range, so the alarm waits for its
+answer.
+
+Causes:
+
+- A committer's volume was replaced or wiped while its peers lacked the range.
+  Check: `cmt -part -ssim`; the stores' first held positions lie above the range,
+  and `x2cmt.firstheld_break` in a committer's log names a store whose records
+  start above its applied floor.
+- A store lost segments.  Check: `metric '%n_fetch_notfound%'` grows on every
+  committer of the partition.
+
+Bring back a volume that held the range; `x2diag alarm` reports `records_lost`.
 
 #### redundancy_low -- Redundancy below promised acklevel; node loss may lose data
 <a href="#redundancy_low"></a>

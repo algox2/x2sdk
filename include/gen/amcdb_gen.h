@@ -47,6 +47,7 @@ enum amcdb_FieldIdEnum {    // amcdb.FieldId.value
     ,amcdb_FieldId_gitfile
     ,amcdb_FieldId_pbtype
     ,amcdb_FieldId_wire_type
+    ,amcdb_FieldId_descnum
     ,amcdb_FieldId_suffix
     ,amcdb_FieldId_encval
     ,amcdb_FieldId_decval
@@ -89,7 +90,32 @@ enum amcdb_FieldIdEnum {    // amcdb.FieldId.value
     ,amcdb_FieldId_value
 };
 
-enum { amcdb_FieldIdEnum_N = 55 };
+enum { amcdb_FieldIdEnum_N = 56 };
+
+
+// --- amcdb_Pbtype_descnum_Enum
+
+enum amcdb_Pbtype_descnum_Enum {            // amcdb.Pbtype.descnum
+     amcdb_Pbtype_descnum_bool       = 8
+    ,amcdb_Pbtype_descnum_bytes      = 12
+    ,amcdb_Pbtype_descnum_double     = 1
+    ,amcdb_Pbtype_descnum_enum       = 14
+    ,amcdb_Pbtype_descnum_fixed32    = 7
+    ,amcdb_Pbtype_descnum_fixed64    = 6
+    ,amcdb_Pbtype_descnum_float      = 2
+    ,amcdb_Pbtype_descnum_int32      = 5
+    ,amcdb_Pbtype_descnum_int64      = 3
+    ,amcdb_Pbtype_descnum_message    = 11   // codec emission is special-cased: nested PbufEncode/PbufDecode
+    ,amcdb_Pbtype_descnum_sfixed32   = 15
+    ,amcdb_Pbtype_descnum_sfixed64   = 16
+    ,amcdb_Pbtype_descnum_sint32     = 17
+    ,amcdb_Pbtype_descnum_sint64     = 18
+    ,amcdb_Pbtype_descnum_string     = 9
+    ,amcdb_Pbtype_descnum_uint32     = 13
+    ,amcdb_Pbtype_descnum_uint64     = 4
+};
+
+enum { amcdb_Pbtype_descnum_Enum_N = 17 };
 
 extern const char *  amcdb_Tclass_tclass_Alias;      // Alias       fconst:amcdb.Tclass.tclass/Alias
 extern const char *  amcdb_Tclass_tclass_Atree;      // Atree       fconst:amcdb.Tclass.tclass/Atree
@@ -373,6 +399,7 @@ void                 Langsrc_Print(amcdb::Langsrc& row, algo::cstring& str) __at
 struct Pbtype { // amcdb.Pbtype: Protobuf scalar type: wire type and lib_pb codec binding for the pbuf codec
     algo::Smallstr20   pbtype;      // Protobuf type name as written in dmmeta.fpbuf.pb_type
     u8                 wire_type;   //   0  Protobuf wire type: 0=varint 1=64-bit 2=length-delimited 5=32-bit
+    u8                 descnum;     //   0  Number of the type in descriptor.proto (FieldDescriptorProto.Type)
     algo::Smallstr20   suffix;      // suffix appended to the lib_pb Encode/Decode function names
     algo::Smallstr50   encval;      // Encoder value expression; $fldval is the field access expression
     algo::Smallstr50   decval;      // Decoder target expression; $fldval is the field access expression
@@ -383,6 +410,33 @@ struct Pbtype { // amcdb.Pbtype: Protobuf scalar type: wire type and lib_pb code
     // func:amcdb.Pbtype..Ctor
     inline               Pbtype() __attribute__((nothrow));
 };
+// Get value of field as enum type
+// func:amcdb.Pbtype.descnum.GetEnum
+inline amcdb_Pbtype_descnum_Enum descnum_GetEnum(const amcdb::Pbtype& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:amcdb.Pbtype.descnum.SetEnum
+inline void          descnum_SetEnum(amcdb::Pbtype& parent, amcdb_Pbtype_descnum_Enum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:amcdb.Pbtype.descnum.ToCstr
+const char*          descnum_ToCstr(const amcdb::Pbtype& parent) __attribute__((nothrow));
+// Convert descnum to a string. First, attempt conversion to a known string.
+// If no string matches, print descnum as a numeric value.
+// func:amcdb.Pbtype.descnum.Print
+void                 descnum_Print(const amcdb::Pbtype& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:amcdb.Pbtype.descnum.SetStrptrMaybe
+bool                 descnum_SetStrptrMaybe(amcdb::Pbtype& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:amcdb.Pbtype.descnum.SetStrptr
+void                 descnum_SetStrptr(amcdb::Pbtype& parent, algo::strptr rhs, amcdb_Pbtype_descnum_Enum dflt) __attribute__((nothrow));
+// Convert string to field. Return success value
+// func:amcdb.Pbtype.descnum.ReadStrptrMaybe
+bool                 descnum_ReadStrptrMaybe(amcdb::Pbtype& parent, algo::strptr rhs) __attribute__((nothrow));
+
 // func:amcdb.Pbtype..ReadFieldMaybe
 bool                 Pbtype_ReadFieldMaybe(amcdb::Pbtype& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
 // Read fields of amcdb::Pbtype from an ascii string.
@@ -391,7 +445,7 @@ bool                 Pbtype_ReadFieldMaybe(amcdb::Pbtype& parent, algo::strptr f
 bool                 Pbtype_ReadStrptrMaybe(amcdb::Pbtype &parent, algo::strptr in_str) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:amcdb.Pbtype..Init
-inline void          Pbtype_Init(amcdb::Pbtype& parent);
+void                 Pbtype_Init(amcdb::Pbtype& parent);
 // print string representation of ROW to string STR
 // cfmt:amcdb.Pbtype.String  printfmt:Tuple
 // func:amcdb.Pbtype..Print

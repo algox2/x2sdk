@@ -42,6 +42,12 @@ namespace lib_curl { // update-hdr
     // once a response arrived, whatever its HTTP status.  Read out_resp.code for
     // the outcome.
     bool Curl(lib_curl::FRequest &req, lib_curl::FResponse &out_resp);
+
+    // Return the value of header NAME of RESP, matched without case and trimmed, or empty when
+    // the answer has none.  The first such line of the last head answers: a status line starts a
+    // head, so an interim 100 Continue or a followed redirect never answers, and trailers count
+    // as the last head's.  The value points into RESP.
+    strptr GetHeader(lib_curl::FResponse &resp, strptr name);
     tempstr PrintCurlResp(lib_curl::FResponse &resp, bool nodate = false);
 
     // Take the easy handle of CALL, which a delete frees, off the multi handle that holds

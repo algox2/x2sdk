@@ -528,7 +528,7 @@ static void BeginChunk(lib_parquet::FFile &file, lib_parquet::Col &col, bool use
     if (usedict) {
         parquet::encodings_Alloc(meta).value = parquet_Encoding_value_RLE_DICTIONARY;
     }
-    ind_beg(lib_parquet::Col_path_curs, comp, col) {
+    ind_beg(algo::StringAry_ary_curs,comp,col.path) {
         parquet::path_in_schema_Alloc(meta) = comp;
     }ind_end;
     meta.codec = file.opt.codec;

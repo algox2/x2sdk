@@ -1007,13 +1007,16 @@ namespace doc { // update-hdr
     // the box in front.
     void WriteSite(algo::strptr dir, algo::strptr seed);
 
-    // Write every published document, rendered, as the TypeScript module at PATH.  The
+    // Write the published documents as two TypeScript modules: the path and title of
+    // each at PATH, and its rendered body at PATH with `.ts` replaced by `_body.ts`.
+    // The interface asks on every tile whether a document exists, and draws a body only
+    // when a reader opens one, so the bodies are a module it loads on demand.  The
     // interface shows the same documents as this tool, and rendering them once here
     // avoids a second parser giving a plainer page without the frame, line numbers and
     // stripes.  The markup carries doc's class names and the interface's stylesheet
     // supplies the color.  dev.readmefile.publish chooses the documents, since schema
-    // references and rule files are of no use to an operator.  Each row carries the
-    // title and the body after the title heading (CatalogBody).
+    // references and rule files are of no use to an operator.  A body starts after the
+    // title heading (CatalogBody).
     void WriteCatalog(algo::strptr path);
 
     // -------------------------------------------------------------------

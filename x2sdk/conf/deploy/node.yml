@@ -1,0 +1,50 @@
+# Start or restart the node of a host: stop the old node when this run replaces it,
+# run x2tune, keep the pool x2tune leaves across a reboot, then run the node.  The plays
+# of deploy.yml that start and roll the nodes run this file, with nodectr and tunectr,
+# the two containers that run-<runtime>.yml takes as ctr.
+#
+# x2tune lowers the host's huge-page pool only while no process maps a huge page, so it
+# runs after the old node stops: an upgrade that lowers a node's huge pages frees the old
+# release's pool.  A run that leaves the node alone stops nothing, and x2tune, beside the
+# running node, only grows the pool and tunes the interfaces again, as a reboot requires.
+# A refusal of x2tune (x2tune.mem_short: the pool and the node's memory exceed the host's
+# RAM) fails the host with x2tune's message; its node stays stopped until a run that
+# x2tune passes starts it.
+#
+# The stop plans the node's run in check mode: run-<runtime>.yml with ctr.stop reads what
+# the run would change, and stops the running container, pod or service the run replaces.
+
+- name: Stop the old node when this run replaces it
+  ansible.builtin.include_tasks:
+    file: run-{{ host_runtime }}.yml
+    apply:
+      check_mode: true
+  vars:
+    ctr: "{{ nodectr | combine({'stop': true}) }}"
+
+# x2tune also states the TSC rate in /etc/x2.d/tscfreq_khz, where the kernel
+# exports none (an EC2 guest), from the kernel's log, which the privileged
+# container reads.
+- name: Size the huge-page pool, state the TSC rate and tune the interfaces for the node
+  ansible.builtin.include_tasks: run-{{ host_runtime }}.yml
+  vars:
+    ctr: "{{ tunectr }}"
+
+# x2tune sizes the pool for the running kernel, and the file keeps that size
+# for the next boot, so the node finds its huge pages after a reboot.
+- name: Read the huge-page pool that x2tune sized
+  ansible.builtin.command:
+    cmd: cat /proc/sys/vm/nr_hugepages
+  register: nrhuge
+  changed_when: false
+
+- name: Keep the pool across a reboot
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/60-x2-hugepages.conf
+    mode: "0644"
+    content: "vm.nr_hugepages = {{ nrhuge.stdout }}\n"
+
+- name: Run the node
+  ansible.builtin.include_tasks: run-{{ host_runtime }}.yml
+  vars:
+    ctr: "{{ nodectr }}"

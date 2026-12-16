@@ -19,6 +19,8 @@
 
 
 #pragma once
+#include "include/gen/report_gen.h"
+#include "include/gen/algo_gen.h"
 #include "include/gen/ams_gen.h"
 //#pragma endinclude
 // gen:ns_enums
@@ -84,6 +86,7 @@ namespace lib_x2prot { struct Client; }
 namespace lib_x2prot { struct trace; }
 namespace lib_x2prot { struct FDb; }
 namespace lib_x2prot { struct FieldId; }
+namespace lib_x2prot { struct Gwprobe; }
 namespace lib_x2prot { extern struct lib_x2prot::FDb _db; }
 namespace lib_x2prot { // gen:ns_gsymbol
     extern const algo::strptr dmmeta_dispatch_lib_x2prot_Client; // "lib_x2prot.Client"
@@ -241,6 +244,18 @@ inline void          FieldId_Init(lib_x2prot::FieldId& parent);
 // cfmt:lib_x2prot.FieldId.String  printfmt:Raw
 // func:lib_x2prot.FieldId..Print
 void                 FieldId_Print(lib_x2prot::FieldId row, algo::cstring& str) __attribute__((nothrow));
+
+// --- lib_x2prot.Gwprobe
+struct Gwprobe { // lib_x2prot.Gwprobe: One gateway's node -ssim probe, the input of lib_x2prot::JudgeGwprobe
+    report::x2diag_gw   gw;       // The gateway; JudgeGwprobe sets its state
+    i32                 status;   //   0  Exit status of the x2cli that asked it
+    algo::cstring       out;      // The reply
+    // func:lib_x2prot.Gwprobe..Ctor
+    inline               Gwprobe() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_x2prot.Gwprobe..Init
+inline void          Gwprobe_Init(lib_x2prot::Gwprobe& parent);
 } // gen:ns_print_struct
 namespace lib_x2prot { // gen:ns_func
 // func:lib_x2prot...StaticCheck

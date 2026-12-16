@@ -259,9 +259,9 @@ namespace abt_md { // update-hdr
     // void mdsection_Title(abt_md::FFileSection &section); // dev.mdsection:Title
 
     // Return the help text amc generated for NAME in C++ namespace QUALIFIER, or empty.  The
-    // first ask reads cpp/gen/<QUALIFIER>_gen.cpp, then cpp/gen/<QUALIFIER>_gen_2.cpp and on
-    // while dev.gitfile lists the next one: amc splits a namespace with dmmeta.nscpp.ncpp above 1
-    // into files numbered from 2 without a gap.
+    // first ask reads cpp/gen/<QUALIFIER>_gen.cpp, then cpp/gen/<QUALIFIER>_gen_<prefix>.cpp for
+    // each split point of the namespace (dmmeta.cppsplit), where amc puts the ctypes from that
+    // prefix on.
     algo::strptr GetHelp(algo::strptr qualifier, algo::strptr name);
 
     // Update the syntax section from the subject's help text in cpp/gen/command_gen*.cpp, or the

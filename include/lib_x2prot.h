@@ -432,6 +432,18 @@ namespace lib_x2prot { // update-hdr
     // bounds its wait by it, so both read it here.
     double CmdDeadline();
 
+    // Judge the gateways of topology TOPO from one node -ssim probe each, the gate a roll waits
+    // on (x2diag gateway).  PROBE holds one row per
+    // gateway: the gateway and its node, its x2cli's exit status and the reply; NODE one row per
+    // node of the topology.  A gateway answers when GwAnswerQ.  The node view is the reply of the
+    // first gateway in PROBE order that answered (ReadNodeView); with none, every node is unknown.
+    // A gateway that does not answer is silent when its node reads up, else down: a gateway can
+    // stop answering commands while x2 records its node up (seen on EKS: cmd_stall after a pod
+    // restart), and only a command to that gateway shows it.  Set the state of each row of PROBE
+    // and NODE, and HEALTH: healthy when a gateway answered, every node reads up and every
+    // gateway answers.
+    void JudgeGwprobe(algo::strptr topo, algo::aryptr<lib_x2prot::Gwprobe> probe, algo::aryptr<report::x2diag_node> node, report::x2diag_gwhealth &health);
+
     // Return the node name NODE stands for: node-2 for the index 2, and NODE as given
     // otherwise, a name (node-2) or a key (dev2.node-2).
     tempstr NodeName(algo::strptr node);

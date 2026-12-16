@@ -253,6 +253,10 @@ namespace atf_unit { // update-hdr
     // A varint past the width or never terminated leaves the buffer and the result zero.
     // void unittest_algo_lib_DecodeVLCLERange(); // atfdb.unittest:algo_lib.DecodeVLCLERange
 
+    // Count the varint bytes of values at each byte boundary with VLCLEU64Bytes, and check
+    // that each count equals the bytes EncodeVLCLEU64 writes and the expected length.
+    // void unittest_algo_lib_VLCLEU64Bytes(); // atfdb.unittest:algo_lib.VLCLEU64Bytes
+
     // The Dec reader refuses a string whose scaled value exceeds the field's type, and
     // reads the type's own extremes, the signed minimum included.  Digits past the scale
     // are dropped, and an unsigned field refuses a leading minus.
@@ -490,6 +494,14 @@ namespace atf_unit { // update-hdr
     // 7. Check that with no figure at all the result is 0, which ApplyCpuHz refuses.
     // void unittest_algo_lib_SelectCpuHz(); // atfdb.unittest:algo_lib.SelectCpuHz
 
+    // Read the TSC rate from fake kernel logs, one row per leaf of TscKhzFromKernelLog:
+    // 1. Check that an EC2 guest's /dev/kmsg records give the refined figure, which comes after
+    // the detected one, read exactly: 2899.999 MHz is 2899999 kHz.
+    // 2. Check that dmesg's lines with only the detected figure give it.
+    // 3. Check that a figure with fewer than three decimals scales: 3000.5 MHz is 3000500 kHz.
+    // 4. Check that a log naming no TSC rate, or a line with no figure before " MHz", gives 0.
+    // void unittest_algo_lib_TscKhzFromKernelLog(); // atfdb.unittest:algo_lib.TscKhzFromKernelLog
+
     // Read the kernel state of this process and of a sleeping child, and check each:
     // 1. Read this process, and check that it reads R with no wait channel.
     // 2. Fork a child that sleeps, read it until S, and check that this takes under 5 seconds.
@@ -689,6 +701,31 @@ namespace atf_unit { // update-hdr
     // 4. Start a third sleep; check that ProcStart returns 0.
     // void unittest_algo_lib_WatcherGone(); // atfdb.unittest:algo_lib.WatcherGone
 
+    // Spawn a child with a core ceiling, and check that its soft and hard core limits are the
+    // ceiling:
+    // 1. Compute the ceiling the spawn sets for corelimitmb 2: 2,000,000 bytes, or this process's hard
+    // limit when that is lower, in the 1024-byte blocks bash's `ulimit -c` prints.
+    // 2. Start bash through SpawnStart with corelimitmb 2, and have it compare `ulimit -Sc` and
+    // `ulimit -Hc` with the ceiling.
+    // 3. Wait for it, and check that it exited 0.
+    // void unittest_algo_lib_SpawnCorelimit(); // atfdb.unittest:algo_lib.SpawnCorelimit
+
+    // Check that CoreDumpQ reads a child whose SIGQUIT handler runs as on its way to a core,
+    // and a child that ignores SIGQUIT, a gone pid, and the handler's child when asked for a dump
+    // in progress alone, as not.  A platform with no /proc reads every pid as not.
+    // void unittest_algo_lib_CoreDumpQ(); // atfdb.unittest:algo_lib.CoreDumpQ
+
+    // Accept the fatal pid only when it names this process.
+    // 1. Check that this process's pid passes
+    // 2. Check that the parent's pid, an empty value and a non-number fail
+    // void unittest_algo_lib_FatalPidQ(); // atfdb.unittest:algo_lib.FatalPidQ
+
+    // Read the build id of the running binary and of a text file; a host without ELF reads none.
+    // void unittest_algo_lib_GetBuildId(); // atfdb.unittest:algo_lib.GetBuildId
+
+    // Name the debug file of a binary in a directory and of one in the current directory.
+    // void unittest_algo_lib_GetDebugfile(); // atfdb.unittest:algo_lib.GetDebugfile
+
     // -------------------------------------------------------------------
     // cpp/atf_unit/algo_txttbl.cpp
     //
@@ -830,6 +867,31 @@ namespace atf_unit { // update-hdr
     // void unittest_lib_exec_Parallel1(); // atfdb.unittest:lib_exec.Parallel1
     // void unittest_lib_exec_TooManyFds(); // atfdb.unittest:lib_exec.TooManyFds
     // void unittest_lib_exec_Timeout(); // atfdb.unittest:lib_exec.Timeout
+
+    // Run a fast and a slow command at once under complooo, and check the order and time each
+    // reaches h_complete with:
+    // 1. Run `sleep 2` and `sleep 0.1` at once, each with RecordEnd as its hook.
+    // 2. Check that the fast one reached the hook first, then the slow one.
+    // 3. Check that the fast one's elapsed time is below the slow one's, which is at least 2 s.
+    // void unittest_lib_exec_CompleteOrder(); // atfdb.unittest:lib_exec.CompleteOrder
+
+    // Run a command that starts a background child and outlives its maxtime, and check that the
+    // limit ends both and the hook sees the alarm:
+    // 1. Run a command whose background `sleep 30` writes its pid to a file, then waits, with a
+    // maxtime of 1 s and RecordEnd as its hook.
+    // 2. Check that the hook saw the command once, with signal SIGALRM, status 1 and an elapsed
+    // time from 1 s to 10 s.
+    // 3. Check that the background child is gone: the watcher's group kill reached it.
+    // void unittest_lib_exec_TimeoutGroup(); // atfdb.unittest:lib_exec.TimeoutGroup
+
+    // Kill with SIGKILL a starter running a timed command, as a Ctrl-C or the OOM killer ends a
+    // tool, and check that the command's group ends with it long before its maxtime:
+    // 1. Fork a starter, which runs `sleep 600 & echo $! > <file>; wait` through lib_exec with a
+    // maxtime of 600 s.
+    // 2. Wait at most 10 seconds for the background sleep's pid in the file, and check that it runs.
+    // 3. Kill the starter with SIGKILL and reap it.
+    // 4. Check that the sleep ends within 10 seconds.
+    // void unittest_lib_exec_StarterGone(); // atfdb.unittest:lib_exec.StarterGone
     // void unittest_lib_exec_Dependency(); // atfdb.unittest:lib_exec.Dependency
 
     // Check that amc-generated _ToArgv forwards -debug to subprocess argv one level lower,
@@ -849,6 +911,16 @@ namespace atf_unit { // update-hdr
     // its own connection; root ignores the mode, so a run as root skips this check.
     // 4. Check that no probe socket stays in either directory.
     // void unittest_lib_exec_SshFresh(); // atfdb.unittest:lib_exec.SshFresh
+
+    // Decide ssh connection sharing from the text `ssh -G` prints, as lib_exec::GetSshFresh reads it:
+    // 1. Check that text with no control lines, and text with controlmaster false (ssh's print
+    // of ControlMaster no) beside a refusing control path, share.
+    // 2. Make temp/atf_unit.sshconfig/w and check that controlmaster auto with a control path
+    // there shares: the known negative, where a caller keeps sharing.
+    // 3. Make temp/atf_unit.sshconfig/ro with mode 500 and check that the same text with a control
+    // path there takes its own connection; root ignores the mode, so a run as root skips it.
+    // 4. Check the options a caller passes to take its own connection.
+    // void unittest_lib_exec_SshConfig(); // atfdb.unittest:lib_exec.SshConfig
 
     // -------------------------------------------------------------------
     // cpp/atf_unit/lib_http.cpp -- Unit tests for lib_http

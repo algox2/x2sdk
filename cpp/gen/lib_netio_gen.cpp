@@ -368,6 +368,20 @@ void lib_netio::FDb_Uninit() {
     algo_lib::malloc_FreeMem(_db.hostsock_elems, sizeof(lib_netio::FHostsock)*_db.hostsock_max); // (lib_netio.FDb.hostsock)
 }
 
+// --- lib_netio.FHostsock..Init
+// Set all fields to initial values.
+void lib_netio::FHostsock_Init(lib_netio::FHostsock& parent) {
+    parent.port = u16(0);
+    parent.txqueue = u32(0);
+    parent.rxqueue = u32(0);
+    parent.remport = u16(0);
+    parent.tcp = bool(false);
+    parent.listen = bool(false);
+    parent.time_wait = bool(false);
+    parent.ipv6 = bool(false);
+    parent.wild = bool(false);
+}
+
 // --- lib_netio.FieldId.value.ToCstr
 // Convert numeric value of field to one of predefined string constants.
 // If string is found, return a static C string. Otherwise, return NULL.
@@ -648,8 +662,203 @@ void lib_netio::link_RemRegion(lib_netio::Netlink& parent, i64 beg, i64 n) {
     }
 }
 
+// --- lib_netio.Netlink.addr.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<lib_netio::Addrstate> lib_netio::addr_Addary(lib_netio::Netlink& parent, algo::aryptr<lib_netio::Addrstate> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.addr_elems && rhs.elems < parent.addr_elems + parent.addr_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_netio.tary_alias  field:lib_netio.Netlink.addr  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    addr_Reserve(parent, nnew); // reserve space
+    i64 at = parent.addr_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (parent.addr_elems + at + i) lib_netio::Addrstate(rhs[i]);
+        parent.addr_n++;
+    }
+    return algo::aryptr<lib_netio::Addrstate>(parent.addr_elems + at, nnew);
+}
+
+// --- lib_netio.Netlink.addr.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+lib_netio::Addrstate& lib_netio::addr_Alloc(lib_netio::Netlink& parent) {
+    addr_Reserve(parent, 1);
+    i64 n  = parent.addr_n;
+    i64 at = n;
+    lib_netio::Addrstate *elems = parent.addr_elems;
+    new (elems + at) lib_netio::Addrstate(); // construct new element, default initializer
+    parent.addr_n = n+1;
+    return elems[at];
+}
+
+// --- lib_netio.Netlink.addr.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+lib_netio::Addrstate& lib_netio::addr_AllocAt(lib_netio::Netlink& parent, i64 at) {
+    addr_Reserve(parent, 1);
+    i64 n  = parent.addr_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("lib_netio.bad_alloc_at  field:lib_netio.Netlink.addr  comment:'index out of range'");
+    }
+    lib_netio::Addrstate *elems = parent.addr_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(lib_netio::Addrstate));
+    new (elems + at) lib_netio::Addrstate(); // construct element, default initializer
+    parent.addr_n = n+1;
+    return elems[at];
+}
+
+// --- lib_netio.Netlink.addr.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<lib_netio::Addrstate> lib_netio::addr_AllocN(lib_netio::Netlink& parent, i64 n_elems) {
+    addr_Reserve(parent, n_elems);
+    i64 old_n  = parent.addr_n;
+    i64 new_n = old_n + n_elems;
+    lib_netio::Addrstate *elems = parent.addr_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) lib_netio::Addrstate(); // construct new element, default initialize
+    }
+    parent.addr_n = new_n;
+    return algo::aryptr<lib_netio::Addrstate>(elems + old_n, n_elems);
+}
+
+// --- lib_netio.Netlink.addr.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<lib_netio::Addrstate> lib_netio::addr_AllocNAt(lib_netio::Netlink& parent, i64 n_elems, i64 at) {
+    addr_Reserve(parent, n_elems);
+    i64 n  = parent.addr_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("lib_netio.bad_alloc_n_at  field:lib_netio.Netlink.addr  comment:'index out of range'");
+    }
+    lib_netio::Addrstate *elems = parent.addr_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(lib_netio::Addrstate));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) lib_netio::Addrstate(); // construct new element, default initialize
+    }
+    parent.addr_n = n+n_elems;
+    return algo::aryptr<lib_netio::Addrstate>(elems+at,n_elems);
+}
+
+// --- lib_netio.Netlink.addr.Remove
+// Remove item by index. If index outside of range, do nothing.
+void lib_netio::addr_Remove(lib_netio::Netlink& parent, u64 i) {
+    u64 lim = parent.addr_n;
+    lib_netio::Addrstate *elems = parent.addr_elems;
+    if (i < lim) {
+        memmove(elems + i, elems + (i + 1), sizeof(lib_netio::Addrstate) * (lim - (i + 1)));
+        parent.addr_n = lim - 1;
+    }
+}
+
+// --- lib_netio.Netlink.addr.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_netio::addr_RemoveLast(lib_netio::Netlink& parent) {
+    u64 n = parent.addr_n;
+    if (n > 0) {
+        n -= 1;
+        parent.addr_n = n;
+    }
+}
+
+// --- lib_netio.Netlink.addr.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void lib_netio::addr_AbsReserve(lib_netio::Netlink& parent, i64 n) {
+    u64 old_max  = parent.addr_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.addr_elems, old_max * sizeof(lib_netio::Addrstate), new_max * sizeof(lib_netio::Addrstate));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_netio.tary_nomem  field:lib_netio.Netlink.addr  comment:'out of memory'");
+        }
+        parent.addr_elems = (lib_netio::Addrstate*)new_mem;
+        parent.addr_max = new_max;
+    }
+}
+
+// --- lib_netio.Netlink.addr.Setary
+// Copy contents of RHS to PARENT.
+void lib_netio::addr_Setary(lib_netio::Netlink& parent, lib_netio::Netlink &rhs) {
+    addr_RemoveAll(parent);
+    i64 nnew = rhs.addr_n;
+    addr_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.addr_elems + i) lib_netio::Addrstate(addr_qFind(rhs, i));
+        parent.addr_n = i + 1;
+    }
+}
+
+// --- lib_netio.Netlink.addr.Setary2
+// Copy specified array into addr, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void lib_netio::addr_Setary(lib_netio::Netlink& parent, const algo::aryptr<lib_netio::Addrstate> &rhs) {
+    addr_RemoveAll(parent);
+    addr_Addary(parent, rhs);
+}
+
+// --- lib_netio.Netlink.addr.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<lib_netio::Addrstate> lib_netio::addr_AllocNVal(lib_netio::Netlink& parent, i64 n_elems, const lib_netio::Addrstate& val) {
+    addr_Reserve(parent, n_elems);
+    i64 old_n  = parent.addr_n;
+    i64 new_n = old_n + n_elems;
+    lib_netio::Addrstate *elems = parent.addr_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) lib_netio::Addrstate(val);
+    }
+    parent.addr_n = new_n;
+    return algo::aryptr<lib_netio::Addrstate>(elems + old_n, n_elems);
+}
+
+// --- lib_netio.Netlink.addr.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void lib_netio::addr_Insary(lib_netio::Netlink& parent, algo::aryptr<lib_netio::Addrstate> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.addr_elems && rhs.elems < parent.addr_elems + parent.addr_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_netio.tary_alias  field:lib_netio.Netlink.addr  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.addr_n+1))) {
+        FatalErrorExit("lib_netio.bad_insary  field:lib_netio.Netlink.addr  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.addr_n - at;
+    addr_Reserve(parent, nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (parent.addr_elems + at + nnew + i) lib_netio::Addrstate(parent.addr_elems[at + i]);
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (parent.addr_elems + at + i) lib_netio::Addrstate(rhs[i]);
+    }
+    parent.addr_n += nnew;
+}
+
+// --- lib_netio.Netlink.addr.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void lib_netio::addr_RemRegion(lib_netio::Netlink& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.addr_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        memmove(parent.addr_elems+beg, parent.addr_elems+end, sizeof(lib_netio::Addrstate) * (parent.addr_n-end));
+        parent.addr_n -= n;
+    }
+}
+
 // --- lib_netio.Netlink..Uninit
 void lib_netio::Netlink_Uninit(lib_netio::Netlink& parent) {
+
+    // lib_netio.Netlink.addr.Uninit (Tary)  //Address states parsed from the last read, for the caller to apply
+    // remove all elements from lib_netio.Netlink.addr
+    addr_RemoveAll(parent);
+    // free memory for Tary lib_netio.Netlink.addr
+    algo_lib::malloc_FreeMem(parent.addr_elems, sizeof(lib_netio::Addrstate)*parent.addr_max); // (lib_netio.Netlink.addr)
 
     // lib_netio.Netlink.link.Uninit (Tary)  //Link states parsed from the last read, for the caller to apply
     // remove all elements from lib_netio.Netlink.link
@@ -663,6 +872,7 @@ lib_netio::Netlink& lib_netio::Netlink::operator =(const lib_netio::Netlink &rhs
     dump_want = rhs.dump_want;
     dump_inflight = rhs.dump_inflight;
     link_Setary(*this, link_Getary(const_cast<lib_netio::Netlink&>(rhs)));
+    addr_Setary(*this, addr_Getary(const_cast<lib_netio::Netlink&>(rhs)));
     return *this;
 }
 
@@ -675,6 +885,10 @@ lib_netio::Netlink& lib_netio::Netlink::operator =(const lib_netio::Netlink &rhs
     link_n     	= 0; // (lib_netio.Netlink.link)
     link_max   	= 0; // (lib_netio.Netlink.link)
     link_Setary(*this, link_Getary(const_cast<lib_netio::Netlink&>(rhs)));
+    addr_elems 	= 0; // (lib_netio.Netlink.addr)
+    addr_n     	= 0; // (lib_netio.Netlink.addr)
+    addr_max   	= 0; // (lib_netio.Netlink.addr)
+    addr_Setary(*this, addr_Getary(const_cast<lib_netio::Netlink&>(rhs)));
 }
 
 // --- lib_netio...SizeCheck

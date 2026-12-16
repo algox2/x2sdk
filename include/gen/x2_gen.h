@@ -3539,7 +3539,7 @@ struct MemberHb { // x2.MemberHb: Stream heartbeat
     x2::MemberId      member_id;     // ID of member
     x2::MemberFlags   flags;         //
     u64               next_seq;      //   0  Next seq for this member
-    u64               beg;           //   0  Holder: oldest seq it holds, [beg,next_seq); a committer partition row: at least its applied floor
+    u64               beg;           //   0  Holder: oldest seq it holds, [beg,next_seq); a committer's partition row: the floor its store applied
     u64               size_bytes;    //   0  Size in bytes (optional)
     u16               load;          //   0  Load of the member's owning proc: serve cursors on a receive proc, publish rate in K msg/s on a gateway
     u8                bpdemand;      //   0  How hard this member asks publishers to be held, 0-255; 255 = withhold their credit until it advances

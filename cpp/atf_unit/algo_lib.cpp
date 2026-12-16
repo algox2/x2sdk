@@ -1660,6 +1660,19 @@ void atf_unit::unittest_algo_lib_DecodeVLCLERange() {
     vrfyeq_(elems_N(zbuf64),11);
 }
 
+// Count the varint bytes of values at each byte boundary with VLCLEU64Bytes, and check
+// that each count equals the bytes EncodeVLCLEU64 writes and the expected length.
+void atf_unit::unittest_algo_lib_VLCLEU64Bytes() {
+    u64 value[] = {0, 127, 128, 16383, 16384, u64(1) << 63, ~u64(0)};
+    int nbyte[] = {1, 1, 2, 2, 3, 10, 10};
+    for (int i = 0; i < int(sizeof(value) / sizeof(value[0])); i++) {
+        algo::ByteAry buf;
+        algo::EncodeVLCLEU64(buf, value[i]);
+        vrfyeq_(algo::VLCLEU64Bytes(value[i]), nbyte[i]);
+        vrfyeq_(i64(algo::VLCLEU64Bytes(value[i])), ary_N(buf));
+    }
+}
+
 // -----------------------------------------------------------------------------
 
 // The Dec reader refuses a string whose scaled value exceeds the field's type, and
@@ -4127,6 +4140,27 @@ void atf_unit::unittest_algo_lib_SelectCpuHz() {
 
 // --------------------------------------------------------------------------------
 
+// Read the TSC rate from fake kernel logs, one row per leaf of TscKhzFromKernelLog:
+// 1. Check that an EC2 guest's /dev/kmsg records give the refined figure, which comes after
+//    the detected one, read exactly: 2899.999 MHz is 2899999 kHz.
+// 2. Check that dmesg's lines with only the detected figure give it.
+// 3. Check that a figure with fewer than three decimals scales: 3000.5 MHz is 3000500 kHz.
+// 4. Check that a log naming no TSC rate, or a line with no figure before " MHz", gives 0.
+void atf_unit::unittest_algo_lib_TscKhzFromKernelLog() {
+    TESTCMP(algo_lib::TscKhzFromKernelLog(
+                                          "6,1,0,-;Linux version 6.8.0-1021-aws\n"
+                                          "6,42,0,-;tsc: Detected 2899.998 MHz processor\n"
+                                          " SUBSYSTEM=cpu\n"
+                                          "6,812,1203411,-;tsc: Refined TSC clocksource calibration: 2899.999 MHz\n"
+                                          "6,813,1203420,-;clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x29cd4a3ec66\n"), u64(2899999));
+    TESTCMP(algo_lib::TscKhzFromKernelLog("[    0.000000] tsc: Detected 2599.998 MHz processor\n"), u64(2599998));
+    TESTCMP(algo_lib::TscKhzFromKernelLog("[    0.000000] tsc: Detected 3000.5 MHz processor\n"), u64(3000500));
+    TESTCMP(algo_lib::TscKhzFromKernelLog("6,1,0,-;Linux version 6.8.0\n6,2,0,-;tsc: Detected MHz processor\n"), u64(0));
+    TESTCMP(algo_lib::TscKhzFromKernelLog(""), u64(0));
+}
+
+// --------------------------------------------------------------------------------
+
 // Read the kernel state of this process and of a sleeping child, and check each:
 // 1. Read this process, and check that it reads R with no wait channel.
 // 2. Fork a child that sleeps, read it until S, and check that this takes under 5 seconds.
@@ -5016,4 +5050,126 @@ void atf_unit::unittest_algo_lib_WatcherGone() {
     TESTCMP(algo_lib::_db.exit_code, 1);
     algo_lib::_db.exit_code = 0;
     TESTCMP(algo_lib::ProcStart(third), 0);
+}
+
+// Spawn a child with a core ceiling, and check that its soft and hard core limits are the
+// ceiling:
+// 1. Compute the ceiling the spawn sets for corelimitmb 2: 2,000,000 bytes, or this process's hard
+//    limit when that is lower, in the 1024-byte blocks bash's `ulimit -c` prints.
+// 2. Start bash through SpawnStart with corelimitmb 2, and have it compare `ulimit -Sc` and
+//    `ulimit -Hc` with the ceiling.
+// 3. Wait for it, and check that it exited 0.
+void atf_unit::unittest_algo_lib_SpawnCorelimit() {
+#ifdef __linux__
+    struct rlimit rlim;
+    (void)getrlimit(RLIMIT_CORE, &rlim);
+    rlim_t want = 2000000;
+    if (rlim.rlim_max != RLIM_INFINITY && rlim.rlim_max < want) {
+        want = rlim.rlim_max;
+    }
+    algo_lib::Spawn spawn;
+    spawn.path = "/bin/bash";
+    spawn.corelimitmb = 2;
+    ary_Alloc(spawn.args) = "bash";
+    ary_Alloc(spawn.args) = "-c";
+    ary_Alloc(spawn.args) = tempstr() << "test \"$(ulimit -Sc)\" = " << u64(want / 1024) << " && test \"$(ulimit -Hc)\" = " << u64(want / 1024);
+    int pid = algo_lib::SpawnStart(spawn);
+    int status = -1;
+    if (pid > 0) {
+        (void)waitpid(pid, &status, 0);
+    }
+    vrfy(pid > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 0, tempstr() << "status:" << status << " want_blocks:" << u64(want / 1024));
+#endif
+}
+
+// -----------------------------------------------------------------------------
+
+static void CoreDumpQSlowHandler(int) {
+    usleep(3000000);
+}
+
+// Start a child that takes SIGQUIT by DISP (a handler that sleeps, or SIG_IGN) and waits,
+// send it SIGQUIT, and return whether algo_lib::CoreDumpQ, given DUMPING, reads it on the way
+// to a core within a second.  The child is killed and reaped before the return.
+static bool CoreDumpQChild(void (*disp)(int), bool dumping = false) {
+    int ready[2];
+    vrfy(pipe(ready) == 0, "atf_unit.pipe");
+    int pid = fork();
+    if (pid < 0) {
+        close(ready[0]);
+        close(ready[1]);
+    }
+    // a failed fork returns -1, which kill reads as every process of the user
+    vrfy(pid >= 0, "atf_unit.fork");
+    if (pid == 0) {
+        signal(SIGQUIT, disp);
+        ssize_t nwrite = write(ready[1], "r", 1);
+        (void)nwrite;
+        usleep(10000000);
+        _exit(0);
+    }
+    close(ready[1]);
+    char c = 0;
+    ssize_t nread = read(ready[0], &c, 1);// the child has installed its disposition
+    close(ready[0]);
+    bool ret = false;
+    if (nread == 1) {
+        kill(pid, SIGQUIT);
+        for (int i = 0; i < 20 && !ret; i++) {
+            usleep(50000);
+            ret = algo_lib::CoreDumpQ(pid, SIGQUIT, dumping);
+        }
+    }
+    kill(pid, SIGKILL);
+    int status = 0;
+    waitpid(pid, &status, 0);
+    vrfy(nread == 1, "atf_unit.child_ready");
+    return ret;
+}
+
+// Check that CoreDumpQ reads a child whose SIGQUIT handler runs as on its way to a core,
+// and a child that ignores SIGQUIT, a gone pid, and the handler's child when asked for a dump
+// in progress alone, as not.  A platform with no /proc reads every pid as not.
+void atf_unit::unittest_algo_lib_CoreDumpQ() {
+#ifdef __linux__
+    TESTCMP(CoreDumpQChild(CoreDumpQSlowHandler), true);
+#else
+    TESTCMP(CoreDumpQChild(CoreDumpQSlowHandler), false);
+#endif
+    TESTCMP(CoreDumpQChild(SIG_IGN), false);
+    TESTCMP(algo_lib::CoreDumpQ(0x3ffffff0, SIGQUIT), false);
+    // asked for a dump in progress alone, a child in its handler writes no core yet
+    TESTCMP(CoreDumpQChild(CoreDumpQSlowHandler, true), false);
+}
+
+// Accept the fatal pid only when it names this process.
+// 1. Check that this process's pid passes
+// 2. Check that the parent's pid, an empty value and a non-number fail
+void atf_unit::unittest_algo_lib_FatalPidQ() {
+    TESTCMP(algo_lib::FatalPidQ(tempstr() << getpid()), true);
+    TESTCMP(algo_lib::FatalPidQ(tempstr() << getppid()), false);
+    TESTCMP(algo_lib::FatalPidQ(""), false);
+    TESTCMP(algo_lib::FatalPidQ("x"), false);
+}
+
+// Read the build id of the running binary and of a text file; a host without ELF reads none.
+void atf_unit::unittest_algo_lib_GetBuildId() {
+    tempstr id(algo_lib::GetBuildId("/proc/self/exe"));
+#if defined(__MACH__)
+    vrfyeq_(ch_N(id), 0);
+#else
+    vrfyeq_(ch_N(id), 40);
+#endif
+    for (int i = 0; i < ch_N(id); i++) {
+        u8 digit = 0;
+        vrfy_(algo::ParseHex1(u32(id.ch_elems[i]), digit));
+    }
+    vrfyeq_(algo_lib::GetBuildId("data/dmmeta/ns.ssim"), "");
+    vrfyeq_(algo_lib::GetBuildId("temp/no-such-file"), "");
+}
+
+// Name the debug file of a binary in a directory and of one in the current directory.
+void atf_unit::unittest_algo_lib_GetDebugfile() {
+    vrfyeq_(algo_lib::GetDebugfile("build/release/acr"), "build/release/.debug/acr.debug");
+    vrfyeq_(algo_lib::GetDebugfile("acr"), ".debug/acr.debug");
 }

@@ -26,7 +26,7 @@ Usage: doc [[-key:]<string>] [options]
     -follow       int     0       Show the document reached by following this link of the page
     -html                         Render the page as HTML instead of for a terminal
     -body                         (with -html) emit only the rendered document, without the page around it
-    -catalog      string  ""      Write every published page, rendered, as a TypeScript module at this path
+    -catalog      string  ""      Write published page titles as a TypeScript module here, bodies in *_body.ts
     -site         string  ""      Write the documentation as a site of HTML files under this directory
     -sitelist     string  ""      (with -site) Draw the locations named in this file, and print the ones they link
     -maxjobs      int     0       (with -site) Pages to draw at once; 0 picks a good default
@@ -328,8 +328,13 @@ written to a file carries its own style.
 #### -body -- (with -html) emit only the rendered document, without the page around it
 <a href="#-body"></a>
 
-#### -catalog -- Write every published page, rendered, as a TypeScript module at this path
+#### -catalog -- Write published page titles as a TypeScript module here, bodies in *_body.ts
 <a href="#-catalog"></a>
+
+Write two modules: the one at this path holds the path and title of every published page,
+and the one beside it, named with `_body` before the extension, holds each rendered body.
+The interface imports the first on every page and loads the second when a reader opens a
+document.
 
 #### -site -- Write the documentation as a site of HTML files under this directory
 <a href="#-site"></a>

@@ -3,3 +3,5 @@ x2db.otlpscheme  otlpscheme:grpcs  otlpframing:grpc  comment:"OTLP/gRPC over TLS
 x2db.otlpscheme  otlpscheme:http  otlpframing:http  comment:"OTLP/HTTP in clear text"
 x2db.otlpscheme  otlpscheme:https  otlpframing:http  comment:"OTLP/HTTP over TLS"
 x2db.otlpscheme  otlpscheme:kafka  otlpframing:kafka  comment:"A Kafka broker: kafka://host:port, the bootstrap broker of the cluster"
+x2db.otlpscheme  otlpscheme:prom  otlpframing:promwrite  comment:"Prometheus remote_write 1.0 in clear text: prom://host:port[/path]"
+x2db.otlpscheme  otlpscheme:proms  otlpframing:promwrite  comment:"Prometheus remote_write 1.0 over TLS: proms://host:port[/path]"

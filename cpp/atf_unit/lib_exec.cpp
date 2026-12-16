@@ -122,6 +122,130 @@ void atf_unit::unittest_lib_exec_Timeout() {
 #endif
 }
 
+// Append the end of CMD to the list ENDED: the order commands reach h_complete in.
+static void RecordEnd(algo::StringAry &ended, lib_exec::FSyscmd &cmd) {
+    ary_Alloc(ended) = cmd.command;
+}
+
+// Run a fast and a slow command at once under complooo, and check the order and time each
+// reaches h_complete with:
+// 1. Run `sleep 2` and `sleep 0.1` at once, each with RecordEnd as its hook.
+// 2. Check that the fast one reached the hook first, then the slow one.
+// 3. Check that the fast one's elapsed time is below the slow one's, which is at least 2 s.
+void atf_unit::unittest_lib_exec_CompleteOrder() {
+    algo::StringAry ended;
+    lib_exec::_db.cmdline.maxjobs = 2;
+    lib_exec::_db.cmdline.complooo = true;
+    lib_exec::syscmd_RemoveAll();
+    lib_exec::FSyscmd &slow = lib_exec::NewCmd(NULL,NULL);
+    slow.command << "sleep 2";
+    lib_exec::FSyscmd &fast = lib_exec::NewCmd(NULL,NULL);
+    fast.command << "sleep 0.1";
+    h_complete_Set2(slow, ended, RecordEnd);
+    h_complete_Set2(fast, ended, RecordEnd);
+    lib_exec::SyscmdExecute();
+    lib_exec::_db.cmdline.complooo = false;
+    TESTCMP(ary_N(ended), 2);
+    TESTCMP(ary_qFind(ended,0), tempstr("sleep 0.1"));
+    TESTCMP(ary_qFind(ended,1), tempstr("sleep 2"));
+    TESTCMP(fast.elapsed < slow.elapsed, true);
+    TESTCMP(algo::ToSecs(slow.elapsed) >= 2.0, true);
+}
+
+// --------------------------------------------------------------------------------
+
+// Run a command that starts a background child and outlives its maxtime, and check that the
+// limit ends both and the hook sees the alarm:
+// 1. Run a command whose background `sleep 30` writes its pid to a file, then waits, with a
+//    maxtime of 1 s and RecordEnd as its hook.
+// 2. Check that the hook saw the command once, with signal SIGALRM, status 1 and an elapsed
+//    time from 1 s to 10 s.
+// 3. Check that the background child is gone: the watcher's group kill reached it.
+void atf_unit::unittest_lib_exec_TimeoutGroup() {
+#ifdef __linux__
+    algo::StringAry ended;
+    tempstr pidfile(tempstr() << "temp/atf_unit.lib_exec.TimeoutGroup." << getpid());
+    lib_exec::syscmd_RemoveAll();
+    lib_exec::FSyscmd &cmd = lib_exec::NewCmd(NULL,NULL);
+    cmd.maxtime = 1;
+    cmd.command << "sleep 30 & echo $! > " << pidfile << "; wait";
+    h_complete_Set2(cmd, ended, RecordEnd);
+    lib_exec::SyscmdExecute();
+    TESTCMP(ary_N(ended), 1);
+    TESTCMP(cmd.signal, SIGALRM);
+    TESTCMP(cmd.status, 1);
+    TESTCMP(algo::ToSecs(cmd.elapsed) >= 1.0, true);
+    TESTCMP(algo::ToSecs(cmd.elapsed) < 10.0, true);
+    i32 child = 0;
+    (void)i32_ReadStrptrMaybe(child, Trimmed(algo::FileToString(pidfile)));
+    unlink(Zeroterm(pidfile));
+    TESTCMP(child > 0, true);
+    // the reaper of the killed child is init, which reaps at once; allow it a moment
+    bool gone = false;
+    for (int i = 0; i < 50 && !gone; i++) {
+        gone = kill(child, 0) != 0;
+        if (!gone) {
+            algo::SleepMsec(100);
+        }
+    }
+    TESTCMP(gone, true);
+#endif
+}
+
+// --------------------------------------------------------------------------------
+
+// Return whether process PID has ended: it is gone, or a zombie its new parent has not reaped.
+static bool ExecPidEndedQ(i32 pid) {
+    algo::cstring state;
+    algo::cstring wchan;
+    return !algo_lib::ProcKernelState(pid, state, wchan) || state == "Z";
+}
+
+// Kill with SIGKILL a starter running a timed command, as a Ctrl-C or the OOM killer ends a
+// tool, and check that the command's group ends with it long before its maxtime:
+// 1. Fork a starter, which runs `sleep 600 & echo $! > <file>; wait` through lib_exec with a
+//    maxtime of 600 s.
+// 2. Wait at most 10 seconds for the background sleep's pid in the file, and check that it runs.
+// 3. Kill the starter with SIGKILL and reap it.
+// 4. Check that the sleep ends within 10 seconds.
+void atf_unit::unittest_lib_exec_StarterGone() {
+#ifdef __linux__
+    tempstr pidfile(tempstr() << "temp/atf_unit.lib_exec.StarterGone." << getpid());
+    unlink(Zeroterm(pidfile));
+    int starter = algo_lib::ForkChild();
+    if (starter == 0) {
+        lib_exec::syscmd_RemoveAll();
+        lib_exec::FSyscmd &cmd = lib_exec::NewCmd(NULL,NULL);
+        cmd.maxtime = 600;
+        cmd.command << "sleep 600 & echo $! > " << pidfile << "; wait";
+        (void)lib_exec::SyscmdExecute();
+        _exit(1);
+    }
+    vrfy(starter > 0, "fork failed");
+    i32 sleeper = 0;
+    ind_beg(algo::retry_curs, retry, 10.0, true) {
+        (void)i32_ReadStrptrMaybe(sleeper, Trimmed(algo::FileToString(pidfile)));
+        retry.accept = sleeper > 0;
+        retry.comment << "the timed command wrote its sleep's pid";
+    }ind_end;
+    unlink(Zeroterm(pidfile));
+    bool runs = sleeper > 0 && !ExecPidEndedQ(sleeper);
+    (void)kill(starter, SIGKILL);
+    (void)waitpid(starter, NULL, 0);
+    vrfy(runs, tempstr() << "the timed command's sleep never ran" << Keyval("sleeper", sleeper));
+    bool ended = false;
+    ind_beg(algo::retry_curs, retry, 10.0, true) {
+        ended = ExecPidEndedQ(sleeper);
+        retry.accept = ended;
+        retry.comment << "the timed group of the killed starter has ended";
+    }ind_end;
+    if (!ended) {
+        (void)kill(sleeper, SIGKILL);
+    }
+    TESTCMP(ended, true);
+#endif
+}
+
 // --------------------------------------------------------------------------------
 
 void atf_unit::unittest_lib_exec_Dependency() {
@@ -292,4 +416,30 @@ void atf_unit::unittest_lib_exec_SshFresh() {
     }ind_end;
     TESTCMP(nentry, 0);
     algo::RemDirRecurse("temp/atf_unit.sshfresh", true);
+}
+
+// -----------------------------------------------------------------------------
+
+// Decide ssh connection sharing from the text `ssh -G` prints, as lib_exec::GetSshFresh reads it:
+// 1. Check that text with no control lines, and text with controlmaster false (ssh's print
+//    of ControlMaster no) beside a refusing control path, share.
+// 2. Make temp/atf_unit.sshconfig/w and check that controlmaster auto with a control path
+//    there shares: the known negative, where a caller keeps sharing.
+// 3. Make temp/atf_unit.sshconfig/ro with mode 500 and check that the same text with a control
+//    path there takes its own connection; root ignores the mode, so a run as root skips it.
+// 4. Check the options a caller passes to take its own connection.
+void atf_unit::unittest_lib_exec_SshConfig() {
+    algo::RemDirRecurse("temp/atf_unit.sshconfig", true);
+    algo::CreateDirRecurse("temp/atf_unit.sshconfig/w");
+    algo::CreateDirRecurse("temp/atf_unit.sshconfig/ro");
+    chmod("temp/atf_unit.sshconfig/ro", 0500);
+    TESTCMP(lib_exec::ParseSshFresh("user dkrusr\nhostname h1\nport 22\n"), false);
+    TESTCMP(lib_exec::ParseSshFresh("controlmaster false\ncontrolpath temp/atf_unit.sshconfig/ro/cm-0123\n"), false);
+    TESTCMP(lib_exec::ParseSshFresh("user dkrusr\ncontrolmaster auto\ncontrolpath temp/atf_unit.sshconfig/w/cm-0123\ncontrolpersist 600\n"), false);
+    if (getuid() != 0) {
+        TESTCMP(lib_exec::ParseSshFresh("user dkrusr\ncontrolmaster auto\ncontrolpath temp/atf_unit.sshconfig/ro/cm-0123\ncontrolpersist 600\n"), true);
+    }
+    chmod("temp/atf_unit.sshconfig/ro", 0700);
+    TESTCMP(lib_exec::SshFreshOpts(), strptr("-o ControlMaster=no -o ControlPath=none"));
+    algo::RemDirRecurse("temp/atf_unit.sshconfig", true);
 }

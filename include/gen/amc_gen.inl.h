@@ -634,6 +634,22 @@ inline  amc::FCppfunc::~FCppfunc() {
     amc::FCppfunc_Uninit(*this);
 }
 
+// --- amc.FCppsplit..Init
+// Set all fields to initial values.
+inline void amc::FCppsplit_Init(amc::FCppsplit& parent) {
+    parent.ns_c_cppsplit_in_ary = bool(false);
+}
+
+// --- amc.FCppsplit..Ctor
+inline  amc::FCppsplit::FCppsplit() {
+    amc::FCppsplit_Init(*this);
+}
+
+// --- amc.FCppsplit..Dtor
+inline  amc::FCppsplit::~FCppsplit() {
+    amc::FCppsplit_Uninit(*this);
+}
+
 // --- amc.FCppsym..Init
 // Set all fields to initial values.
 inline void amc::FCppsym_Init(amc::FCppsym& parent) {
@@ -10315,6 +10331,48 @@ inline i32 amc::ind_thrifttype_N() {
     return _db.ind_thrifttype_n;
 }
 
+// --- amc.FDb.cppsplit.EmptyQ
+// Return true if index is empty
+inline bool amc::cppsplit_EmptyQ() {
+    return _db.cppsplit_n == 0;
+}
+
+// --- amc.FDb.cppsplit.Find
+// Look up row by row id. Return NULL if out of range
+inline amc::FCppsplit* amc::cppsplit_Find(u64 t) {
+    amc::FCppsplit *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.cppsplit_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.cppsplit_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- amc.FDb.cppsplit.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline amc::FCppsplit* amc::cppsplit_Last() {
+    return cppsplit_Find(u64(_db.cppsplit_n-1));
+}
+
+// --- amc.FDb.cppsplit.N
+// Return number of items in the pool
+inline i64 amc::cppsplit_N() {
+    return _db.cppsplit_n;
+}
+
+// --- amc.FDb.cppsplit.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline amc::FCppsplit& amc::cppsplit_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.cppsplit_lary[bsr][index];
+}
+
 // --- amc.FDb.jsbltin.AllocMem
 // Allocate space for one element. If no memory available, return NULL.
 inline void* amc::jsbltin_AllocMem() {
@@ -14505,6 +14563,31 @@ inline amc::FThrifttype& amc::_db_thrifttype_curs_Access(_db_thrifttype_curs &cu
     return thrifttype_qFind(u64(curs.index));
 }
 
+// --- amc.FDb.cppsplit_curs.Reset
+// cursor points to valid item
+inline void amc::_db_cppsplit_curs_Reset(_db_cppsplit_curs &curs, amc::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- amc.FDb.cppsplit_curs.ValidQ
+// cursor points to valid item
+inline bool amc::_db_cppsplit_curs_ValidQ(_db_cppsplit_curs &curs) {
+    return curs.index < _db.cppsplit_n;
+}
+
+// --- amc.FDb.cppsplit_curs.Next
+// proceed to next item
+inline void amc::_db_cppsplit_curs_Next(_db_cppsplit_curs &curs) {
+    curs.index++;
+}
+
+// --- amc.FDb.cppsplit_curs.Access
+// item access
+inline amc::FCppsplit& amc::_db_cppsplit_curs_Access(_db_cppsplit_curs &curs) {
+    return cppsplit_qFind(u64(curs.index));
+}
+
 // --- amc.FDb.jsbltin_curs.Reset
 // cursor points to valid item
 inline void amc::_db_jsbltin_curs_Reset(_db_jsbltin_curs &curs, amc::FDb &parent) {
@@ -18478,74 +18561,6 @@ inline void amc::c_main_Remove(amc::FNs& parent, amc::FMain& row) {
     }
 }
 
-// --- amc.FNs.include.EmptyQ
-// Return true if index is empty
-inline bool amc::include_EmptyQ(amc::FNs& parent) {
-    return parent.include_n == 0;
-}
-
-// --- amc.FNs.include.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* amc::include_Find(amc::FNs& parent, u64 t) {
-    u64 idx = t;
-    u64 lim = parent.include_n;
-    if (idx >= lim) return NULL;
-    return parent.include_elems + idx;
-}
-
-// --- amc.FNs.include.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> amc::include_Getary(const amc::FNs& parent) {
-    return algo::aryptr<algo::cstring>(parent.include_elems, parent.include_n);
-}
-
-// --- amc.FNs.include.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* amc::include_Last(amc::FNs& parent) {
-    return include_Find(parent, u64(parent.include_n-1));
-}
-
-// --- amc.FNs.include.Max
-// Return max. number of items in the array
-inline i64 amc::include_Max(amc::FNs& parent) {
-    (void)parent;
-    return parent.include_max;
-}
-
-// --- amc.FNs.include.N
-// Return number of items in the array
-inline i64 amc::include_N(const amc::FNs& parent) {
-    return parent.include_n;
-}
-
-// --- amc.FNs.include.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void amc::include_Reserve(amc::FNs& parent, i64 n) {
-    u64 new_n = parent.include_n + n;
-    if (UNLIKELY(new_n > parent.include_max)) {
-        include_AbsReserve(parent, new_n);
-    }
-}
-
-// --- amc.FNs.include.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& amc::include_qFind(amc::FNs& parent, u64 t) {
-    return parent.include_elems[t];
-}
-
-// --- amc.FNs.include.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& amc::include_qLast(amc::FNs& parent) {
-    return include_qFind(parent, u64(parent.include_n-1));
-}
-
-// --- amc.FNs.include.rowid_Get
-// Return row id of specified element
-inline u64 amc::include_rowid_Get(amc::FNs& parent, algo::cstring &elem) {
-    u64 id = &elem - parent.include_elems;
-    return u64(id);
-}
-
 // --- amc.FNs.c_dispsig.EmptyQ
 // Return true if index is empty
 inline bool amc::c_dispsig_EmptyQ(amc::FNs& parent) {
@@ -19294,6 +19309,64 @@ inline void amc::c_nsversion_Remove(amc::FNs& parent, amc::FNsversion& row) {
     }
 }
 
+// --- amc.FNs.c_cppsplit.EmptyQ
+// Return true if index is empty
+inline bool amc::c_cppsplit_EmptyQ(amc::FNs& parent) {
+    return parent.c_cppsplit_n == 0;
+}
+
+// --- amc.FNs.c_cppsplit.Find
+// Look up row by row id. Return NULL if out of range
+inline amc::FCppsplit* amc::c_cppsplit_Find(amc::FNs& parent, u64 t) {
+    amc::FCppsplit *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_cppsplit_n;
+    if (idx < lim) {
+        retval = parent.c_cppsplit_elems[idx];
+    }
+    return retval;
+}
+
+// --- amc.FNs.c_cppsplit.Getary
+// Return array of pointers
+inline algo::aryptr<amc::FCppsplit*> amc::c_cppsplit_Getary(amc::FNs& parent) {
+    return algo::aryptr<amc::FCppsplit*>(parent.c_cppsplit_elems, parent.c_cppsplit_n);
+}
+
+// --- amc.FNs.c_cppsplit.N
+// Return number of items in the pointer array
+inline i64 amc::c_cppsplit_N(const amc::FNs& parent) {
+    return parent.c_cppsplit_n;
+}
+
+// --- amc.FNs.c_cppsplit.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void amc::c_cppsplit_RemoveAll(amc::FNs& parent) {
+    for (u64 i = 0; i < parent.c_cppsplit_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_cppsplit_elems[i]->ns_c_cppsplit_in_ary = false;
+    }
+    parent.c_cppsplit_n = 0;
+}
+
+// --- amc.FNs.c_cppsplit.qFind
+// Return reference without bounds checking
+inline amc::FCppsplit& amc::c_cppsplit_qFind(amc::FNs& parent, u64 idx) {
+    return *parent.c_cppsplit_elems[idx];
+}
+
+// --- amc.FNs.c_cppsplit.InAryQ
+// True if row is in any ptrary instance
+inline bool amc::ns_c_cppsplit_InAryQ(amc::FCppsplit& row) {
+    return row.ns_c_cppsplit_in_ary;
+}
+
+// --- amc.FNs.c_cppsplit.qLast
+// Reference to last element without bounds checking
+inline amc::FCppsplit& amc::c_cppsplit_qLast(amc::FNs& parent) {
+    return *parent.c_cppsplit_elems[parent.c_cppsplit_n-1];
+}
+
 // --- amc.FNs.c_ctype_curs.Reset
 inline void amc::ns_c_ctype_curs_Reset(ns_c_ctype_curs &curs, amc::FNs &parent) {
     curs.elems = parent.c_ctype_elems;
@@ -19392,31 +19465,6 @@ inline void amc::ns_c_gstatic_curs_Next(ns_c_gstatic_curs &curs) {
 // item access
 inline amc::FGstatic& amc::ns_c_gstatic_curs_Access(ns_c_gstatic_curs &curs) {
     return *curs.elems[curs.index];
-}
-
-// --- amc.FNs.include_curs.Next
-// proceed to next item
-inline void amc::ns_include_curs_Next(ns_include_curs &curs) {
-    curs.index++;
-}
-
-// --- amc.FNs.include_curs.Reset
-inline void amc::ns_include_curs_Reset(ns_include_curs &curs, amc::FNs &parent) {
-    curs.elems = parent.include_elems;
-    curs.n_elems = parent.include_n;
-    curs.index = 0;
-}
-
-// --- amc.FNs.include_curs.ValidQ
-// cursor points to valid item
-inline bool amc::ns_include_curs_ValidQ(ns_include_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- amc.FNs.include_curs.Access
-// item access
-inline algo::cstring& amc::ns_include_curs_Access(ns_include_curs &curs) {
-    return curs.elems[curs.index];
 }
 
 // --- amc.FNs.c_dispsig_curs.Reset
@@ -19694,6 +19742,31 @@ inline amc::FNsinclude& amc::ns_c_nsinclude_curs_Access(ns_c_nsinclude_curs &cur
     return *curs.elems[curs.index];
 }
 
+// --- amc.FNs.c_cppsplit_curs.Reset
+inline void amc::ns_c_cppsplit_curs_Reset(ns_c_cppsplit_curs &curs, amc::FNs &parent) {
+    curs.elems = parent.c_cppsplit_elems;
+    curs.n_elems = parent.c_cppsplit_n;
+    curs.index = 0;
+}
+
+// --- amc.FNs.c_cppsplit_curs.ValidQ
+// cursor points to valid item
+inline bool amc::ns_c_cppsplit_curs_ValidQ(ns_c_cppsplit_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- amc.FNs.c_cppsplit_curs.Next
+// proceed to next item
+inline void amc::ns_c_cppsplit_curs_Next(ns_c_cppsplit_curs &curs) {
+    curs.index++;
+}
+
+// --- amc.FNs.c_cppsplit_curs.Access
+// item access
+inline amc::FCppsplit& amc::ns_c_cppsplit_curs_Access(ns_c_cppsplit_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
 // --- amc.FNs..Ctor
 inline  amc::FNs::FNs() {
     amc::FNs_Init(*this);
@@ -19704,15 +19777,8 @@ inline  amc::FNs::~FNs() {
     amc::FNs_Uninit(*this);
 }
 
-// --- amc.FNscpp..Init
-// Set all fields to initial values.
-inline void amc::FNscpp_Init(amc::FNscpp& parent) {
-    parent.ncpp = u32(1);
-}
-
 // --- amc.FNscpp..Ctor
 inline  amc::FNscpp::FNscpp() {
-    amc::FNscpp_Init(*this);
 }
 
 // --- amc.FNscpp..Dtor
@@ -19887,15 +19953,6 @@ inline  amc::FPbsyntax::FPbsyntax() {
 // --- amc.FPbsyntax..Dtor
 inline  amc::FPbsyntax::~FPbsyntax() {
     amc::FPbsyntax_Uninit(*this);
-}
-
-// --- amc.FPbtype..Init
-// Set all fields to initial values.
-inline void amc::FPbtype_Init(amc::FPbtype& parent) {
-    parent.wire_type = u8(0);
-    parent.argtype = algo::strptr("");
-    parent.ind_pbtype_next = (amc::FPbtype*)-1; // (amc.FDb.ind_pbtype) not-in-hash
-    parent.ind_pbtype_hashval = 0; // stored hash value
 }
 
 // --- amc.FPbtype..Ctor

@@ -44,7 +44,9 @@ amc ->             case 1: {
 amc ->                 if (pb_wire_type == 0) {
 amc ->                     u32 val_tmp = u32();
 amc ->                     ok = ok && lib_pb::DecodeVarintU32(buf,val_tmp);
-amc ->                     val_Set(parent, val_tmp);
+amc ->                     if (ok) {
+amc ->                         val_Set(parent, val_tmp);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }

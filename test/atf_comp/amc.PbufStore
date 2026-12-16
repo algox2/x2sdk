@@ -49,6 +49,8 @@ amc <- dmmeta.fpbuf  field:pbt.Msg.slice  field_number:5  pb_type:uint32  packed
 amc <- dmmeta.fpbuf  field:pbt.Msg.netval  field_number:6  pb_type:uint32  packed:N  comment:''
 amc <- dmmeta.fpbuf  field:pbt.Msg.computed  field_number:7  pb_type:message  packed:N  comment:''
 amc <- dmmeta.fpbuf  field:pbt.Msg.cond  field_number:8  pb_type:bool  packed:N  comment:''
+amc <- dmmeta.fpbufalways  field:pbt.Msg.bare  comment:''
+amc <- dmmeta.fpbufalways  field:pbt.Msg.computed  comment:''
 amc <- dmmeta.ctype  ctype:pbt.Rep  comment:"the repeated controls: every occurrence appends through Alloc"
 amc <- dmmeta.field  field:pbt.Rep.pmask  arg:u32  reftype:Val  dflt:''  comment:''
 amc <- dmmeta.pmaskfld  field:pbt.Rep.pmask  filter_print:N  comment:''
@@ -83,7 +85,9 @@ amc ->             } break;
 amc ->             case 2: {
 amc ->                 if (pb_wire_type == 0) {
 amc ->                     ok = ok && lib_pb::DecodeVarintU32(buf,parent.opt);
-amc ->                     opt_SetPresent(parent);
+amc ->                     if (ok) {
+amc ->                         opt_SetPresent(parent);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }
@@ -102,7 +106,9 @@ amc ->                 if (pb_wire_type == 2) {
 amc ->                     algo::memptr sub_sub;
 amc ->                     ok = ok && lib_pb::DecodeSubmsg(buf,sub_sub);
 amc ->                     ok = ok && pbt::Sub_PbufDecode(sub_sub,parent.sub);
-amc ->                     sub_SetPresent(parent);
+amc ->                     if (ok) {
+amc ->                         sub_SetPresent(parent);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }
@@ -111,8 +117,10 @@ amc ->             case 5: {
 amc ->                 if (pb_wire_type == 0) {
 amc ->                     u32 slice_tmp = u32();
 amc ->                     ok = ok && lib_pb::DecodeVarintU32(buf,slice_tmp);
-amc ->                     slice_Set(parent, slice_tmp);
-amc ->                     slice_SetPresent(parent);
+amc ->                     if (ok) {
+amc ->                         slice_Set(parent, slice_tmp);
+amc ->                         slice_SetPresent(parent);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }
@@ -121,7 +129,9 @@ amc ->             case 6: {
 amc ->                 if (pb_wire_type == 0) {
 amc ->                     u32 netval_tmp = u32();
 amc ->                     ok = ok && lib_pb::DecodeVarintU32(buf,netval_tmp);
-amc ->                     netval_Set(parent, netval_tmp);
+amc ->                     if (ok) {
+amc ->                         netval_Set(parent, netval_tmp);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }
@@ -132,7 +142,9 @@ amc ->                     pbt::Sub computed_tmp(computed_Get(parent));
 amc ->                     algo::memptr computed_sub;
 amc ->                     ok = ok && lib_pb::DecodeSubmsg(buf,computed_sub);
 amc ->                     ok = ok && pbt::Sub_PbufDecode(computed_sub,computed_tmp);
-amc ->                     computed_Set(parent, computed_tmp);
+amc ->                     if (ok) {
+amc ->                         computed_Set(parent, computed_tmp);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }
@@ -141,7 +153,9 @@ amc ->             case 8: {
 amc ->                 if (pb_wire_type == 0) {
 amc ->                     bool cond_tmp = bool();
 amc ->                     ok = ok && lib_pb::DecodeBool(buf,cond_tmp);
-amc ->                     cond_Set(parent, cond_tmp);
+amc ->                     if (ok) {
+amc ->                         cond_Set(parent, cond_tmp);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }
@@ -172,15 +186,27 @@ amc ->                     algo::memptr tag_packed;
 amc ->                     ok = ok && lib_pb::DecodeSubmsg(buf,tag_packed);
 amc ->                     while (ok && elems_N(tag_packed) > 0) {
 amc ->                         u64 tag_max0 = parent.tag_max;
-amc ->                         ok = ok && lib_pb::DecodeVarintU32(tag_packed,tag_Alloc(parent));
+amc ->                         u32 &tag_new = tag_Alloc(parent);
+amc ->                         ok = ok && lib_pb::DecodeVarintU32(tag_packed,tag_new);
 amc ->                         ok = ok && algo_lib::WireDecodeAlloc(i64(parent.tag_max - tag_max0) * i64(sizeof(u32)));
+amc ->                         if (!ok) {
+amc ->                             tag_RemoveLast(parent);
+amc ->                         }
 amc ->                     }
-amc ->                     tag_SetPresent(parent);
+amc ->                     if (ok) {
+amc ->                         tag_SetPresent(parent);
+amc ->                     }
 amc ->                 } else if (pb_wire_type == 0) {
 amc ->                     u64 tag_max0 = parent.tag_max;
-amc ->                     ok = ok && lib_pb::DecodeVarintU32(buf,tag_Alloc(parent));
+amc ->                     u32 &tag_new = tag_Alloc(parent);
+amc ->                     ok = ok && lib_pb::DecodeVarintU32(buf,tag_new);
 amc ->                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.tag_max - tag_max0) * i64(sizeof(u32)));
-amc ->                     tag_SetPresent(parent);
+amc ->                     if (!ok) {
+amc ->                         tag_RemoveLast(parent);
+amc ->                     }
+amc ->                     if (ok) {
+amc ->                         tag_SetPresent(parent);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }
@@ -188,10 +214,14 @@ amc ->             } break;
 amc ->             case 2: {
 amc ->                 if (pb_wire_type == 2) {
 amc ->                     u64 item_max0 = parent.item_max;
+amc ->                     pbt::Sub &item_new = item_Alloc(parent);
 amc ->                     algo::memptr item_sub;
 amc ->                     ok = ok && lib_pb::DecodeSubmsg(buf,item_sub);
-amc ->                     ok = ok && pbt::Sub_PbufDecode(item_sub,item_Alloc(parent));
+amc ->                     ok = ok && pbt::Sub_PbufDecode(item_sub,item_new);
 amc ->                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.item_max - item_max0) * i64(sizeof(pbt::Sub)));
+amc ->                     if (!ok) {
+amc ->                         item_RemoveLast(parent);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }

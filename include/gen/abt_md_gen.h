@@ -55,67 +55,69 @@ enum abt_md_TableIdEnum {                        // abt_md.TableId.value
     ,abt_md_TableId_x2db_cmdsample        = 3    // x2db.cmdsample -> abt_md.FCmdsample
     ,abt_md_TableId_atfdb_Comptest        = 4    // atfdb.Comptest -> abt_md.FComptest
     ,abt_md_TableId_atfdb_comptest        = 4    // atfdb.comptest -> abt_md.FComptest
-    ,abt_md_TableId_dmmeta_Cstr           = 5    // dmmeta.Cstr -> abt_md.FCstr
-    ,abt_md_TableId_dmmeta_cstr           = 5    // dmmeta.cstr -> abt_md.FCstr
-    ,abt_md_TableId_x2db_Ctlctype         = 6    // x2db.Ctlctype -> abt_md.FCtlctype
-    ,abt_md_TableId_x2db_ctlctype         = 6    // x2db.ctlctype -> abt_md.FCtlctype
-    ,abt_md_TableId_dmmeta_Ctype          = 7    // dmmeta.Ctype -> abt_md.FCtype
-    ,abt_md_TableId_dmmeta_ctype          = 7    // dmmeta.ctype -> abt_md.FCtype
-    ,abt_md_TableId_dmmeta_Dispatch       = 8    // dmmeta.Dispatch -> abt_md.FDispatch
-    ,abt_md_TableId_dmmeta_dispatch       = 8    // dmmeta.dispatch -> abt_md.FDispatch
-    ,abt_md_TableId_dmmeta_DispatchMsg    = 9    // dmmeta.DispatchMsg -> abt_md.FDispatchMsg
-    ,abt_md_TableId_dmmeta_dispatch_msg   = 9    // dmmeta.dispatch_msg -> abt_md.FDispatchMsg
-    ,abt_md_TableId_dmmeta_Fconst         = 10   // dmmeta.Fconst -> abt_md.FFconst
-    ,abt_md_TableId_dmmeta_fconst         = 10   // dmmeta.fconst -> abt_md.FFconst
-    ,abt_md_TableId_dmmeta_Field          = 11   // dmmeta.Field -> abt_md.FField
-    ,abt_md_TableId_dmmeta_field          = 11   // dmmeta.field -> abt_md.FField
-    ,abt_md_TableId_dmmeta_Finput         = 12   // dmmeta.Finput -> abt_md.FFinput
-    ,abt_md_TableId_dmmeta_finput         = 12   // dmmeta.finput -> abt_md.FFinput
-    ,abt_md_TableId_dmmeta_Gconst         = 13   // dmmeta.Gconst -> abt_md.FGconst
-    ,abt_md_TableId_dmmeta_gconst         = 13   // dmmeta.gconst -> abt_md.FGconst
-    ,abt_md_TableId_dev_Gitfile           = 14   // dev.Gitfile -> abt_md.FGitfile
-    ,abt_md_TableId_dev_gitfile           = 14   // dev.gitfile -> abt_md.FGitfile
-    ,abt_md_TableId_dmmeta_Gstatic        = 15   // dmmeta.Gstatic -> abt_md.FGstatic
-    ,abt_md_TableId_dmmeta_gstatic        = 15   // dmmeta.gstatic -> abt_md.FGstatic
-    ,abt_md_TableId_x2db_MetricLabel      = 16   // x2db.MetricLabel -> abt_md.FMetricLabel
-    ,abt_md_TableId_x2db_metric_label     = 16   // x2db.metric_label -> abt_md.FMetricLabel
-    ,abt_md_TableId_x2db_MetricName       = 17   // x2db.MetricName -> abt_md.FMetricName
-    ,abt_md_TableId_x2db_metric_name      = 17   // x2db.metric_name -> abt_md.FMetricName
-    ,abt_md_TableId_dmmeta_Ns             = 18   // dmmeta.Ns -> abt_md.FNs
-    ,abt_md_TableId_dmmeta_ns             = 18   // dmmeta.ns -> abt_md.FNs
-    ,abt_md_TableId_dmmeta_Nstype         = 19   // dmmeta.Nstype -> abt_md.FNstype
-    ,abt_md_TableId_dmmeta_nstype         = 19   // dmmeta.nstype -> abt_md.FNstype
-    ,abt_md_TableId_dev_Package           = 20   // dev.Package -> abt_md.FPackage
-    ,abt_md_TableId_dev_package           = 20   // dev.package -> abt_md.FPackage
-    ,abt_md_TableId_dev_Pkgupstream       = 21   // dev.Pkgupstream -> abt_md.FPkgupstream
-    ,abt_md_TableId_dev_pkgupstream       = 21   // dev.pkgupstream -> abt_md.FPkgupstream
-    ,abt_md_TableId_dev_Readmefile        = 22   // dev.Readmefile -> abt_md.FReadmefile
-    ,abt_md_TableId_dev_readmefile        = 22   // dev.readmefile -> abt_md.FReadmefile
-    ,abt_md_TableId_dmmeta_Reftype        = 23   // dmmeta.Reftype -> abt_md.FReftype
-    ,abt_md_TableId_dmmeta_reftype        = 23   // dmmeta.reftype -> abt_md.FReftype
-    ,abt_md_TableId_glidb_Reviewangle     = 24   // glidb.Reviewangle -> abt_md.FReviewangle
-    ,abt_md_TableId_glidb_reviewangle     = 24   // glidb.reviewangle -> abt_md.FReviewangle
-    ,abt_md_TableId_glidb_Reviewlayer     = 25   // glidb.Reviewlayer -> abt_md.FReviewlayer
-    ,abt_md_TableId_glidb_reviewlayer     = 25   // glidb.reviewlayer -> abt_md.FReviewlayer
-    ,abt_md_TableId_dev_Scriptfile        = 26   // dev.Scriptfile -> abt_md.FScriptfile
-    ,abt_md_TableId_dev_scriptfile        = 26   // dev.scriptfile -> abt_md.FScriptfile
-    ,abt_md_TableId_dmmeta_Ssimfile       = 27   // dmmeta.Ssimfile -> abt_md.FSsimfile
-    ,abt_md_TableId_dmmeta_ssimfile       = 27   // dmmeta.ssimfile -> abt_md.FSsimfile
-    ,abt_md_TableId_dmmeta_Substr         = 28   // dmmeta.Substr -> abt_md.FSubstr
-    ,abt_md_TableId_dmmeta_substr         = 28   // dmmeta.substr -> abt_md.FSubstr
-    ,abt_md_TableId_dev_Targdep           = 29   // dev.Targdep -> abt_md.FTargdep
-    ,abt_md_TableId_dev_targdep           = 29   // dev.targdep -> abt_md.FTargdep
-    ,abt_md_TableId_dev_Target            = 30   // dev.Target -> abt_md.FTarget
-    ,abt_md_TableId_dev_target            = 30   // dev.target -> abt_md.FTarget
-    ,abt_md_TableId_dev_Targsrc           = 31   // dev.Targsrc -> abt_md.FTargsrc
-    ,abt_md_TableId_dev_targsrc           = 31   // dev.targsrc -> abt_md.FTargsrc
-    ,abt_md_TableId_amcdb_Tclass          = 32   // amcdb.Tclass -> abt_md.FTclass
-    ,abt_md_TableId_amcdb_tclass          = 32   // amcdb.tclass -> abt_md.FTclass
-    ,abt_md_TableId_lltdb_Uiverb          = 33   // lltdb.Uiverb -> abt_md.FUiverb
-    ,abt_md_TableId_lltdb_uiverb          = 33   // lltdb.uiverb -> abt_md.FUiverb
+    ,abt_md_TableId_dmmeta_Cppsplit       = 5    // dmmeta.Cppsplit -> abt_md.FCppsplit
+    ,abt_md_TableId_dmmeta_cppsplit       = 5    // dmmeta.cppsplit -> abt_md.FCppsplit
+    ,abt_md_TableId_dmmeta_Cstr           = 6    // dmmeta.Cstr -> abt_md.FCstr
+    ,abt_md_TableId_dmmeta_cstr           = 6    // dmmeta.cstr -> abt_md.FCstr
+    ,abt_md_TableId_x2db_Ctlctype         = 7    // x2db.Ctlctype -> abt_md.FCtlctype
+    ,abt_md_TableId_x2db_ctlctype         = 7    // x2db.ctlctype -> abt_md.FCtlctype
+    ,abt_md_TableId_dmmeta_Ctype          = 8    // dmmeta.Ctype -> abt_md.FCtype
+    ,abt_md_TableId_dmmeta_ctype          = 8    // dmmeta.ctype -> abt_md.FCtype
+    ,abt_md_TableId_dmmeta_Dispatch       = 9    // dmmeta.Dispatch -> abt_md.FDispatch
+    ,abt_md_TableId_dmmeta_dispatch       = 9    // dmmeta.dispatch -> abt_md.FDispatch
+    ,abt_md_TableId_dmmeta_DispatchMsg    = 10   // dmmeta.DispatchMsg -> abt_md.FDispatchMsg
+    ,abt_md_TableId_dmmeta_dispatch_msg   = 10   // dmmeta.dispatch_msg -> abt_md.FDispatchMsg
+    ,abt_md_TableId_dmmeta_Fconst         = 11   // dmmeta.Fconst -> abt_md.FFconst
+    ,abt_md_TableId_dmmeta_fconst         = 11   // dmmeta.fconst -> abt_md.FFconst
+    ,abt_md_TableId_dmmeta_Field          = 12   // dmmeta.Field -> abt_md.FField
+    ,abt_md_TableId_dmmeta_field          = 12   // dmmeta.field -> abt_md.FField
+    ,abt_md_TableId_dmmeta_Finput         = 13   // dmmeta.Finput -> abt_md.FFinput
+    ,abt_md_TableId_dmmeta_finput         = 13   // dmmeta.finput -> abt_md.FFinput
+    ,abt_md_TableId_dmmeta_Gconst         = 14   // dmmeta.Gconst -> abt_md.FGconst
+    ,abt_md_TableId_dmmeta_gconst         = 14   // dmmeta.gconst -> abt_md.FGconst
+    ,abt_md_TableId_dev_Gitfile           = 15   // dev.Gitfile -> abt_md.FGitfile
+    ,abt_md_TableId_dev_gitfile           = 15   // dev.gitfile -> abt_md.FGitfile
+    ,abt_md_TableId_dmmeta_Gstatic        = 16   // dmmeta.Gstatic -> abt_md.FGstatic
+    ,abt_md_TableId_dmmeta_gstatic        = 16   // dmmeta.gstatic -> abt_md.FGstatic
+    ,abt_md_TableId_x2db_MetricLabel      = 17   // x2db.MetricLabel -> abt_md.FMetricLabel
+    ,abt_md_TableId_x2db_metric_label     = 17   // x2db.metric_label -> abt_md.FMetricLabel
+    ,abt_md_TableId_x2db_MetricName       = 18   // x2db.MetricName -> abt_md.FMetricName
+    ,abt_md_TableId_x2db_metric_name      = 18   // x2db.metric_name -> abt_md.FMetricName
+    ,abt_md_TableId_dmmeta_Ns             = 19   // dmmeta.Ns -> abt_md.FNs
+    ,abt_md_TableId_dmmeta_ns             = 19   // dmmeta.ns -> abt_md.FNs
+    ,abt_md_TableId_dmmeta_Nstype         = 20   // dmmeta.Nstype -> abt_md.FNstype
+    ,abt_md_TableId_dmmeta_nstype         = 20   // dmmeta.nstype -> abt_md.FNstype
+    ,abt_md_TableId_dev_Package           = 21   // dev.Package -> abt_md.FPackage
+    ,abt_md_TableId_dev_package           = 21   // dev.package -> abt_md.FPackage
+    ,abt_md_TableId_dev_Pkgupstream       = 22   // dev.Pkgupstream -> abt_md.FPkgupstream
+    ,abt_md_TableId_dev_pkgupstream       = 22   // dev.pkgupstream -> abt_md.FPkgupstream
+    ,abt_md_TableId_dev_Readmefile        = 23   // dev.Readmefile -> abt_md.FReadmefile
+    ,abt_md_TableId_dev_readmefile        = 23   // dev.readmefile -> abt_md.FReadmefile
+    ,abt_md_TableId_dmmeta_Reftype        = 24   // dmmeta.Reftype -> abt_md.FReftype
+    ,abt_md_TableId_dmmeta_reftype        = 24   // dmmeta.reftype -> abt_md.FReftype
+    ,abt_md_TableId_glidb_Reviewangle     = 25   // glidb.Reviewangle -> abt_md.FReviewangle
+    ,abt_md_TableId_glidb_reviewangle     = 25   // glidb.reviewangle -> abt_md.FReviewangle
+    ,abt_md_TableId_glidb_Reviewlayer     = 26   // glidb.Reviewlayer -> abt_md.FReviewlayer
+    ,abt_md_TableId_glidb_reviewlayer     = 26   // glidb.reviewlayer -> abt_md.FReviewlayer
+    ,abt_md_TableId_dev_Scriptfile        = 27   // dev.Scriptfile -> abt_md.FScriptfile
+    ,abt_md_TableId_dev_scriptfile        = 27   // dev.scriptfile -> abt_md.FScriptfile
+    ,abt_md_TableId_dmmeta_Ssimfile       = 28   // dmmeta.Ssimfile -> abt_md.FSsimfile
+    ,abt_md_TableId_dmmeta_ssimfile       = 28   // dmmeta.ssimfile -> abt_md.FSsimfile
+    ,abt_md_TableId_dmmeta_Substr         = 29   // dmmeta.Substr -> abt_md.FSubstr
+    ,abt_md_TableId_dmmeta_substr         = 29   // dmmeta.substr -> abt_md.FSubstr
+    ,abt_md_TableId_dev_Targdep           = 30   // dev.Targdep -> abt_md.FTargdep
+    ,abt_md_TableId_dev_targdep           = 30   // dev.targdep -> abt_md.FTargdep
+    ,abt_md_TableId_dev_Target            = 31   // dev.Target -> abt_md.FTarget
+    ,abt_md_TableId_dev_target            = 31   // dev.target -> abt_md.FTarget
+    ,abt_md_TableId_dev_Targsrc           = 32   // dev.Targsrc -> abt_md.FTargsrc
+    ,abt_md_TableId_dev_targsrc           = 32   // dev.targsrc -> abt_md.FTargsrc
+    ,abt_md_TableId_amcdb_Tclass          = 33   // amcdb.Tclass -> abt_md.FTclass
+    ,abt_md_TableId_amcdb_tclass          = 33   // amcdb.tclass -> abt_md.FTclass
+    ,abt_md_TableId_lltdb_Uiverb          = 34   // lltdb.Uiverb -> abt_md.FUiverb
+    ,abt_md_TableId_lltdb_uiverb          = 34   // lltdb.uiverb -> abt_md.FUiverb
 };
 
-enum { abt_md_TableIdEnum_N = 68 };
+enum { abt_md_TableIdEnum_N = 70 };
 
 namespace abt_md { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -128,6 +130,7 @@ namespace abt_md { struct FCmd; }
 namespace x2db { struct Cmd; }
 namespace x2db { struct Cmdsample; }
 namespace atfdb { struct Comptest; }
+namespace dmmeta { struct Cppsplit; }
 namespace dmmeta { struct Cstr; }
 namespace x2db { struct Ctlctype; }
 namespace dmmeta { struct Ctype; }
@@ -217,6 +220,7 @@ namespace abt_md { struct _db_reviewangle_curs; }
 namespace abt_md { struct _db_uiverb_curs; }
 namespace abt_md { struct _db_metric_name_curs; }
 namespace abt_md { struct _db_metric_label_curs; }
+namespace abt_md { struct _db_cppsplit_curs; }
 namespace abt_md { struct _db_mdsection_curs; }
 namespace abt_md { struct _db_zd_cmdpage_curs; }
 namespace abt_md { struct dispatch_c_dispatch_msg_curs; }
@@ -226,6 +230,7 @@ namespace abt_md { struct ns_c_targsrc_curs; }
 namespace abt_md { struct ns_c_ctype_curs; }
 namespace abt_md { struct ns_c_comptest_curs; }
 namespace abt_md { struct ns_c_dispatch_curs; }
+namespace abt_md { struct ns_c_cppsplit_curs; }
 namespace abt_md { struct ns_zd_finput_curs; }
 namespace abt_md { struct reviewlayer_c_reviewangle_curs; }
 namespace abt_md { struct target_c_targdep_curs; }
@@ -236,6 +241,7 @@ namespace abt_md { struct FCheckKey; }
 namespace abt_md { struct FCheckReq; }
 namespace abt_md { struct FCmdsample; }
 namespace abt_md { struct FComptest; }
+namespace abt_md { struct FCppsplit; }
 namespace abt_md { struct FCstr; }
 namespace abt_md { struct FCtlctype; }
 namespace abt_md { struct trace; }
@@ -684,6 +690,47 @@ algo::strptr         testname_Get(abt_md::FComptest& parent) __attribute__((__wa
 void                 FComptest_Init(abt_md::FComptest& parent);
 // func:abt_md.FComptest..Uninit
 void                 FComptest_Uninit(abt_md::FComptest& parent) __attribute__((nothrow));
+
+// --- abt_md.FCppsplit
+// create: abt_md.FDb.cppsplit (Lary)
+// global access: cppsplit (Lary, by rowid)
+// access: abt_md.FNs.c_cppsplit (Ptrary)
+struct FCppsplit { // abt_md.FCppsplit
+    algo::Smallstr100   cppsplit;               // <ns>.<prefix>
+    algo::cstring       comment;                //
+    bool                ns_c_cppsplit_in_ary;   //   false  membership flag
+    // func:abt_md.FCppsplit..AssignOp
+    inline abt_md::FCppsplit& operator =(const abt_md::FCppsplit &rhs) = delete;
+    // func:abt_md.FCppsplit..CopyCtor
+    inline               FCppsplit(const abt_md::FCppsplit &rhs) = delete;
+private:
+    // func:abt_md.FCppsplit..Ctor
+    inline               FCppsplit() __attribute__((nothrow));
+    // func:abt_md.FCppsplit..Dtor
+    inline               ~FCppsplit() __attribute__((nothrow));
+    friend abt_md::FCppsplit&   cppsplit_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend abt_md::FCppsplit*   cppsplit_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 cppsplit_RemoveAll() __attribute__((nothrow));
+    friend void                 cppsplit_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:abt_md.FCppsplit.base.CopyOut
+void                 cppsplit_CopyOut(abt_md::FCppsplit &row, dmmeta::Cppsplit &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:abt_md.FCppsplit.base.CopyIn
+void                 cppsplit_CopyIn(abt_md::FCppsplit &row, dmmeta::Cppsplit &in) __attribute__((nothrow));
+
+// func:abt_md.FCppsplit.ns.Get
+algo::strptr         ns_Get(abt_md::FCppsplit& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// func:abt_md.FCppsplit.prefix.Get
+algo::strptr         prefix_Get(abt_md::FCppsplit& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Set all fields to initial values.
+// func:abt_md.FCppsplit..Init
+inline void          FCppsplit_Init(abt_md::FCppsplit& parent);
+// func:abt_md.FCppsplit..Uninit
+void                 FCppsplit_Uninit(abt_md::FCppsplit& parent) __attribute__((nothrow));
 
 // --- abt_md.FCstr
 // create: abt_md.FDb.cstr (Lary)
@@ -1212,6 +1259,8 @@ struct FDb { // abt_md.FDb: In-memory database for abt_md
     abt_md::FMetricName**            ind_metric_name_buckets_elems;                     // pointer to bucket array
     i32                              ind_metric_name_buckets_n;                         // number of elements in bucket array
     i32                              ind_metric_name_n;                                 // number of elements in the hash table
+    abt_md::FCppsplit*               cppsplit_lary[36];                                 // level array
+    i64                              cppsplit_n;                                        // number of elements in array
     alignas(abt_md::FMdsection) u8   mdsection_data[sizeof(abt_md::FMdsection) * 13];   // place for data
     i32                              mdsection_n;                                       // number of elems current in existence
     enum { mdsection_max = 13 };
@@ -3640,6 +3689,46 @@ void                 ind_metric_name_AbsReserve(int n) __attribute__((nothrow));
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
+// func:abt_md.FDb.cppsplit.Alloc
+abt_md::FCppsplit&   cppsplit_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:abt_md.FDb.cppsplit.AllocMaybe
+abt_md::FCppsplit*   cppsplit_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:abt_md.FDb.cppsplit.InsertMaybe
+abt_md::FCppsplit*   cppsplit_InsertMaybe(const dmmeta::Cppsplit &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:abt_md.FDb.cppsplit.AllocMem
+void*                cppsplit_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:abt_md.FDb.cppsplit.EmptyQ
+inline bool          cppsplit_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:abt_md.FDb.cppsplit.Find
+inline abt_md::FCppsplit* cppsplit_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:abt_md.FDb.cppsplit.Last
+inline abt_md::FCppsplit* cppsplit_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:abt_md.FDb.cppsplit.N
+inline i64           cppsplit_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:abt_md.FDb.cppsplit.RemoveAll
+void                 cppsplit_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:abt_md.FDb.cppsplit.RemoveLast
+void                 cppsplit_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:abt_md.FDb.cppsplit.qFind
+inline abt_md::FCppsplit& cppsplit_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:abt_md.FDb.cppsplit.XrefMaybe
+bool                 cppsplit_XrefMaybe(abt_md::FCppsplit &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
 // func:abt_md.FDb.mdsection.Alloc
 abt_md::FMdsection&  mdsection_Alloc() __attribute__((__warn_unused_result__, nothrow));
 // Allocate memory for new element. If out of memory, return NULL.
@@ -4255,6 +4344,18 @@ inline void          _db_metric_label_curs_Next(_db_metric_label_curs &curs) __a
 // item access
 // func:abt_md.FDb.metric_label_curs.Access
 inline abt_md::FMetricLabel& _db_metric_label_curs_Access(_db_metric_label_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.cppsplit_curs.Reset
+inline void          _db_cppsplit_curs_Reset(_db_cppsplit_curs &curs, abt_md::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.cppsplit_curs.ValidQ
+inline bool          _db_cppsplit_curs_ValidQ(_db_cppsplit_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt_md.FDb.cppsplit_curs.Next
+inline void          _db_cppsplit_curs_Next(_db_cppsplit_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt_md.FDb.cppsplit_curs.Access
+inline abt_md::FCppsplit& _db_cppsplit_curs_Access(_db_cppsplit_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:abt_md.FDb.mdsection_curs.Reset
 inline void          _db_mdsection_curs_Reset(_db_mdsection_curs &curs, abt_md::FDb &parent) __attribute__((nothrow));
@@ -5098,6 +5199,9 @@ struct FNs { // abt_md.FNs
     abt_md::FDispatch**    c_dispatch_elems;   // array of pointers
     u64                    c_dispatch_n;       // current size
     u64                    c_dispatch_max;     // capacity of allocated array
+    abt_md::FCppsplit**    c_cppsplit_elems;   // array of pointers
+    u64                    c_cppsplit_n;       // current size
+    u64                    c_cppsplit_max;     // capacity of allocated array
     abt_md::FFinput*       zd_finput_head;     // zero-terminated doubly linked list
     abt_md::FFinput*       zd_finput_tail;     // pointer to last element
     i32                    zd_finput_n;        // zero-terminated doubly linked list
@@ -5106,6 +5210,7 @@ struct FNs { // abt_md.FNs
     // reftype Ptrary of abt_md.FNs.c_comptest prohibits copy
     // x-reference on abt_md.FNs.c_target prevents copy
     // reftype Ptrary of abt_md.FNs.c_dispatch prohibits copy
+    // reftype Ptrary of abt_md.FNs.c_cppsplit prohibits copy
     // reftype Llist of abt_md.FNs.zd_finput prohibits copy
     // func:abt_md.FNs..AssignOp
     abt_md::FNs&         operator =(const abt_md::FNs &rhs) = delete;
@@ -5114,6 +5219,7 @@ struct FNs { // abt_md.FNs
     // reftype Ptrary of abt_md.FNs.c_comptest prohibits copy
     // x-reference on abt_md.FNs.c_target prevents copy
     // reftype Ptrary of abt_md.FNs.c_dispatch prohibits copy
+    // reftype Ptrary of abt_md.FNs.c_cppsplit prohibits copy
     // reftype Llist of abt_md.FNs.zd_finput prohibits copy
     // func:abt_md.FNs..CopyCtor
     FNs(const abt_md::FNs &rhs) = delete;
@@ -5302,6 +5408,46 @@ inline bool          ns_c_dispatch_InAryQ(abt_md::FDispatch& row) __attribute__(
 inline abt_md::FDispatch& c_dispatch_qLast(abt_md::FNs& parent) __attribute__((nothrow));
 
 // Return true if index is empty
+// func:abt_md.FNs.c_cppsplit.EmptyQ
+inline bool          c_cppsplit_EmptyQ(abt_md::FNs& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:abt_md.FNs.c_cppsplit.Find
+inline abt_md::FCppsplit* c_cppsplit_Find(abt_md::FNs& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:abt_md.FNs.c_cppsplit.Getary
+inline algo::aryptr<abt_md::FCppsplit*> c_cppsplit_Getary(abt_md::FNs& parent) __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:abt_md.FNs.c_cppsplit.Insert
+void                 c_cppsplit_Insert(abt_md::FNs& parent, abt_md::FCppsplit& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+// func:abt_md.FNs.c_cppsplit.InsertMaybe
+bool                 c_cppsplit_InsertMaybe(abt_md::FNs& parent, abt_md::FCppsplit& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:abt_md.FNs.c_cppsplit.N
+inline i64           c_cppsplit_N(const abt_md::FNs& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:abt_md.FNs.c_cppsplit.Remove
+void                 c_cppsplit_Remove(abt_md::FNs& parent, abt_md::FCppsplit& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:abt_md.FNs.c_cppsplit.RemoveAll
+inline void          c_cppsplit_RemoveAll(abt_md::FNs& parent) __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:abt_md.FNs.c_cppsplit.Reserve
+void                 c_cppsplit_Reserve(abt_md::FNs& parent, u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:abt_md.FNs.c_cppsplit.qFind
+inline abt_md::FCppsplit& c_cppsplit_qFind(abt_md::FNs& parent, u64 idx) __attribute__((nothrow));
+// True if row is in any ptrary instance
+// func:abt_md.FNs.c_cppsplit.InAryQ
+inline bool          ns_c_cppsplit_InAryQ(abt_md::FCppsplit& row) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:abt_md.FNs.c_cppsplit.qLast
+inline abt_md::FCppsplit& c_cppsplit_qLast(abt_md::FNs& parent) __attribute__((nothrow));
+
+// Return true if index is empty
 // func:abt_md.FNs.zd_finput.EmptyQ
 inline bool          zd_finput_EmptyQ(abt_md::FNs& parent) __attribute__((__warn_unused_result__, nothrow, pure));
 // If index empty, return NULL. Otherwise return pointer to first element in index
@@ -5388,6 +5534,17 @@ inline void          ns_c_dispatch_curs_Next(ns_c_dispatch_curs &curs) __attribu
 // item access
 // func:abt_md.FNs.c_dispatch_curs.Access
 inline abt_md::FDispatch& ns_c_dispatch_curs_Access(ns_c_dispatch_curs &curs) __attribute__((nothrow));
+// func:abt_md.FNs.c_cppsplit_curs.Reset
+inline void          ns_c_cppsplit_curs_Reset(ns_c_cppsplit_curs &curs, abt_md::FNs &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FNs.c_cppsplit_curs.ValidQ
+inline bool          ns_c_cppsplit_curs_ValidQ(ns_c_cppsplit_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt_md.FNs.c_cppsplit_curs.Next
+inline void          ns_c_cppsplit_curs_Next(ns_c_cppsplit_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt_md.FNs.c_cppsplit_curs.Access
+inline abt_md::FCppsplit& ns_c_cppsplit_curs_Access(ns_c_cppsplit_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:abt_md.FNs.zd_finput_curs.Reset
 inline void          ns_zd_finput_curs_Reset(ns_zd_finput_curs &curs, abt_md::FNs &parent) __attribute__((nothrow));
@@ -6643,6 +6800,14 @@ struct _db_metric_label_curs {// cursor
 };
 
 
+struct _db_cppsplit_curs {// cursor
+    typedef abt_md::FCppsplit ChildType;
+    abt_md::FDb *parent;
+    i64 index;
+    _db_cppsplit_curs(){ parent=NULL; index=0; }
+};
+
+
 struct _db_mdsection_curs {// cursor
     typedef abt_md::FMdsection ChildType;
     int index;
@@ -6720,6 +6885,15 @@ struct ns_c_dispatch_curs {// fcurs:abt_md.FNs.c_dispatch/curs
     u64 n_elems;
     u64 index;
     ns_c_dispatch_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct ns_c_cppsplit_curs {// fcurs:abt_md.FNs.c_cppsplit/curs
+    typedef abt_md::FCppsplit ChildType;
+    abt_md::FCppsplit** elems;
+    u64 n_elems;
+    u64 index;
+    ns_c_cppsplit_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

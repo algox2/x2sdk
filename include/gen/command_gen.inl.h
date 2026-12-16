@@ -1515,6 +1515,114 @@ inline  command::jkv_proc::jkv_proc() {
     command::jkv_proc_Init(*this);
 }
 
+// --- command.kubex2.app.EmptyQ
+// Return true if index is empty
+inline bool command::app_EmptyQ(command::kubex2& parent) {
+    return parent.app_n == 0;
+}
+
+// --- command.kubex2.app.Find
+// Look up row by row id. Return NULL if out of range
+inline algo::cstring* command::app_Find(command::kubex2& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.app_n;
+    if (idx >= lim) return NULL;
+    return parent.app_elems + idx;
+}
+
+// --- command.kubex2.app.Getary
+// Return array pointer by value
+inline algo::aryptr<algo::cstring> command::app_Getary(const command::kubex2& parent) {
+    return algo::aryptr<algo::cstring>(parent.app_elems, parent.app_n);
+}
+
+// --- command.kubex2.app.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline algo::cstring* command::app_Last(command::kubex2& parent) {
+    return app_Find(parent, u64(parent.app_n-1));
+}
+
+// --- command.kubex2.app.Max
+// Return max. number of items in the array
+inline i64 command::app_Max(command::kubex2& parent) {
+    (void)parent;
+    return parent.app_max;
+}
+
+// --- command.kubex2.app.N
+// Return number of items in the array
+inline i64 command::app_N(const command::kubex2& parent) {
+    return parent.app_n;
+}
+
+// --- command.kubex2.app.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void command::app_Reserve(command::kubex2& parent, i64 n) {
+    u64 new_n = parent.app_n + n;
+    if (UNLIKELY(new_n > parent.app_max)) {
+        app_AbsReserve(parent, new_n);
+    }
+}
+
+// --- command.kubex2.app.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline algo::cstring& command::app_qFind(command::kubex2& parent, u64 t) {
+    return parent.app_elems[t];
+}
+
+// --- command.kubex2.app.qLast
+// Return reference to last element of array. No bounds checking
+inline algo::cstring& command::app_qLast(command::kubex2& parent) {
+    return app_qFind(parent, u64(parent.app_n-1));
+}
+
+// --- command.kubex2.app.rowid_Get
+// Return row id of specified element
+inline u64 command::app_rowid_Get(command::kubex2& parent, algo::cstring &elem) {
+    u64 id = &elem - parent.app_elems;
+    return u64(id);
+}
+
+// --- command.kubex2.app_curs.Next
+// proceed to next item
+inline void command::kubex2_app_curs_Next(kubex2_app_curs &curs) {
+    curs.index++;
+}
+
+// --- command.kubex2.app_curs.Reset
+inline void command::kubex2_app_curs_Reset(kubex2_app_curs &curs, command::kubex2 &parent) {
+    curs.elems = parent.app_elems;
+    curs.n_elems = parent.app_n;
+    curs.index = 0;
+}
+
+// --- command.kubex2.app_curs.ValidQ
+// cursor points to valid item
+inline bool command::kubex2_app_curs_ValidQ(kubex2_app_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- command.kubex2.app_curs.Access
+// item access
+inline algo::cstring& command::kubex2_app_curs_Access(kubex2_app_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- command.kubex2..Ctor
+inline  command::kubex2::kubex2() {
+    command::kubex2_Init(*this);
+}
+
+// --- command.kubex2..Dtor
+inline  command::kubex2::~kubex2() {
+    command::kubex2_Uninit(*this);
+}
+
+// --- command.kubex2_proc..Ctor
+inline  command::kubex2_proc::kubex2_proc() {
+    command::kubex2_proc_Init(*this);
+}
+
 // --- command.llrule.f.GetEnum
 // Get value of field as enum type
 inline command_llrule_f_Enum command::f_GetEnum(const command::llrule& parent) {
@@ -3073,26 +3181,6 @@ inline  command::x2bench_proc::x2bench_proc() {
     command::x2bench_proc_Init(*this);
 }
 
-// --- command.x2benchlaunch..Init
-// Set all fields to initial values.
-inline void command::x2benchlaunch_Init(command::x2benchlaunch& parent) {
-    parent.in = algo::strptr("data");
-    parent.benchhost = algo::strptr("");
-    parent.wname = algo::strptr("");
-    parent.worker = algo::strptr("");
-    parent.dry_run = bool(false);
-}
-
-// --- command.x2benchlaunch..Ctor
-inline  command::x2benchlaunch::x2benchlaunch() {
-    command::x2benchlaunch_Init(*this);
-}
-
-// --- command.x2benchlaunch_proc..Ctor
-inline  command::x2benchlaunch_proc::x2benchlaunch_proc() {
-    command::x2benchlaunch_proc_Init(*this);
-}
-
 // --- command.x2cdc..Ctor
 inline  command::x2cdc::x2cdc() {
     command::x2cdc_Init(*this);
@@ -3101,6 +3189,26 @@ inline  command::x2cdc::x2cdc() {
 // --- command.x2cdc_proc..Ctor
 inline  command::x2cdc_proc::x2cdc_proc() {
     command::x2cdc_proc_Init(*this);
+}
+
+// --- command.x2cfg..Init
+// Set all fields to initial values.
+inline void command::x2cfg_Init(command::x2cfg& parent) {
+    parent.initdir = algo::strptr("");
+    parent.p = bool(false);
+    parent.token = bool(false);
+    parent.user = algo::strptr("");
+    parent.gw = algo::strptr("");
+}
+
+// --- command.x2cfg..Ctor
+inline  command::x2cfg::x2cfg() {
+    command::x2cfg_Init(*this);
+}
+
+// --- command.x2cfg_proc..Ctor
+inline  command::x2cfg_proc::x2cfg_proc() {
+    command::x2cfg_proc_Init(*this);
 }
 
 // --- command.x2cli.color.GetEnum
@@ -3123,6 +3231,26 @@ inline  command::x2cli::x2cli() {
 // --- command.x2cli_proc..Ctor
 inline  command::x2cli_proc::x2cli_proc() {
     command::x2cli_proc_Init(*this);
+}
+
+// --- command.x2diag..Ctor
+inline  command::x2diag::x2diag() {
+    command::x2diag_Init(*this);
+}
+
+// --- command.x2diag_proc..Ctor
+inline  command::x2diag_proc::x2diag_proc() {
+    command::x2diag_proc_Init(*this);
+}
+
+// --- command.x2fs..Ctor
+inline  command::x2fs::x2fs() {
+    command::x2fs_Init(*this);
+}
+
+// --- command.x2fs_proc..Ctor
+inline  command::x2fs_proc::x2fs_proc() {
+    command::x2fs_proc_Init(*this);
 }
 
 // --- command.x2read.stream.EmptyQ
@@ -3383,6 +3511,28 @@ inline  command::x2sync::x2sync() {
 // --- command.x2sync_proc..Ctor
 inline  command::x2sync_proc::x2sync_proc() {
     command::x2sync_proc_Init(*this);
+}
+
+// --- command.x2topo.f.GetEnum
+// Get value of field as enum type
+inline command_x2topo_f_Enum command::f_GetEnum(const command::x2topo& parent) {
+    return command_x2topo_f_Enum(parent.f);
+}
+
+// --- command.x2topo.f.SetEnum
+// Set value of field from enum type.
+inline void command::f_SetEnum(command::x2topo& parent, command_x2topo_f_Enum rhs) {
+    parent.f = u8(rhs);
+}
+
+// --- command.x2topo..Ctor
+inline  command::x2topo::x2topo() {
+    command::x2topo_Init(*this);
+}
+
+// --- command.x2topo_proc..Ctor
+inline  command::x2topo_proc::x2topo_proc() {
+    command::x2topo_proc_Init(*this);
 }
 
 // --- command.x2write.payload.GetEnum

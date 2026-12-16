@@ -144,20 +144,21 @@ bool ssimfilt::MatchInputTuple(algo::Tuple &tuple) {
 
 // -----------------------------------------------------------------------------
 
+// Append TUPLE to OUT as a JSON object (lib_json::TupleToJson), with the attributes -field
+// selects when TOPLEVEL.  With a schema, numeric and bool fields print unquoted and a field
+// whose type is a tuple prints as a nested object; without one, all values are quoted.
 void ssimfilt::PrintJson(algo::Tuple &tuple, cstring &out, bool toplevel) {
-    algo::ListSep ls(",");
-    out<<"{"<<ls;
-    out<<"\"@type\":";
+    algo::Tuple sel;
+    sel.head = tuple.head;
+    algo::ByteAry bare;
     lib_ctype::FCtype *ctype = lib_ctype::TagToCtype(tuple);
-    lib_json::JsonSerializeString(tuple.head.value,out);
     ind_beg(algo::Tuple_attrs_curs,attr,tuple) {
         if (!toplevel || MatchOutputAttr(attr)) {
-            out<<ls;
-            lib_json::JsonSerializeString(attr.name,out);
-            out<<":";
-            auto quoted=true;
-            auto isbool=false;
-            auto istuple=false;
+            algo::Attr &dst = attrs_Alloc(sel);
+            dst.name = attr.name;
+            bool quoted=true;
+            bool isbool=false;
+            bool istuple=false;
             // for unknown schema, print fields using quotes
             if (ctype) {
                 lib_ctype::FField *field = lib_ctype::FindField(*ctype,attr.name);
@@ -180,20 +181,19 @@ void ssimfilt::PrintJson(algo::Tuple &tuple, cstring &out, bool toplevel) {
             }
             if (istuple) {// print recursive json object
                 algo::Tuple fieldtuple;
-                Tuple_ReadStrptrMaybe(fieldtuple,attr.value);
-                PrintJson(fieldtuple,out,false);
+                (void)Tuple_ReadStrptrMaybe(fieldtuple,attr.value);
+                PrintJson(fieldtuple,dst.value,false);
             } else if (isbool) {
                 bool b=false;
                 (void)bool_ReadStrptrMaybe(b,attr.value);
-                out<<(b?"true":"false");
-            } else if (quoted) {
-                lib_json::JsonSerializeString(attr.value,out);
+                dst.value = b ? "true" : "false";
             } else {
-                out<<attr.value; // matches json
+                dst.value = attr.value;
             }
+            ary_Alloc(bare) = istuple || isbool || !quoted;
         }
     }ind_end;
-    out<<"}";
+    lib_json::TupleToJson(sel, ary_Getary(bare), out);
 }
 
 // Print TUPLE as a JSON object.  With a schema, numeric and bool fields print unquoted;

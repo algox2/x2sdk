@@ -69,7 +69,6 @@ namespace lib_tui { struct _db_logline_curs; }
 namespace lib_tui { struct _db_scroll_curs; }
 namespace lib_tui { struct _db_paste_curs; }
 namespace lib_tui { struct _db_xterm_curs; }
-namespace lib_tui { struct scroll_line_curs; }
 namespace lib_tui { struct scroll_rowend_curs; }
 namespace lib_tui { struct scroll_linerow_curs; }
 namespace lib_tui { struct Attr; }
@@ -742,9 +741,7 @@ struct FScroll { // lib_tui.FScroll: Where a text node is scrolled, kept by id a
     lib_tui::FScroll*   ind_scroll_next;      // hash next
     algo::cstring       id;                   // Id of the text node
     algo::cstring       rowtext;              // Text that Text gave the node last, which line holds split
-    algo::cstring*      line_elems;           // pointer to elements
-    u64                 line_n;               // number of elements in array
-    u64                 line_max;             // max. capacity of array before realloc
+    algo::StringAry     line;                 // Lines the node shows, each without its newline
     i32*                rowend_elems;         // pointer to elements
     u64                 rowend_n;             // number of elements in array
     u64                 rowend_max;           // max. capacity of array before realloc
@@ -776,94 +773,6 @@ private:
     friend void                 scroll_RemoveAll() __attribute__((nothrow));
     friend void                 scroll_RemoveLast() __attribute__((nothrow));
 };
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_tui.FScroll.line.Addary
-algo::aryptr<algo::cstring> line_Addary(lib_tui::FScroll& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:lib_tui.FScroll.line.Alloc
-algo::cstring&       line_Alloc(lib_tui::FScroll& parent) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_tui.FScroll.line.AllocAt
-algo::cstring&       line_AllocAt(lib_tui::FScroll& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_tui.FScroll.line.AllocN
-algo::aryptr<algo::cstring> line_AllocN(lib_tui::FScroll& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_tui.FScroll.line.AllocNAt
-algo::aryptr<algo::cstring> line_AllocNAt(lib_tui::FScroll& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:lib_tui.FScroll.line.EmptyQ
-inline bool          line_EmptyQ(lib_tui::FScroll& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:lib_tui.FScroll.line.Find
-inline algo::cstring* line_Find(lib_tui::FScroll& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:lib_tui.FScroll.line.Getary
-inline algo::aryptr<algo::cstring> line_Getary(const lib_tui::FScroll& parent) __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:lib_tui.FScroll.line.Last
-inline algo::cstring* line_Last(lib_tui::FScroll& parent) __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:lib_tui.FScroll.line.Max
-inline i64           line_Max(lib_tui::FScroll& parent) __attribute__((nothrow));
-// Return number of items in the array
-// func:lib_tui.FScroll.line.N
-inline i64           line_N(const lib_tui::FScroll& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:lib_tui.FScroll.line.Remove
-void                 line_Remove(lib_tui::FScroll& parent, u64 i) __attribute__((nothrow));
-// func:lib_tui.FScroll.line.RemoveAll
-void                 line_RemoveAll(lib_tui::FScroll& parent) __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:lib_tui.FScroll.line.RemoveLast
-void                 line_RemoveLast(lib_tui::FScroll& parent) __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:lib_tui.FScroll.line.Reserve
-inline void          line_Reserve(lib_tui::FScroll& parent, i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:lib_tui.FScroll.line.AbsReserve
-void                 line_AbsReserve(lib_tui::FScroll& parent, i64 n) __attribute__((nothrow));
-// Copy contents of RHS to PARENT.
-// func:lib_tui.FScroll.line.Setary
-void                 line_Setary(lib_tui::FScroll& parent, lib_tui::FScroll &rhs) __attribute__((nothrow));
-// Copy specified array into line, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-// func:lib_tui.FScroll.line.Setary2
-void                 line_Setary(lib_tui::FScroll& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:lib_tui.FScroll.line.qFind
-inline algo::cstring& line_qFind(lib_tui::FScroll& parent, u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:lib_tui.FScroll.line.qLast
-inline algo::cstring& line_qLast(lib_tui::FScroll& parent) __attribute__((nothrow));
-// Return row id of specified element
-// func:lib_tui.FScroll.line.rowid_Get
-inline u64           line_rowid_Get(lib_tui::FScroll& parent, algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_tui.FScroll.line.AllocNVal
-algo::aryptr<algo::cstring> line_AllocNVal(lib_tui::FScroll& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:lib_tui.FScroll.line.ReadStrptrMaybe
-bool                 line_ReadStrptrMaybe(lib_tui::FScroll& parent, algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_tui.FScroll.line.Insary
-void                 line_Insary(lib_tui::FScroll& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:lib_tui.FScroll.line.RemRegion
-void                 line_RemRegion(lib_tui::FScroll& parent, i64 beg, i64 n) __attribute__((nothrow));
-
 // Reserve space (this may move memory). Insert N element at the end.
 // Return aryptr to newly inserted block.
 // If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
@@ -1044,17 +953,6 @@ void                 linerow_RemRegion(lib_tui::FScroll& parent, i64 beg, i64 n)
 // func:lib_tui.FScroll..Init
 void                 FScroll_Init(lib_tui::FScroll& parent);
 // proceed to next item
-// func:lib_tui.FScroll.line_curs.Next
-inline void          scroll_line_curs_Next(scroll_line_curs &curs) __attribute__((nothrow));
-// func:lib_tui.FScroll.line_curs.Reset
-inline void          scroll_line_curs_Reset(scroll_line_curs &curs, lib_tui::FScroll &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:lib_tui.FScroll.line_curs.ValidQ
-inline bool          scroll_line_curs_ValidQ(scroll_line_curs &curs) __attribute__((nothrow));
-// item access
-// func:lib_tui.FScroll.line_curs.Access
-inline algo::cstring& scroll_line_curs_Access(scroll_line_curs &curs) __attribute__((nothrow));
-// proceed to next item
 // func:lib_tui.FScroll.rowend_curs.Next
 inline void          scroll_rowend_curs_Next(scroll_rowend_curs &curs) __attribute__((nothrow));
 // func:lib_tui.FScroll.rowend_curs.Reset
@@ -1195,15 +1093,6 @@ struct _db_xterm_curs {// cursor
     int index;
     lib_tui::FDb *parent;
     _db_xterm_curs() { parent=NULL; index=0; }
-};
-
-
-struct scroll_line_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    scroll_line_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

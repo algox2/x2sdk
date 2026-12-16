@@ -1,4 +1,4 @@
-## otlptraf - OTLP load sender: send synthetic or replayed OTLP batches over HTTP or Kafka at a set rate
+## otlptraf - OTLP load sender: send synthetic or replayed OTLP batches, or Prometheus remote_write requests, over HTTP or Kafka at a set rate
 <a href="#otlptraf"></a>
 otlptraf sends an OTLP load to one endpoint, such as x2gw's OTLP route or a Kafka
 broker, and reports how the endpoint took it.  An export is one batch:
@@ -7,7 +7,9 @@ broker, and reports how the endpoint took it.  An export is one batch:
   `ExportLogsServiceRequest`) or metrics batch (an `ExportMetricsServiceRequest`),
   whose resource, scope and items are the otlppb tuples of `ssimfile:x2db.otlpsynth`,
   with ids, times and values otlptraf sets for each export;
-- or the next line of a `-replay` file of recorded OTLP JSON batches.
+- or the next line of a `-replay` file of recorded OTLP JSON batches;
+- or, under a `prom://` or `proms://` URL, a Prometheus remote_write 1.0 request
+  ([Remote write](#remote-write)).
 
 The scheme of `-url` picks the framing that carries each export.  Under `http://` or
 `https://` an export is one POST to `/v1/traces`, `/v1/logs` or `/v1/metrics`.  Under
@@ -15,13 +17,15 @@ The scheme of `-url` picks the framing that carries each export.  Under `http://
 its signal's Export rpc, one length-prefixed protobuf message.  Under
 `kafka://` an export becomes Kafka records in the layout that the OpenTelemetry
 Collector's kafka exporter writes (otelcol-contrib 0.166.0), produced to the broker's
-partitions: the same topics, keys, headers and values, at otlptraf's own rate.
+partitions: the same topics, keys, headers and values, at otlptraf's own rate.  Under
+`prom://` (clear text) or `proms://` (over TLS) an export is one remote_write POST, as a
+Prometheus server sends it.
 
 One process holds one rate in exports a second, with up to `-inflight` exports in
-flight.  An HTTP export passes when the endpoint answers 200 and its `partialSuccess`
-rejects no item; a gRPC export passes when the endpoint answers 200, `grpc-status` 0
-and a response that rejects no item; a Kafka export passes when every Produce request of its records is
-answered with no error.  Every other answer, and a transport error, is a failure: the
+flight.  An HTTP export or a remote_write request passes when the endpoint answers a 2xx
+and its `partialSuccess` rejects no item, which an empty body never does; a gRPC export
+passes when the endpoint answers 200, `grpc-status` 0 and a response that rejects no item;
+a Kafka export passes when every Produce request of its records is answered with no error.  Every other answer, and a transport error, is a failure: the
 first ten print as `otlptraf.fail`, all count, and any failure makes the exit code
 nonzero.  The header of each request, such as the bearer token, comes from
 `OTEL_EXPORTER_OTLP_HEADERS` as the OpenTelemetry SDKs read it (`k=v` pairs split on
@@ -38,7 +42,10 @@ Under `-v`, otlptraf prints an `otlptraf.progress` line each second.  At the end
 prints one `report.otlptraf` line: exports started, passed and failed, items rejected, exports
 deferred, spans, log records, metrics, units of `-batch` (`n_unit`: traces, log records
 or metrics; each item of a `-replay` export), Kafka records, value bytes, rates, and the
-latency of an answered export at p50, p99 and max.  x2bench runs otlptraf for
+latency of an answered export at p50, p99 and max.  For the exports an HTTP or gRPC
+endpoint answers, `answer_code` counts the answers by status as `code=count` pairs, such
+as `200=8,400=1`, failures included, and `n_answer_byte` adds up the answer body bytes of
+the passed exports; a Kafka run leaves `answer_code` empty and `n_answer_byte` 0.  x2bench runs otlptraf for
 `-netproto:otlp`, counts one message per unit, and reads that line.
 
 ```bash
@@ -60,6 +67,13 @@ otlptraf -url:kafka://127.0.0.1:9092 -partition:traceid -rate:500 -max:1K
 
 # print the Kafka records of one log export as the exporter writes them, as OTLP JSON
 otlptraf -print -url:kafka://127.0.0.1:9092 -signal:logs -encoding:otlp_json -batch:2 -seed:1
+
+# remote-write requests of 100 series of 2 samples to a gateway's /api/v1/write, 50 a second for 10 s
+OTEL_EXPORTER_OTLP_HEADERS='Authorization=Bearer%20x2-<id>.<secret>' \
+    otlptraf -url:prom://127.0.0.1:8080 -batch:100 -samples:2 -rate:50 -dur:10
+
+# print one remote_write request of 2 series and decode it
+otlptraf -print -url:prom://127.0.0.1:8080 -batch:2 -samples:2 | pbapi -decode -msg:prompb.WriteRequest
 ```
 
 ### Syntax
@@ -69,13 +83,15 @@ otlptraf: OTLP load sender: send synthetic or replayed OTLP batches over HTTP, g
 Usage: otlptraf [options]
     OPTION                          TYPE    DFLT              COMMENT
     -in                             string  "data"            Input directory or filename, - for stdin
-    -url                            string  ""                Endpoint: http(s)://, grpc(s):// or kafka://host:port
+    -url                            string  ""                Endpoint: http(s)://, grpc(s)://, kafka:// or prom(s)://host:port
     -signal                         string  "traces"          Signal of a synthetic export, a row of x2db.otlpsignal
-    -batch                          int     100               Traces, log records or metrics of one synthetic export
+    -batch                          int     100               Traces, log records, metrics or prom series of one synthetic export
     -spans                          int     2                 Spans of one synthetic trace: a root and its children
+    -samples                        int     1                 (prom) Samples of each synthetic series
+    -metadata                                                 (prom) Send -batch metadata entries and no series, as Prometheus sends metadata
     -attr_size                      string  "0"               Bytes of a string attribute on each synthetic item, suffixes K/M
     -replay                         string  ""                File of OTLP JSON batches, one per line, to send in turn with new ids
-    -gzip                                                     Compress each body with gzip
+    -gzip                                                     Compress each body with gzip; prom: in place of Snappy
     -inflight                       int     16                Most exports in flight at a time
     -rate                           string  "100"             Exports/sec, a decimal or a count with suffix K/M; 0 sends unpaced
     -max                            string  "0"               Exports to send, decimal suffixes K/M; 0 sends until -dur ends
@@ -147,12 +163,14 @@ the Metadata request.
 
 ```
 inline-command: acr x2db.otlpscheme
-x2db.otlpscheme  otlpscheme:grpc   otlpframing:grpc   comment:"OTLP/gRPC in clear text: grpc://host:port"
-x2db.otlpscheme  otlpscheme:grpcs  otlpframing:grpc   comment:"OTLP/gRPC over TLS: grpcs://host:port"
-x2db.otlpscheme  otlpscheme:http   otlpframing:http   comment:"OTLP/HTTP in clear text"
-x2db.otlpscheme  otlpscheme:https  otlpframing:http   comment:"OTLP/HTTP over TLS"
-x2db.otlpscheme  otlpscheme:kafka  otlpframing:kafka  comment:"A Kafka broker: kafka://host:port, the bootstrap broker of the cluster"
-report.acr  n_select:5  n_insert:0  n_delete:0  n_ignore:0  n_update:0  n_file_mod:0  n_badline:0
+x2db.otlpscheme  otlpscheme:grpc   otlpframing:grpc       comment:"OTLP/gRPC in clear text: grpc://host:port"
+x2db.otlpscheme  otlpscheme:grpcs  otlpframing:grpc       comment:"OTLP/gRPC over TLS: grpcs://host:port"
+x2db.otlpscheme  otlpscheme:http   otlpframing:http       comment:"OTLP/HTTP in clear text"
+x2db.otlpscheme  otlpscheme:https  otlpframing:http       comment:"OTLP/HTTP over TLS"
+x2db.otlpscheme  otlpscheme:kafka  otlpframing:kafka      comment:"A Kafka broker: kafka://host:port, the bootstrap broker of the cluster"
+x2db.otlpscheme  otlpscheme:prom   otlpframing:promwrite  comment:"Prometheus remote_write 1.0 in clear text: prom://host:port[/path]"
+x2db.otlpscheme  otlpscheme:proms  otlpframing:promwrite  comment:"Prometheus remote_write 1.0 over TLS: proms://host:port[/path]"
+report.acr  n_select:7  n_insert:0  n_delete:0  n_ignore:0  n_update:0  n_file_mod:0  n_badline:0
 ```
 
 ```
@@ -169,6 +187,50 @@ repeats every 0.1 s, up to 50 times.  The sending starts once every leader's con
 is through its handshake.  The records of one export go to their partitions' batches,
 and one Produce request per leader carries them.  Under `-required_acks:0` the broker
 answers none, so an export ends once its requests are written.
+
+### Remote write
+<a href="#remote-write"></a>
+
+The `promwrite` framing sends what a Prometheus server sends to a remote_write 1.0
+receiver, such as x2gw's remote_write route ([remote_write](/txt/x2/remote_write.md)).
+`-url:prom://host:port/path` posts to `http://host:port/path`, and `proms://` to
+`https://`; with no path the request goes to `/api/v1/write`.  A request is a
+`prompb.WriteRequest` (`proto/prompb/remote_write.proto`), encoded with the generated
+`PbufEncode` and compressed into one Snappy block, or gzip under `-gzip`, a body a 1.0
+receiver refuses with 415.  It carries the headers of a 1.0 client beside those of
+`OTEL_EXPORTER_OTLP_HEADERS` and `-basicauth`:
+
+| Header                              | Value |
+| ----------------------------------- | ----- |
+| `Content-Encoding`                  | `snappy`, or `gzip` under `-gzip` |
+| `Content-Type`                      | `application/x-protobuf` |
+| `X-Prometheus-Remote-Write-Version` | `0.1.0` |
+| `User-Agent`                        | `otlptraf` |
+
+A synthetic request holds `-batch` series, each the `prom.series` row of
+`ssimfile:x2db.otlpsynth` with its `__name__` ending in `_<s>` for series `s`, the label
+`otlptraf_attr` under `-attr_size`, labels sorted by name as Prometheus sends them, and
+`-samples` samples.  Request `i` of a run takes sample `k` of series `s` at `T + (i *
+-samples + k)` seconds, with value `s * 1000 + i * -samples + k`, where `T` is `-time`, or
+the run's start; so each request continues the series of the one before, and a run with
+the same `-time` sends the same bytes again, as a retrying Prometheus does.  Under
+`-metadata` a request holds `-batch` entries of row `prom.metadata` and no series, the
+family of entry `s` ending in `_<s>`, as Prometheus sends metric metadata in requests of
+their own.  A request counts as a metrics export: `n_metric` and `n_unit` count its series
+or metadata entries.  A request passes on any 2xx answer; the report's `answer_code` shows
+which status came, so a receiver that answers 200, where the receiver of Prometheus answers 204, shows
+there, and `n_answer_byte` shows an answer body the spec says should be empty.  A
+`-replay` file holds OTLP JSON, which a `prom` URL refuses.
+
+```
+inline-command: acr x2db.otlpsynth:prom.%
+x2db.otlpsynth  otlpsynth:prom.metadata  msg:'prompb.MetricMetadata  type:GAUGE  metric_family_name:otlptraf  help:"Synthetic gauge of otlptraf"'                                                                                    comment:""
+x2db.otlpsynth  otlpsynth:prom.series    msg:'prompb.TimeSeries  labels.0:"prompb.Label  name:__name__  value:otlptraf"  labels.1:"prompb.Label  name:instance  value:otlptraf"  labels.2:"prompb.Label  name:job  value:otlptraf"'  comment:""
+report.acr  n_select:2  n_insert:0  n_delete:0  n_ignore:0  n_update:0  n_file_mod:0  n_badline:0
+```
+
+Comptest `otlptraf.PromPrint` prints requests and decodes them with `pbapi -decode`;
+`x2.PromWrite` and x2test `otlp.func` send them through x2gw.
 
 ### Kafka records
 <a href="#kafka-records"></a>
@@ -222,13 +284,15 @@ without it, where the exporter writes it empty.
 #### -in -- Input directory or filename, - for stdin
 <a href="#-in"></a>
 
-#### -url -- Endpoint: http(s)://, grpc(s):// or kafka://host:port
+#### -url -- Endpoint: http(s)://, grpc(s)://, kafka:// or prom(s)://host:port
 <a href="#-url"></a>
 
 The endpoint, whose scheme names a row of `ssimfile:x2db.otlpscheme`.  Under `http` or
 `https` it is the endpoint's base, such as `http://127.0.0.1:8080`; a trailing slash is
 dropped, and each export goes to `/v1/traces`, `/v1/logs` or `/v1/metrics` below it.
-Under `kafka` it names the bootstrap broker, such as `kafka://127.0.0.1:9092`.  Every run
+Under `kafka` it names the bootstrap broker, such as `kafka://127.0.0.1:9092`.  Under
+`prom` or `proms` it is the remote_write URL with `prom` in place of `http`, such as
+`prom://127.0.0.1:8080/api/v1/write` ([Remote write](#remote-write)).  Every run
 that sends needs it; `-print` with no `-url` prints the HTTP framing's exports.
 
 #### -signal -- Signal of a synthetic export, a row of x2db.otlpsignal
@@ -243,17 +307,23 @@ own.  A synthetic metric has one data point; metric i of an export is a gauge
 from a counter, so `-time` fixes every byte.  Every resource is `service.name`
 `otlptraf`, and every scope `otlptraf`.
 
-#### -batch -- Traces, log records or metrics of one synthetic export
+#### -batch -- Traces, log records, metrics or prom series of one synthetic export
 <a href="#-batch"></a>
 
 #### -spans -- Spans of one synthetic trace: a root and its children
 <a href="#-spans"></a>
 
+#### -samples -- (prom) Samples of each synthetic series
+<a href="#-samples"></a>
+
+#### -metadata -- (prom) Send -batch metadata entries and no series, as Prometheus sends metadata
+<a href="#-metadata"></a>
+
 #### -attr_size -- Bytes of a string attribute on each synthetic item, suffixes K/M
 <a href="#-attr_size"></a>
 
-The attribute `otlptraf.attr` models the content a real span carries.  0, the default,
-leaves it out.
+The attribute `otlptraf.attr` models the content a real span carries; a remote_write
+series carries it as the label `otlptraf_attr`.  0, the default, leaves it out.
 
 #### -replay -- File of OTLP JSON batches, one per line, to send in turn with new ids
 <a href="#-replay"></a>
@@ -272,10 +342,12 @@ as the OpenTelemetry Go types write it, and a hand-written batch of the metrics 
 Code names, `claude_code.token.usage` and `claude_code.cost.usage`, with delta
 temporality.
 
-#### -gzip -- Compress each body with gzip
+#### -gzip -- Compress each body with gzip; prom: in place of Snappy
 <a href="#-gzip"></a>
 
 The request then carries `Content-Encoding: gzip`; `n_byte` counts the compressed bytes.
+A remote_write request is Snappy, and gzip in its place makes a body a 1.0 receiver
+refuses.
 
 #### -inflight -- Most exports in flight at a time
 <a href="#-inflight"></a>
@@ -310,7 +382,9 @@ Under `http` and `grpc`, the call of an export fails after `-timeout`.  Under `k
 `-timeout` bounds the connect to a broker, and it is the `timeout_ms` of each Produce
 request, the broker's own deadline.  A broker whose oldest request waits twice `-timeout`
 for its answer loses its connection, which fails the exports in flight on it and ends the
-run.
+run.  The wait starts when the broker could read the request: at its send, or at the
+connection's previous answer when that came later, since a broker reads a connection's
+requests one at a time.
 
 #### -basicauth -- File of one line <user>:<password>, sent as Basic auth
 <a href="#-basicauth"></a>
@@ -329,7 +403,8 @@ synthetic export prints as `lib_otlp` decodes its protobuf, so the print checks 
 encoder against the decoder, and a replayed one prints as sent, with its new ids.  Under
 `kafka`, each record prints as one `otlptraf.record` line: its topic, its key (`keyhex`
 for a binary key), its headers, and its value, a text encoding as it is and a binary
-one as hex.
+one as hex.  Under `prom`, each request prints as hex of its protobuf before the codec,
+the input of `pbapi -decode -msg:prompb.WriteRequest`.
 
 #### -time -- Time of each synthetic span, log record and data point; empty takes the clock
 <a href="#-time"></a>

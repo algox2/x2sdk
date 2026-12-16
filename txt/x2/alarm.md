@@ -41,6 +41,7 @@ code's summary and explains it.
 ```ssim
 inline-command: acr x2db.alm -report:N | ssimfilt -t -field:alm -field:severity -field:raisesec -field:clearsec -field:cmdraise -field:env
 ALM                 SEVERITY  RAISESEC  CLEARSEC  CMDRAISE  ENV
+addr_absent         major     60        10        N         N
 appender_offline    critical  60        20        N         N
 badcookie           major     10        30        N         N
 bench_degraded      minor     0         0         Y         N
@@ -79,6 +80,7 @@ proc_offline        major     0         0         N         N
 proc_stall          critical  20        20        N         N
 read_err            major     0         30        N         N
 read_slow           minor     10        30        N         N
+records_lost        critical  10        20        N         N
 redundancy_low      major     20        20        N         N
 refill_nofloor      minor     0         60        N         N
 refill_starve       minor     20        60        N         N

@@ -155,10 +155,10 @@ ancestors.  At each level:
    The user's own deny clears a bit that a role grants.
 
 A row that names one principal is a decision about that principal, so it
-outranks a row about a group the principal belongs to.  The `ui` principal
+outranks a row about a group the principal belongs to.  Narrowing `anon`
 shows why this matters.  Every user is in `all`, and `/public,all` grants
-`rwc`.  The row `/public,ui -wc` takes write and create back from `ui`
-alone, and `ui` keeps the read.
+`rwc`.  The row `/public,anon -wc` takes write and create back from `anon`
+alone, and `anon` keeps the read.
 
 The result is the user's effective `rwc` bitmask at the leaf, shown as
 `rwc`, `rw`, `r`, `c` and so on.
@@ -392,7 +392,7 @@ it, is made only by principal X or by root.  `/tty` carries it, so
 other principal can make a page that another user's pairing would trust.
 `acl <dir> -update -perprincipal:Y` sets the bit and `:N` clears it.  A
 cluster created before its genesis set the bit on `/tty` keeps that genesis,
-so set it there as root (txt/x2sdk/guides/deploy.md).
+so set it there as root (txt/x2sdk/guides/deploy-ssh.md).
 
 `ls` reads the bit as a trailing `t` in the flags column, in the last
 place of the mode where unix writes it:

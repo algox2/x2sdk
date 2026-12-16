@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches over HTTP or Kafka at a set rate
+// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches, or Prometheus remote_write requests, over HTTP or Kafka at a set rate
 // Exceptions: yes
 // Header: include/otlptraf.h
 //
@@ -100,6 +100,21 @@ namespace otlptraf { // update-hdr
     // partial_success's first field.  The three response messages share that layout, so
     // the trace response reads each.  An empty answer, or a negative count, rejects none.
     i64 RejectedPbuf(algo::memptr pb);
+
+    // Return the text of a failed http(s) call CALL, which otlptraf.fail prints: its url, status
+    // and transport error, the Retry-After of an answer that has one, the items REJECTED, and the
+    // answer's first 500 bytes.
+    tempstr HttpFail(lib_curl::FCall &call, i64 rejected);
+
+    // Set the answer fields of EXP from CALL, which a libcurl framing's done hook ends: code,
+    // the HTTP status, and n_answer_byte, the bytes of the answer body.  A call that ends in a
+    // transport error leaves both 0.  FinishExport counts them in report.otlptraf.
+    void SetAnswer(otlptraf::FExport &exp, lib_curl::FCall &call);
+
+    // Done hook of an http or promwrite export EXP, which CALL ends: the export passes on a 2xx
+    // answer whose partialSuccess rejects no item (a 204's empty body rejects none); any other
+    // answer or a transport error fails it with HttpFail's text.  Deletes CALL and finishes EXP.
+    void OnHttpDone(otlptraf::FExport &exp, lib_curl::FCall &call);
 
     // Open the http framing: libcurl opens each connection with its first request, so the
     // sending starts at once.
@@ -214,9 +229,11 @@ namespace otlptraf { // update-hdr
     // starts here, so it leaves out the build.
     void BeginSend(otlptraf::FExport &exp);
 
-    // End the export EXP: time it when REACHED (its server answered), count it as passed
-    // when FAIL is empty and REJECTED is 0, else print FAIL (the first few) and count it as
-    // failed; free it.  Under -rate:0 th_send runs again at once and starts the next export.
+    // End the export EXP: time it when REACHED (its server answered), count its answer's
+    // status and, when it passes, its answer bytes; count it as passed when FAIL is empty and
+    // REJECTED is 0, else print FAIL (the first few) and count it as failed; free it.  The
+    // framing's done hook sets EXP's code and n_answer_byte.  Under -rate:0 th_send runs
+    // again at once and starts the next export.
     void FinishExport(otlptraf::FExport &exp, bool reached, i64 rejected, strptr fail);
 
     // Start th_send, once the framing's transport is ready; the first tick sets the run's
@@ -261,4 +278,21 @@ namespace otlptraf { // update-hdr
     // Set BODY to the next export's body, and EXP to its signal and items.  JSON is set when
     // the body is OTLP JSON (a -replay batch), else it is protobuf.
     void NextBody(cstring &body, bool &json, otlptraf::FExport &exp);
+
+    // -------------------------------------------------------------------
+    // cpp/otlptraf/prom.cpp
+    //
+
+    // Open the promwrite framing: find the codec of the body (FDb.p_codec), snappy or under -gzip
+    // gzip; libcurl opens each connection with its first request, so the sending starts at once.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void otlpframing_promwrite_open(otlptraf::FDb &db); // x2db.otlpframing:promwrite
+
+    // Print the request EXP as hex of its protobuf before the codec, one line, the input of
+    // pbapi -decode -msg:prompb.WriteRequest.
+    // void otlpframing_promwrite_print(otlptraf::FExport &exp); // x2db.otlpframing:promwrite
+
+    // Post the request EXP in one Snappy block (gzip under -gzip) with the headers of a
+    // remote_write 1.0 client and those PrepCall adds.
+    // void otlpframing_promwrite_start(otlptraf::FExport &exp); // x2db.otlpframing:promwrite
 }

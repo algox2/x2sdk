@@ -50,6 +50,8 @@ const char *dev_Builddir_builddir_FreeBSD_clangPP_debug_amd64      = "FreeBSD-cl
 const char *dev_Builddir_builddir_FreeBSD_clangPP_memcheck_amd64   = "FreeBSD-clang++.memcheck-amd64";
 const char *dev_Builddir_builddir_FreeBSD_clangPP_profile_amd64    = "FreeBSD-clang++.profile-amd64";
 const char *dev_Builddir_builddir_FreeBSD_clangPP_release_amd64    = "FreeBSD-clang++.release-amd64";
+const char *dev_Builddir_builddir_Linux_gPP_asan_aarch64           = "Linux-g++.asan-aarch64";
+const char *dev_Builddir_builddir_Linux_gPP_asan_x86_64            = "Linux-g++.asan-x86_64";
 const char *dev_Builddir_builddir_Linux_gPP_coverage_aarch64       = "Linux-g++.coverage-aarch64";
 const char *dev_Builddir_builddir_Linux_gPP_coverage_x86_64        = "Linux-g++.coverage-x86_64";
 const char *dev_Builddir_builddir_Linux_gPP_debug_aarch64          = "Linux-g++.debug-aarch64";
@@ -63,6 +65,7 @@ const char *dev_Builddir_builddir_Linux_gPP_release_x86_64         = "Linux-g++.
 // compile-time string constants for dev.Cfg.cfg
 const char *dev_Cfg_cfg_   = "";
 
+const char *dev_Cfg_cfg_asan       = "asan";
 const char *dev_Cfg_cfg_coverage   = "coverage";
 const char *dev_Cfg_cfg_debug      = "debug";
 

@@ -60,13 +60,13 @@ static void ReadRow(VtabCurs& curs, FRow& row) {
     ind_beg(algo::Tuple_attrs_curs, attr, row.tuple) {
         auto* field = ind_field_name_Find(ctype, attr.name);
         if (field && !field->c_substr) {
-            auto& value = attrs_qFind(curs, field->id);
+            auto& value = ary_qFind(curs.attrs, field->id);
             value = attr.value;
         }
     }ind_end;
     ind_beg(ctype_c_field_curs, field, ctype) if (field.c_substr) {
-        auto& src = attrs_qFind(curs, field.c_substr->p_srcfield->id);
-        auto& value = attrs_qFind(curs, field.id);
+        auto& src = ary_qFind(curs.attrs, field.c_substr->p_srcfield->id);
+        auto& value = ary_qFind(curs.attrs, field.id);
         value = Pathcomp(src, field.c_substr->expr.value);
     }ind_end;
 }
@@ -76,7 +76,7 @@ static bool CheckRow(VtabCurs& curs, FRow& row) {
     ReadRow(curs, row);
     if (auto* idx = curs.c_idx) {
         ind_beg(FIdx_cons_curs, con, *idx) {
-            auto& value = attrs_qFind(curs, con.p_field->id);
+            auto& value = ary_qFind(curs.attrs, con.p_field->id);
             switch (con.op) {
                 break; case SQLITE_INDEX_CONSTRAINT_EQ: mismatch |= value != con.value;
                 break; case SQLITE_INDEX_CONSTRAINT_NE: mismatch |= value == con.value;
@@ -266,7 +266,7 @@ static int xOpen(sqlite3_vtab *vtab, sqlite3_vtab_cursor **ppCursor){
     curs->rowid = c_curs_N(*tab);
     c_curs_Insert(*tab, *curs);
     ind_beg(ctype_c_field_curs, field, *tab->p_ctype) {
-        auto &value = attrs_Alloc(*curs);
+        auto &value = ary_Alloc(curs->attrs);
         (void)field;
         (void)value;
     }ind_end;
@@ -335,7 +335,7 @@ static int xColumn(sqlite3_vtab_cursor* pCurs,sqlite3_context* ctx,int i) {
     auto& curs = *(VtabCurs*)pCurs;
     auto& ctype = *curs.p_ctype;
     if (auto* field = c_field_Find(ctype, i)) {
-        strptr value = algo::Zeroterm(attrs_qFind(curs, field->id));
+        strptr value = algo::Zeroterm(ary_qFind(curs.attrs, field->id));
         sqlite3_result_text(ctx, value.elems, value.n_elems, SQLITE_STATIC);
         verblog(__FUNCTION__
                 << Keyval("curs", curs.rowid)

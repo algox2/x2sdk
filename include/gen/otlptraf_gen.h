@@ -21,10 +21,12 @@
 #pragma once
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/ietf_gen.h"
-#include "include/gen/command_gen.h"
 #include "include/gen/algo_gen.h"
+#include "include/gen/command_gen.h"
 #include "include/gen/report_gen.h"
 #include "include/gen/otlppb_gen.h"
+#include "include/gen/prompb_gen.h"
+#include "include/gen/lib_gzip_gen.h"
 #include "include/gen/kafka_gen.h"
 #include "include/gen/dmmeta_gen.h"
 #include "include/gen/x2db_gen.h"
@@ -78,7 +80,7 @@ namespace otlptraf { struct GrpcFrame; }
 namespace otlptraf { struct conn_zd_partpend_curs; }
 namespace otlptraf { struct conn_zd_request_curs; }
 namespace otlptraf { struct conn_zd_written_curs; }
-namespace otlptraf { struct _db_headers_curs; }
+namespace otlptraf { struct _db_answer_code_curs; }
 namespace otlptraf { struct _db_latency_curs; }
 namespace otlptraf { struct _db_replay_curs; }
 namespace otlptraf { struct _db_otlpframing_curs; }
@@ -164,7 +166,7 @@ struct FConn { // otlptraf.FConn: A connection to one Kafka broker
     u32                     ind_conn_hashval;       // hash value
     i32                     node_id;                //   0  Broker node id; -1 for the bootstrap broker of -url
     algo_lib::FTimehook     timeout;                // Ends a connect that takes longer than -timeout; then waits between Metadata requests
-    algo_lib::FTimehook     th_answer;              // Closes the connection when its oldest request waits longer than -timeout for an answer
+    algo_lib::FTimehook     th_answer;              // Closes the connection when its oldest request waits twice -timeout since the broker could read it
     u8*                     in_elems;               //   NULL  pointer to elements of indirect array
     u32                     in_max;                 //   0  current length of allocated array
     i32                     in_start;               // beginning of valid bytes (in bytes)
@@ -199,6 +201,7 @@ struct FConn { // otlptraf.FConn: A connection to one Kafka broker
     u32                     n_retry;                //   0  Metadata requests repeated while the broker creates a topic
     i16                     produce_ver;            //   0  Produce version both sides take, from the ApiVersions answer
     ietf::Ipport            ipport;                 // Address of the broker
+    algo::UnTime            answer_time;            // When the connection's last answer arrived: the broker reads the next request only then
     // value field otlptraf.FConn.timeout is not copiable
     // value field otlptraf.FConn.th_answer is not copiable
     // field otlptraf.FConn.in prevents copy
@@ -539,14 +542,15 @@ struct FDb { // otlptraf.FDb
     double                                rate;                                 //   0.0  Exports/sec from -rate; 0 is unpaced
     u64                                   max;                                  //   0  Exports to send from -max; 0 is no limit
     algo::cstring                         attr;                                 // Value of the string attribute of a synthetic span or log record (-attr_size bytes)
-    algo::cstring*                        headers_elems;                        // pointer to elements
-    u64                                   headers_n;                            // number of elements in array
-    u64                                   headers_max;                          // max. capacity of array before realloc
+    algo::StringAry                       headers;                              // Header lines of each export from OTEL_EXPORTER_OTLP_HEADERS
     u64                                   pass;                                 //   0  Passes over -replay begun; each pass sends new ids
     u64                                   salt;                                 //   0  Ids of this run derive from it: -seed, or the clock
-    u64                                   next_id;                              //   0  Counter of synthetic trace and span ids
+    u64                                   next_id;                              //   0  Counter of synthetic trace and span ids, and of synthetic remote_write requests
     u64                                   n_due;                                //   0  Exports the rate made due: started or deferred
     u64                                   prev_ok;                              //   0  n_ok at the last progress line
+    u64*                                  answer_code_elems;                    // pointer to elements
+    u64                                   answer_code_n;                        // number of elements in array
+    u64                                   answer_code_max;                      // max. capacity of array before realloc
     u64*                                  latency_elems;                        // pointer to elements
     u64                                   latency_n;                            // number of elements in array
     u64                                   latency_max;                          // max. capacity of array before realloc
@@ -560,6 +564,7 @@ struct FDb { // otlptraf.FDb
     otlppb::ExportTraceServiceRequest     trace_req;                            // The synthetic trace export, built once; each export sets its ids and times
     otlppb::ExportLogsServiceRequest      logs_req;                             // The synthetic logs export, built once; each export sets its ids and times
     otlppb::ExportMetricsServiceRequest   metrics_req;                          // The synthetic metrics export, built once; each export sets its times and values
+    prompb::WriteRequest                  prom_req;                             // The synthetic remote_write request, built once; each request sets its sample times and values
     otlptraf::FOtlpsignal*                p_signal;                             // Signal of the synthetic exports, the row -signal names. optional pointer
     otlptraf::FOtlpframing*               otlpframing_lary[36];                 // level array
     i64                                   otlpframing_n;                        // number of elements in array
@@ -651,6 +656,7 @@ struct FDb { // otlptraf.FDb
     algo::cstring                         cafile;                               // CA file of each export over TLS, from OTEL_EXPORTER_OTLP_CERTIFICATE
     algo::cstring                         certfile;                             // Client certificate of each export over TLS, from OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE
     algo::cstring                         keyfile;                              // Key of certfile, from OTEL_EXPORTER_OTLP_CLIENT_KEY
+    lib_gzip::FCodec*                     p_codec;                              // (promwrite) Codec of the request body: snappy, or gzip under -gzip. optional pointer
     otlptraf::FConn*                      cd_conn_read_head;                    // zero-terminated doubly linked list
     i32                                   cd_conn_read_n;                       // zero-terminated doubly linked list
     otlptraf::FConn*                      cd_conn_eof_head;                     // zero-terminated doubly linked list
@@ -717,83 +723,83 @@ bool                 _db_XrefMaybe();
 // Reserve space (this may move memory). Insert N element at the end.
 // Return aryptr to newly inserted block.
 // If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:otlptraf.FDb.headers.Addary
-algo::aryptr<algo::cstring> headers_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.Addary
+algo::aryptr<u64>    answer_code_Addary(algo::aryptr<u64> rhs) __attribute__((nothrow));
 // Reserve space. Insert element at the end
 // The new element is initialized to a default value
-// func:otlptraf.FDb.headers.Alloc
-algo::cstring&       headers_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// func:otlptraf.FDb.answer_code.Alloc
+u64&                 answer_code_Alloc() __attribute__((__warn_unused_result__, nothrow));
 // Reserve space for new element, reallocating the array if necessary
 // Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:otlptraf.FDb.headers.AllocAt
-algo::cstring&       headers_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
+// func:otlptraf.FDb.answer_code.AllocAt
+u64&                 answer_code_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
 // Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:otlptraf.FDb.headers.AllocN
-algo::aryptr<algo::cstring> headers_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// func:otlptraf.FDb.answer_code.AllocN
+algo::aryptr<u64>    answer_code_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
 // Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
 // Reserve space for new element, reallocating the array if necessary
 // Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:otlptraf.FDb.headers.AllocNAt
-algo::aryptr<algo::cstring> headers_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// func:otlptraf.FDb.answer_code.AllocNAt
+algo::aryptr<u64>    answer_code_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
 // Return true if index is empty
-// func:otlptraf.FDb.headers.EmptyQ
-inline bool          headers_EmptyQ() __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.EmptyQ
+inline bool          answer_code_EmptyQ() __attribute__((nothrow));
 // Look up row by row id. Return NULL if out of range
-// func:otlptraf.FDb.headers.Find
-inline algo::cstring* headers_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
+// func:otlptraf.FDb.answer_code.Find
+inline u64*          answer_code_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
 // Return array pointer by value
-// func:otlptraf.FDb.headers.Getary
-inline algo::aryptr<algo::cstring> headers_Getary() __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.Getary
+inline algo::aryptr<u64> answer_code_Getary() __attribute__((nothrow));
 // Return pointer to last element of array, or NULL if array is empty
-// func:otlptraf.FDb.headers.Last
-inline algo::cstring* headers_Last() __attribute__((nothrow, pure));
+// func:otlptraf.FDb.answer_code.Last
+inline u64*          answer_code_Last() __attribute__((nothrow, pure));
 // Return max. number of items in the array
-// func:otlptraf.FDb.headers.Max
-inline i64           headers_Max() __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.Max
+inline i64           answer_code_Max() __attribute__((nothrow));
 // Return number of items in the array
-// func:otlptraf.FDb.headers.N
-inline i64           headers_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// func:otlptraf.FDb.answer_code.N
+inline i64           answer_code_N() __attribute__((__warn_unused_result__, nothrow, pure));
 // Remove item by index. If index outside of range, do nothing.
-// func:otlptraf.FDb.headers.Remove
-void                 headers_Remove(u64 i) __attribute__((nothrow));
-// func:otlptraf.FDb.headers.RemoveAll
-void                 headers_RemoveAll() __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.Remove
+void                 answer_code_Remove(u64 i) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.RemoveAll
+inline void          answer_code_RemoveAll() __attribute__((nothrow));
 // Delete last element of array. Do nothing if array is empty.
-// func:otlptraf.FDb.headers.RemoveLast
-void                 headers_RemoveLast() __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.RemoveLast
+void                 answer_code_RemoveLast() __attribute__((nothrow));
 // Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:otlptraf.FDb.headers.Reserve
-inline void          headers_Reserve(i64 n) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.Reserve
+inline void          answer_code_Reserve(i64 n) __attribute__((nothrow));
 // Make sure N elements fit in array. Process dies if out of memory
-// func:otlptraf.FDb.headers.AbsReserve
-void                 headers_AbsReserve(i64 n) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.AbsReserve
+void                 answer_code_AbsReserve(i64 n) __attribute__((nothrow));
 // 'quick' Access row by row id. No bounds checking.
-// func:otlptraf.FDb.headers.qFind
-inline algo::cstring& headers_qFind(u64 t) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.qFind
+inline u64&          answer_code_qFind(u64 t) __attribute__((nothrow));
 // Return reference to last element of array. No bounds checking
-// func:otlptraf.FDb.headers.qLast
-inline algo::cstring& headers_qLast() __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.qLast
+inline u64&          answer_code_qLast() __attribute__((nothrow));
 // Return row id of specified element
-// func:otlptraf.FDb.headers.rowid_Get
-inline u64           headers_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.rowid_Get
+inline u64           answer_code_rowid_Get(u64 &elem) __attribute__((nothrow));
 // Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:otlptraf.FDb.headers.AllocNVal
-algo::aryptr<algo::cstring> headers_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.AllocNVal
+algo::aryptr<u64>    answer_code_AllocNVal(i64 n_elems, const u64& val) __attribute__((nothrow));
 // A single element is read from input string and appended to the array.
 // If the string contains an error, the array is untouched.
 // Function returns success value.
-// func:otlptraf.FDb.headers.ReadStrptrMaybe
-bool                 headers_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.ReadStrptrMaybe
+bool                 answer_code_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
 // Insert array at specific position
 // Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:otlptraf.FDb.headers.Insary
-void                 headers_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.Insary
+void                 answer_code_Insary(algo::aryptr<u64> rhs, i64 at) __attribute__((nothrow));
 // Delete a range of elements
 // Remove region from the middle of the array
 // The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
 // If N is negative, nothing is removed.
-// func:otlptraf.FDb.headers.RemRegion
-void                 headers_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code.RemRegion
+void                 answer_code_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
 
 // Reserve space (this may move memory). Insert N element at the end.
 // Return aryptr to newly inserted block.
@@ -2315,16 +2321,16 @@ inline otlptraf::FConn& zd_connpend_qLast() __attribute__((__warn_unused_result_
 void                 zd_connpend_InsertBefore(otlptraf::FConn& row, otlptraf::FConn* before) __attribute__((nothrow));
 
 // proceed to next item
-// func:otlptraf.FDb.headers_curs.Next
-inline void          _db_headers_curs_Next(_db_headers_curs &curs) __attribute__((nothrow));
-// func:otlptraf.FDb.headers_curs.Reset
-inline void          _db_headers_curs_Reset(_db_headers_curs &curs, otlptraf::FDb &parent) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code_curs.Next
+inline void          _db_answer_code_curs_Next(_db_answer_code_curs &curs) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code_curs.Reset
+inline void          _db_answer_code_curs_Reset(_db_answer_code_curs &curs, otlptraf::FDb &parent) __attribute__((nothrow));
 // cursor points to valid item
-// func:otlptraf.FDb.headers_curs.ValidQ
-inline bool          _db_headers_curs_ValidQ(_db_headers_curs &curs) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code_curs.ValidQ
+inline bool          _db_answer_code_curs_ValidQ(_db_answer_code_curs &curs) __attribute__((nothrow));
 // item access
-// func:otlptraf.FDb.headers_curs.Access
-inline algo::cstring& _db_headers_curs_Access(_db_headers_curs &curs) __attribute__((nothrow));
+// func:otlptraf.FDb.answer_code_curs.Access
+inline u64&          _db_answer_code_curs_Access(_db_answer_code_curs &curs) __attribute__((nothrow));
 // proceed to next item
 // func:otlptraf.FDb.latency_curs.Next
 inline void          _db_latency_curs_Next(_db_latency_curs &curs) __attribute__((nothrow));
@@ -2600,15 +2606,17 @@ void                 FDb_Uninit() __attribute__((nothrow));
 // access: otlptraf.FRequest.p_export (Ptr)
 // access: otlptraf.Kafkapart.p_export (Ptr)
 struct FExport { // otlptraf.FExport: One export in flight; its call's done hook names it
-    otlptraf::FExport*       fexport_next;   // Pointer to next free element int tpool
-    u32                      n_byte;         //   0  Body bytes of the export as sent
-    otlptraf::FOtlpsignal*   p_otlpsignal;   // Signal of the export. optional pointer
-    algo::cstring            err;            // Why the export failed; empty when it has not
-    u32                      n_item;         //   0  Items the export carries: spans, log records or metrics
-    u32                      n_unit;         //   0  Units of -batch the export carries (traces, logs, metrics); replay: its items
-    u32                      n_wait;         //   0  Kafka requests of the export not yet answered
-    u32                      n_record;       //   0  Kafka records of the export
-    algo::UnTime             begin_time;     // Time the export started
+    otlptraf::FExport*       fexport_next;    // Pointer to next free element int tpool
+    u32                      n_byte;          //   0  Body bytes of the export as sent
+    otlptraf::FOtlpsignal*   p_otlpsignal;    // Signal of the export. optional pointer
+    algo::cstring            err;             // Why the export failed; empty when it has not
+    u32                      code;            //   0  HTTP status of the export's answer; 0 when no HTTP answer came
+    u32                      n_answer_byte;   //   0  Bytes of the body of the export's answer
+    u32                      n_item;          //   0  Items the export carries: spans, log records or metrics
+    u32                      n_unit;          //   0  Units of -batch the export carries (traces, logs, metrics); replay: its items
+    u32                      n_wait;          //   0  Kafka requests of the export not yet answered
+    u32                      n_record;        //   0  Kafka records of the export
+    algo::UnTime             begin_time;      // Time the export started
 private:
     // func:otlptraf.FExport..Ctor
     inline               FExport() __attribute__((nothrow));
@@ -2618,7 +2626,7 @@ private:
 };
 // Set all fields to initial values.
 // func:otlptraf.FExport..Init
-inline void          FExport_Init(otlptraf::FExport& parent);
+void                 FExport_Init(otlptraf::FExport& parent);
 
 // --- otlptraf.FFpbuf
 // create: otlptraf.FDb.fpbuf (Lary)
@@ -3838,12 +3846,12 @@ struct conn_zd_written_curs {// fcurs:otlptraf.FConn.zd_written/curs
 };
 
 
-struct _db_headers_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
+struct _db_answer_code_curs {// cursor
+    typedef u64 ChildType;
+    u64* elems;
     i64 n_elems;
     i64 index;
-    _db_headers_curs() { elems=NULL; n_elems=0; index=0; }
+    _db_answer_code_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 
@@ -4096,6 +4104,10 @@ void                 otlpframing_http_start(otlptraf::FExport&);
 // this function is 'extrn' and implemented by user
 void                 otlpframing_kafka_start(otlptraf::FExport&);
 // User-implemented function from gstatic:otlptraf.FDb.otlpframing
+// func:otlptraf...otlpframing_promwrite_start
+// this function is 'extrn' and implemented by user
+void                 otlpframing_promwrite_start(otlptraf::FExport&);
+// User-implemented function from gstatic:otlptraf.FDb.otlpframing
 // func:otlptraf...otlpframing_grpc_open
 // this function is 'extrn' and implemented by user
 void                 otlpframing_grpc_open(otlptraf::FDb&);
@@ -4108,6 +4120,10 @@ void                 otlpframing_http_open(otlptraf::FDb&);
 // this function is 'extrn' and implemented by user
 void                 otlpframing_kafka_open(otlptraf::FDb&);
 // User-implemented function from gstatic:otlptraf.FDb.otlpframing
+// func:otlptraf...otlpframing_promwrite_open
+// this function is 'extrn' and implemented by user
+void                 otlpframing_promwrite_open(otlptraf::FDb&);
+// User-implemented function from gstatic:otlptraf.FDb.otlpframing
 // func:otlptraf...otlpframing_grpc_print
 // this function is 'extrn' and implemented by user
 void                 otlpframing_grpc_print(otlptraf::FExport&);
@@ -4119,6 +4135,10 @@ void                 otlpframing_http_print(otlptraf::FExport&);
 // func:otlptraf...otlpframing_kafka_print
 // this function is 'extrn' and implemented by user
 void                 otlpframing_kafka_print(otlptraf::FExport&);
+// User-implemented function from gstatic:otlptraf.FDb.otlpframing
+// func:otlptraf...otlpframing_promwrite_print
+// this function is 'extrn' and implemented by user
+void                 otlpframing_promwrite_print(otlptraf::FExport&);
 // User-implemented function from gstatic:otlptraf.FDb.otlpkafkaenc
 // func:otlptraf...otlpkafkaenc_otlp_json_encode
 // this function is 'extrn' and implemented by user

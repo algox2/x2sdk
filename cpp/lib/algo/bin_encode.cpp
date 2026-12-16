@@ -166,18 +166,13 @@ void algo::EncodeVLCLEI32Z(algo::ByteAry &buf, i32 value) {
 
 // variable-length, continuation bit, u64
 void algo::EncodeVLCLEU64(algo::ByteAry &buf, u64 value) {
-    if (value) {
-        int n_bits = algo::u64_BitScanReverse(value) + 1;
-        int n_bytes = (n_bits + 6) / 7;
-        algo::memptr bytes = ary_AllocN(buf,n_bytes);
-        frep_(i,n_bytes) {
-            bytes[i] = (value & 0x7f) | 0x80;
-            value = value >> 7;
-        }
-        bytes[n_bytes-1] &= 0x7f;
-    } else {
-        ary_AllocN(buf,1).elems[0] = 0;
+    int n_bytes = algo::VLCLEU64Bytes(value);
+    algo::memptr bytes = ary_AllocN(buf,n_bytes);
+    frep_(i,n_bytes) {
+        bytes[i] = (value & 0x7f) | 0x80;
+        value = value >> 7;
     }
+    bytes[n_bytes-1] &= 0x7f;
 }
 
 // variable-length, continuation bit, i64, zigzag

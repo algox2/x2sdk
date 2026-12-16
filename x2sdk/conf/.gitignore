@@ -6,6 +6,16 @@ bench/*.lease.yaml
 tofu/.terraform/
 tofu/.terraform.lock.hcl
 tofu/terraform.tfstate*
+# the EKS root tofu/eks keeps its providers and state the same way
+tofu/eks/.terraform/
+tofu/eks/.terraform.lock.hcl
+tofu/eks/terraform.tfstate*
+# tofu test in a module of tofu/modules, or in tofu/eks/join, keeps its providers beside
+# the module
+tofu/modules/*/.terraform/
+tofu/modules/*/.terraform.lock.hcl
+tofu/eks/join/.terraform/
+tofu/eks/join/.terraform.lock.hcl
 # a deploy made before the move to tofu/ left its providers and state in terraform/; move
 # its state to tofu/, or destroy that deploy, before the directory goes
 terraform/

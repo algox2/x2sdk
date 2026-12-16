@@ -131,7 +131,7 @@ export interface Alarm {
     object: string; // Alarmed object: objtype.objinst
     objtype: string; // Alarmed object type
     objinst: string; // Alarmed object instance
-    objprefix: string; // Prefix of alarmed object instance (service name)
+    objprefix: string; // Node of the alarmed object instance: the part of objinst before its first dot
     objname: string; // Human-facing name of the alarmed object; empty when its key is its name
     flag: FlagJson; // Flag: raised or cleared
     severity: SeverityJson; // Perceived severity
@@ -149,6 +149,7 @@ export interface Alarm {
     alerted: boolean; // The raise of this episode was announced (alert.raise); its clear is then announced
     runid: bigint; // The monitor run that wrote this record (x2mon's runid); 0 from any other writer
     from: string; // source process
+    objlocal: string; // Alarmed object instance past objprefix: the object on its node (a proc's bareproc)
 }
 
 export interface Alm {
@@ -250,6 +251,11 @@ export interface Dedupfld {
     offset: number; // Byte offset in the message
     width: number; // Byte width; for a varlen the offset of the end field it starts at
     aux: number; // rightpad, leftpad: the pad byte; varlen2: the offset of the end field
+    comment: Comment;
+}
+
+export interface Diag {
+    diag: string;
     comment: Comment;
 }
 
@@ -457,7 +463,7 @@ export interface Otlpsignal {
 
 export interface Otlpsink {
     principal: string;
-    stream: string; // Stream each export goes to, or a directory of one stream per signal
+    stream: string; // Stream each ingest request goes to, or a directory of one stream per OTLP signal, prometheus for remote_write
     comment: Comment;
 }
 
@@ -499,7 +505,7 @@ export interface Proc {
     nickname: string; // Human-facing name: userproc name, ext client-id; empty for static topology procs
     user: string; // Security context the proc runs as; defaults to root for internal procs (never empty)
     parent: string; // Proc this dynamic proc attaches through: gw for ext/native-api, txn for bridged; empty for topology procs
-    memlimitmb: number; // Memory reservation plus half, MB (10^6), derived by x2topo from overheadmb+budgets; a userproc's RLIMIT_DATA; 0=none
+    memlimitmb: number; // Memory reservation plus half, MB (10^6), derived by x2topo from overheadmb+budgets; a userproc's RLIMIT_DATA, a module's RLIMIT_CORE; 0=none
     cwd: string; // Namespace position the proc was created at; relative paths it opens resolve here
     notify_stream: string; // Stream this proc's notifications are published to; empty = none
     session: string; // Session that owns this proc; its end kills the proc (empty for topology procs)
@@ -745,6 +751,7 @@ export const X2dbSsimfile = {
       { field: "alerted", type: "boolean", dflt: "false", substr: null },
       { field: "runid", type: "number", dflt: "0", substr: null },
       { field: "from", type: "string", dflt: "", substr: null },
+      { field: "objlocal", type: "string", dflt: "", substr: { srcfield: "objinst", expr: ".LR" } },
     ],
   },
   // x2db.Alm: 
@@ -894,6 +901,15 @@ export const X2dbSsimfile = {
       { field: "offset", type: "number", dflt: "0", substr: null },
       { field: "width", type: "number", dflt: "0", substr: null },
       { field: "aux", type: "number", dflt: "0", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Diag: 
+  "x2db.diag": {
+    ssimfile: "x2db.diag",
+    pkey: "diag",
+    fields: [
+      { field: "diag", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -1203,7 +1219,7 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
-  // x2db.Otlpsink: The stream that takes one principal's OTLP trace batches
+  // x2db.Otlpsink: The stream that takes one principal's ingest requests: OTLP exports and Prometheus remote_write
   "x2db.otlpsink": {
     ssimfile: "x2db.otlpsink",
     pkey: "principal",

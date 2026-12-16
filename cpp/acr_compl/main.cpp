@@ -445,7 +445,7 @@ static void ClearLineState() {
     acr_compl::_db.anon_index = 0;
     acr_compl::_db.exact      = false;
     acr_compl::_db.anon       = false;
-    acr_compl::word_RemoveAll();
+    ary_RemoveAll(acr_compl::_db.word);
     ch_RemoveAll(acr_compl::_db.parse_error);
     ch_RemoveAll(acr_compl::_db.compl_output);
 }
@@ -481,16 +481,16 @@ void acr_compl::Main_Line() {
     };
 
     // perform shell expansion
-    ind_beg(_db_word_curs,word,_db) {
+    ind_beg(algo::StringAry_ary_curs,word,acr_compl::_db.word) {
         word = Main_ShellExpand(word, &qtype, &qpoint);
     }ind_end;
 
     // can't do anything without command
-    if (word_EmptyQ()) {
+    if (ary_EmptyQ(acr_compl::_db.word)) {
         _db.parse_error << "acr_compl.check"<<Keyval("error","empty line");
         return;
     }
-    strptr cmd = StripDirName(word_qFind(0));
+    strptr cmd = StripDirName(ary_qFind(acr_compl::_db.word, 0));
     FCmd *fcmd = ind_cmd_Find(cmd);
     FCtype *ctype = fcmd ? fcmd->p_ctype : NULL;
     if (!ctype) {
@@ -517,9 +517,9 @@ void acr_compl::Main_Line() {
     // Parse the command line into name, value, exact and anon: `-opt:<TAB>` gives name:opt
     // exact:Y; `--<TAB>` ends options, and later words are anon:Y.
 
-    ind_beg(_db_word_curs,word,_db) if (ind_curs(word).index) { // start from 1
-        bool is_last = &word == word_Last();
-        bool is_second_to_last = &word == word_Find(word_N()-2);
+    ind_beg(algo::StringAry_ary_curs,word,acr_compl::_db.word) if (ind_curs(word).index) { // start from 1
+        bool is_last = &word == ary_Last(acr_compl::_db.word);
+        bool is_second_to_last = &word == ary_Find(acr_compl::_db.word, ary_N(acr_compl::_db.word)-2);
         if (_db.need_value) { // awaiting value, got it
             _db.need_value = false;
             _db.value = word;

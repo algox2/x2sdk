@@ -122,7 +122,6 @@ namespace dmmeta { struct Ssimfile; }
 namespace dmmeta { struct Substr; }
 namespace acr_compl { struct ctype_c_field_curs; }
 namespace acr_compl { struct ctype_c_floadtuples_curs; }
-namespace acr_compl { struct _db_word_curs; }
 namespace acr_compl { struct _db_ctype_curs; }
 namespace acr_compl { struct _db_field_curs; }
 namespace acr_compl { struct _db_ssimfile_curs; }
@@ -664,9 +663,7 @@ void                 trace_Print(acr_compl::trace& row, algo::cstring& str) __at
 struct FDb { // acr_compl.FDb: In-memory database for acr_compl
     command::acr_compl          cmdline;                            //
     algo::cstring               line;                               //
-    algo::cstring*              word_elems;                         // pointer to elements
-    u64                         word_n;                             // number of elements in array
-    u64                         word_max;                           // max. capacity of array before realloc
+    algo::StringAry             word;                               //
     acr_compl::FCtype*          ctype_lary[36];                     // level array
     i64                         ctype_n;                            // number of elements in array
     acr_compl::FCtype**         ind_ctype_buckets_elems;            // pointer to bucket array
@@ -783,87 +780,6 @@ bool                 RemoveStrptrMaybe(algo::strptr str);
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
 // func:acr_compl.FDb._db.XrefMaybe
 bool                 _db_XrefMaybe();
-
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:acr_compl.FDb.word.Addary
-algo::aryptr<algo::cstring> word_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:acr_compl.FDb.word.Alloc
-algo::cstring&       word_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:acr_compl.FDb.word.AllocAt
-algo::cstring&       word_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:acr_compl.FDb.word.AllocN
-algo::aryptr<algo::cstring> word_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:acr_compl.FDb.word.AllocNAt
-algo::aryptr<algo::cstring> word_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:acr_compl.FDb.word.EmptyQ
-inline bool          word_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:acr_compl.FDb.word.Find
-inline algo::cstring* word_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:acr_compl.FDb.word.Getary
-inline algo::aryptr<algo::cstring> word_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:acr_compl.FDb.word.Last
-inline algo::cstring* word_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:acr_compl.FDb.word.Max
-inline i64           word_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:acr_compl.FDb.word.N
-inline i64           word_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:acr_compl.FDb.word.Remove
-void                 word_Remove(u64 i) __attribute__((nothrow));
-// func:acr_compl.FDb.word.RemoveAll
-void                 word_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:acr_compl.FDb.word.RemoveLast
-void                 word_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:acr_compl.FDb.word.Reserve
-inline void          word_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:acr_compl.FDb.word.AbsReserve
-void                 word_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:acr_compl.FDb.word.qFind
-inline algo::cstring& word_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:acr_compl.FDb.word.qLast
-inline algo::cstring& word_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:acr_compl.FDb.word.rowid_Get
-inline u64           word_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:acr_compl.FDb.word.AllocNVal
-algo::aryptr<algo::cstring> word_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:acr_compl.FDb.word.ReadStrptrMaybe
-bool                 word_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:acr_compl.FDb.word.Insary
-void                 word_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:acr_compl.FDb.word.RemRegion
-void                 word_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -1739,17 +1655,6 @@ inline acr_compl::FField& zd_cmd_field_qLast() __attribute__((__warn_unused_resu
 // func:acr_compl.FDb.zd_cmd_field.InsertBefore
 void                 zd_cmd_field_InsertBefore(acr_compl::FField& row, acr_compl::FField* before) __attribute__((nothrow));
 
-// proceed to next item
-// func:acr_compl.FDb.word_curs.Next
-inline void          _db_word_curs_Next(_db_word_curs &curs) __attribute__((nothrow));
-// func:acr_compl.FDb.word_curs.Reset
-inline void          _db_word_curs_Reset(_db_word_curs &curs, acr_compl::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:acr_compl.FDb.word_curs.ValidQ
-inline bool          _db_word_curs_ValidQ(_db_word_curs &curs) __attribute__((nothrow));
-// item access
-// func:acr_compl.FDb.word_curs.Access
-inline algo::cstring& _db_word_curs_Access(_db_word_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:acr_compl.FDb.ctype_curs.Reset
 inline void          _db_ctype_curs_Reset(_db_ctype_curs &curs, acr_compl::FDb &parent) __attribute__((nothrow));
@@ -2719,15 +2624,6 @@ struct ctype_c_floadtuples_curs {// fcurs:acr_compl.FCtype.c_floadtuples/curs
     u64 n_elems;
     u64 index;
     ctype_c_floadtuples_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct _db_word_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_word_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

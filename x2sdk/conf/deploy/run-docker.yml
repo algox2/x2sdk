@@ -4,6 +4,10 @@
 # Docker's default seccomp profile refuses a user namespace, which a nested
 # x2 supervisor makes, so an unconfined container runs without one, as the SDK
 # README's docker line does.  docker needs no grant for huge pages.
+#
+# With ctr.stop, node.yml runs this file in check mode: the run reports whether it
+# would create or start the container, and docker stop then stops the running one,
+# which the run replaces.
 
 - name: Run {{ ctr.name }}
   community.docker.docker_container:
@@ -24,3 +28,11 @@
     state: started
   register: run
   changed_when: run.changed and not ctr.once | default(false)
+
+- name: Stop {{ ctr.name }}, which this run replaces
+  ansible.builtin.command:
+    cmd: docker stop {{ ctr.name }}
+  check_mode: false
+  register: stop
+  failed_when: stop.rc != 0 and 'No such container' not in stop.stderr
+  when: ctr.stop | default(false) and run is changed

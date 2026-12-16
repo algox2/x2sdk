@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches over HTTP or Kafka at a set rate
+// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches, or Prometheus remote_write requests, over HTTP or Kafka at a set rate
 // Exceptions: yes
 // Source: cpp/otlptraf/main.cpp
 //
@@ -23,7 +23,8 @@
 //   -attr_size), or the next line of -replay, an OTLP JSON batch with new ids per pass.
 // - The scheme of -url names a row of x2db.otlpscheme, whose framing (x2db.otlpframing)
 //   carries each export: http.cpp posts it, kafka.cpp writes it as Kafka records in the
-//   otelcol kafka exporter's layout.  A framing's open hook readies the transport and
+//   otelcol kafka exporter's layout, and prom.cpp posts a Prometheus remote_write request
+//   in its place.  A framing's open hook readies the transport and
 //   then calls StartSending; its start hook sends one export; FinishExport ends it.
 // - th_send holds one rate (-rate exports/s) for the process: each tick starts the
 //   exports the rate owes since the first tick.  An export that comes due while
@@ -97,20 +98,47 @@ void otlptraf::BeginSend(otlptraf::FExport &exp) {
     exp.begin_time = algo::CurrUnTime();
 }
 
-// End the export EXP: time it when REACHED (its server answered), count it as passed
-// when FAIL is empty and REJECTED is 0, else print FAIL (the first few) and count it as
-// failed; free it.  Under -rate:0 th_send runs again at once and starts the next export.
+// Count the answer of EXP under its HTTP status in FDb.answer_code; an export with no
+// HTTP answer (a transport error, Kafka) has code 0 and counts nowhere.  libcurl reads a
+// status of three digits, so the array holds at most 1000 elements.
+static void CountAnswerCode(otlptraf::FExport &exp) {
+    if (exp.code > 0) {
+        while (otlptraf::answer_code_N() <= i32(exp.code)) {
+            otlptraf::answer_code_Alloc() = 0;
+        }
+        otlptraf::answer_code_qFind(exp.code)++;
+    }
+}
+
+// Write the counts of FDb.answer_code into report.otlptraf.answer_code as code=count
+// pairs split on ',', in ascending code.
+static void PrintAnswerCode(cstring &out) {
+    algo::ListSep sep(",");
+    ind_beg(otlptraf::_db_answer_code_curs, count, otlptraf::_db) {
+        if (count > 0) {
+            out << sep << ind_curs(count).index << "=" << count;
+        }
+    }ind_end;
+}
+
+// End the export EXP: time it when REACHED (its server answered), count its answer's
+// status and, when it passes, its answer bytes; count it as passed when FAIL is empty and
+// REJECTED is 0, else print FAIL (the first few) and count it as failed; free it.  The
+// framing's done hook sets EXP's code and n_answer_byte.  Under -rate:0 th_send runs
+// again at once and starts the next export.
 void otlptraf::FinishExport(otlptraf::FExport &exp, bool reached, i64 rejected, strptr fail) {
     otlptraf::FDb &db = otlptraf::_db;
     if (reached) {
         otlptraf::latency_Alloc() = u64(i64_Max((algo::CurrUnTime() - exp.begin_time).value / 1000, 0));
     }
     db.n_inflight--;
+    CountAnswerCode(exp);
     if (elems_N(fail) == 0 && rejected == 0) {
         db.report.n_ok++;
         otlptraf::count_Call(*exp.p_otlpsignal, exp);
         db.report.n_unit += exp.n_unit;
         db.report.n_byte += exp.n_byte;
+        db.report.n_answer_byte += exp.n_answer_byte;
         db.report.n_record += exp.n_record;
     } else {
         db.report.n_fail++;
@@ -207,13 +235,13 @@ static void LoadHeaders() {
     otlptraf::FDb &db = otlptraf::_db;
     tempstr headers(lib_otlp::ExportHeaders());
     ind_beg(algo::Line_curs, line, headers) {
-        otlptraf::headers_Alloc() = line;
+        ary_Alloc(otlptraf::_db.headers) = line;
     }ind_end;
     // one credential a request: two Authorization headers would leave the server to pick
     if (db.cmdline.basicauth != "") {
         vrfy(otlptraf::GetHeader("Authorization") == "", tempstr() << "otlptraf.basicauth_twice"
              << Keyval("comment", "OTEL_EXPORTER_OTLP_HEADERS holds an Authorization already; drop it or -basicauth"));
-        otlptraf::headers_Alloc() = BasicAuthHeader(db.cmdline.basicauth);
+        ary_Alloc(otlptraf::_db.headers) = BasicAuthHeader(db.cmdline.basicauth);
     }
     const char *ca = getenv(algo_lib::dev_envvar_OTEL_EXPORTER_OTLP_CERTIFICATE);
     const char *cert = getenv(algo_lib::dev_envvar_OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE);
@@ -227,7 +255,7 @@ static void LoadHeaders() {
 // header lines LoadHeaders kept, the TLS files, and the timeouts.
 void otlptraf::PrepCall(lib_curl::FRequest &req) {
     otlptraf::FDb &db = otlptraf::_db;
-    ind_beg(otlptraf::_db_headers_curs, header, db) {
+    ind_beg(algo::StringAry_ary_curs,header,db.headers) {
         lib_curl::headers_Alloc(req) = header;
     }ind_end;
     req.cafile = db.cafile;
@@ -241,7 +269,7 @@ void otlptraf::PrepCall(lib_curl::FRequest &req) {
 // as the Collector's client metadata holds the headers of a request; empty when absent.
 tempstr otlptraf::GetHeader(strptr name) {
     tempstr ret;
-    ind_beg(otlptraf::_db_headers_curs, header, otlptraf::_db) {
+    ind_beg(algo::StringAry_ary_curs,header,otlptraf::_db.headers) {
         if (ch_N(ret) == 0 && algo::StrEqual(algo::Pathcomp(header, ":LL"), name, false)) {
             ret = algo::Trimmed(algo::Pathcomp(header, ":LR"));
         }
@@ -281,6 +309,7 @@ static void SendLoad() {
     report.lat_p50_ms = LatencyMs(50, 100);
     report.lat_p99_ms = LatencyMs(99, 100);
     report.lat_max_ms = LatencyMs(1, 1);
+    PrintAnswerCode(report.answer_code);
     prlog(report);
     if (db.report.n_defer > 0) {
         prerr("otlptraf.defer" << Keyval("n_defer", db.report.n_defer)

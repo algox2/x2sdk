@@ -428,6 +428,35 @@ inline lib_exec::FSyscmddep& lib_exec::c_next_qLast(lib_exec::FSyscmd& parent) {
     return *parent.c_next_elems[parent.c_next_n-1];
 }
 
+// --- lib_exec.FSyscmd.h_complete.Call
+// Invoke function by pointer
+inline void lib_exec::h_complete_Call(lib_exec::FSyscmd& parent, lib_exec::FSyscmd& arg) {
+    if (parent.h_complete) {
+        parent.h_complete((void*)parent.h_complete_ctx, arg);
+    }
+}
+
+// --- lib_exec.FSyscmd.h_complete.Set0
+// Assign 0-argument hook with no context pointer
+inline void lib_exec::h_complete_Set0(lib_exec::FSyscmd& parent, void (*fcn)() ) {
+    parent.h_complete_ctx = 0;
+    parent.h_complete = (lib_exec::syscmd_h_complete_hook)fcn;
+}
+
+// --- lib_exec.FSyscmd.h_complete.Set1
+// Assign 1-argument hook with context pointer
+template<class T> inline void lib_exec::h_complete_Set1(lib_exec::FSyscmd& parent, T& ctx, void (*fcn)(T&) ) {
+    parent.h_complete_ctx = (u64)&ctx;
+    parent.h_complete = (lib_exec::syscmd_h_complete_hook)fcn;
+}
+
+// --- lib_exec.FSyscmd.h_complete.Set2
+// Assign 2-argument hook with context pointer
+template<class T> inline void lib_exec::h_complete_Set2(lib_exec::FSyscmd& parent, T& ctx, void (*fcn)(T&, lib_exec::FSyscmd& arg) ) {
+    parent.h_complete_ctx = (u64)&ctx;
+    parent.h_complete = (lib_exec::syscmd_h_complete_hook)fcn;
+}
+
 // --- lib_exec.FSyscmd.c_prior_curs.Reset
 inline void lib_exec::syscmd_c_prior_curs_Reset(syscmd_c_prior_curs &curs, lib_exec::FSyscmd &parent) {
     curs.elems = parent.c_prior_elems;

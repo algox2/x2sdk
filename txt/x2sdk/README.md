@@ -3,66 +3,27 @@
 
 ![AlgoX2](/txt/x2sdk/img/algox2-logo.svg)
 
-> [!NOTE]
-> This is the alpha of the X2 SDK.  We are still working on:
->
-> - publishing the clients to package managers.  Until then, vendor a client's code from this repository into your app;
-> - stable, high-level APIs in each SDK language;
-> - improvements to the clients in languages other than C++: gateway discovery, TLS and more;
-> - signed release tarballs and images, which a script checks before it unpacks them;
-> - registering your own message types on `/sys/schema`, the way an Avro schema is registered today.
-
-_The Data Streaming Operating System, built by the architects of the NYSE exchange_
+_Fast, reliable apps, via a durable log and materialization engine, built by the architects of the NYSE exchange_
 
 Agents: see [AGENTS.md](/AGENTS.md) in this repo to get started.
 
-X2 is a modern, high-performance streaming platform built by the team who architected the NYSE exchange, which powers tens of billions of orders daily. While the team's heritage is in mission-critical financial systems, X2 is designed for streaming use cases big and small: millions of topics and streams, tens of millions of messages per second, exactly-once semantics by default, and powerful in-cluster processing that makes streaming systems simpler to build.
+X2 by AlgoX2™ is a platform for building durable, reliable apps. It consists of two main components:
 
-This repo is the open-source SDK for building on top of X2. It contains tools to get started with running X2, client libraries, and sample apps that will help you get a feel for X2 and build something incredible.
+- **A high-performance log.** A durable log, fast enough for any use case, that ensures reliability and correctness by sequencing your application.
+- **A materialization engine that uses your code to turn that log into something meaningful.** X2 starts your program beside the data it reads, checkpoints its state against an exact position in the log, and after a crash restarts it from that position, so nothing is lost or applied twice. It takes sequences of events and turns them into whatever state you need.
 
-### Access
-<a href="#access"></a>
+Durable logs are the foundation of practically all data systems, and applications built on a log inherit its properties, but existing durable logs weren't really designed for applications. X2 is. It supports everything you need to build reliable apps, and it integrates with the existing ecosystem. You don't have to rewrite anything to start: an app that speaks Kafka or NATS can [point at X2 as it is](#building-your-first-app).
 
-The repository github.com/algox2/x2sdk is private, and so are its images on
-`ghcr.io/algox2`, `x2sdk`, `x2-server` and `x2-ui`, which take the
-repository's access: a GitHub user with read access to the repository can
-clone it, download its release tarballs and pull its images.  To get that
-access, write to [sales@algox2.com](mailto:sales@algox2.com) with your GitHub
-user name.
+X2 is built by the team who architected the NYSE exchange, whose markets have handled more than a trillion messages in a single day. While the team's heritage is in mission-critical financial systems, X2 is designed for use cases big and small. It supports millions of streams, tens of millions of messages per second, and exactly-once semantics by default, but it can also scale down for more modest use cases.
 
-The clone and the release downloads go through the GitHub CLI, `gh`, signed
-in to your account:
-
-```bash
-gh auth login
-```
-
-The images take a separate login.  ghcr.io takes a personal access token
-(classic) alone, so create one at https://github.com/settings/tokens/new with
-the `read:packages` scope and no other.  When your organization requires SSO,
-authorize the token for it.  Log docker in, and paste the token at the
-password prompt, which keeps it off the command line:
-
-```bash
-docker login ghcr.io -u <your GitHub user>
-```
-
-podman takes the same line as `podman login`.  `x2sdk-deploy` and the deploy
-guide run the image as root, so log root's docker in too:
-
-```bash
-sudo docker login ghcr.io -u <your GitHub user>
-```
-
-A browser session on github.com is no login for docker: without one, ghcr.io
-refuses every pull of the images.
+This repo is the open-source SDK for building on top of X2, under the Apache License 2.0: the tools to run X2, the client libraries, and sample apps that will help you get a feel for X2 and build something incredible. The X2 server itself ships as binaries under an evaluation license ([Licensing](#licensing)). The SDK is in beta, and [Beta status](#beta-status) says what is still changing.
 
 ### Quick Start
 <a href="#quick-start"></a>
-X2 takes a different approach to streaming. We call it an operating system because you can interact with it like one. You can poke around and get a feel for X2 locally, once you have [access](#access):
+X2 takes a different approach to a durable log. We think of it almost as an operating system, because you can interact with it like one. You can poke around and get a feel for X2 locally:
 
 ```bash
-gh repo clone algox2/x2sdk -- --depth 1
+git clone --depth 1 https://github.com/algox2/x2sdk.git
 cd x2sdk
 x2sdk/bin/x2sdk-start
 ```
@@ -190,37 +151,31 @@ and dashboards with charts of what each process and gateway does over time:
 
 For an instance that you started without `-ui`, run `x2ui`: it finds the instance the way `x2cli` does, and serves the same page until you stop it.  [Serving and using the UI](/txt/x2sdk/guides/ui.md) covers the other ways to run it, each of its pages, and connecting an AI client.
 
-### Verifying a release
-<a href="#verifying-a-release"></a>
+### Beta status
+<a href="#beta-status"></a>
 
-AlgoX2 signs each image on ghcr.io and the `SHA256SUMS` of each release with one
-key.  Its public half is `x2sdk/conf/x2release.pub` in this repository, and each
-release's notes print it too.  Check what you downloaded with
-[cosign](https://github.com/sigstore/cosign) 2.6 and that key:
+> [!NOTE]
+> This is the beta of the X2 SDK.  We are still working on:
+>
+> - publishing the clients to package managers.  Until then, vendor a client's code from this repository into your app;
+> - stable, high-level APIs in each SDK language;
+> - consistency in capabilities across all languages.
 
-```bash
-cosign verify --key x2release.pub ghcr.io/algox2/x2-ui:<version>
-cosign verify-blob --key x2release.pub --signature SHA256SUMS.sig SHA256SUMS
-sha256sum -c SHA256SUMS
-```
-
-The first line checks an image; name each image you pull.  The second checks
-the sums against their signature, a file of the release, and the third checks
-the tarballs against the sums.
+The high-level APIs and the protocol can still change between releases.  "Supported SDKs and versioning", under [Apps on X2](#apps-on-x2), says how a client and a gateway agree on a protocol version, and the [language table](#languages) shows what each client does today.
 
 ### Docs
 <a href="#docs"></a>
 
 | section                                          | what you'll find                                                                                               | key docs |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------- |
-| [Getting started](/txt/x2sdk/getting-started.md) | Tutorials that take you from a local X2 to a program of your own, then complete sample apps to copy from.      | [A local X2](/txt/x2sdk/tutorials/tut01.md), [Writing and reading a stream](/txt/x2sdk/tutorials/tut02.md), [A client in C++](/txt/x2sdk/tutorials/tut03.md), [the samples](/txt/x2sdk/getting-started.md#samples) |
+| [Getting started](/txt/x2sdk/getting-started.md) | Tutorials that take you from a local X2 to a program of your own, then complete sample apps to copy from.      | [A local X2](/txt/x2sdk/tutorials/tut01.md), [Writing and reading a stream](/txt/x2sdk/tutorials/tut02.md), [Your first client](/txt/x2sdk/tutorials/tut03.md), [the samples](/txt/x2sdk/getting-started.md#samples) |
 | [Guides](/txt/x2sdk/guides.md)                   | How to get one job done: bring a Kafka or NATS app; try, evaluate, deploy and run a cluster; build on streams. | [Kafka on X2](#kafka-on-x2), [NATS on X2](#nats-on-x2), [Request and reply](/txt/x2sdk/samples/samp_rpc.md), [Indexes](/txt/x2/index.md) |
 | [Reference](/txt/x2sdk/reference.md)             | Facts to look up: every tool's options, every cluster command, every protocol message.                         | [x2cli](/txt/exe/x2cli/README.md), [x2read](/txt/exe/x2read/README.md), [x2write](/txt/exe/x2write/README.md), [The client protocol](/txt/protocol/x2/README.md) |
 | [How X2 works](/txt/x2sdk/how-x2-works.md)       | What X2 guarantees: how records get their order, how readers save their place, what happens when a node fails. | [How X2 thinks](/txt/x2/how-x2-thinks.md), [Architecture](/txt/x2/architecture.md), [Data safety](/txt/x2/data-safety.md), [Cut and checkpoint](/txt/x2/checkpoint.md), [Idempotency](/txt/x2/idempotency.md) |
 
 ### Deploying your first cluster
 <a href="#deploying-your-first-cluster"></a>
-Local is fun and all, but you probably want a cluster for the real fun. The SDK
+Local is really useful, and we hope you can use it to see X2 work without needing to deploy a cluster, but you probably want a cluster for the real fun. The SDK
 carries sample clusters in `x2sdk/conf/cluster`, and an OpenTofu module and
 Ansible playbooks in `x2sdk/conf` that deploy one on AWS. To bring up
 `aws-amd64-4p`, four EC2 hosts, with AWS credentials in your shell:
@@ -233,15 +188,10 @@ tofu -chdir=x2sdk/conf/tofu output -json > temp/deploy/aws-amd64-4p.tf.json
 (cd x2sdk/conf/deploy && ansible-playbook deploy.yml -e cluster=aws-amd64-4p -e x2_image=<registry>/x2-server:<tag>)
 ```
 
-OpenTofu makes the machines, and gives each one a public address. Ansible
-makes the instance directory `temp/deploy/aws-amd64-4p`, and runs each node in
-an x2-server container, as a static pod of the kubelet unless the cluster file
-names docker or podman (coming soon: deploying X2 to a Kubernetes cluster with a Helm chart). Connect with `x2cli` at a node's public address, on
-the port of its x2-ctrl gateway, 21061 (`grep x2-ctrl temp/deploy/aws-amd64-4p/topo.ssim`). [Deploying a cluster on AWS](/txt/x2sdk/guides/deploy.md)
-explains each step, lists the other sample clusters, and shows how to remove
-the machines when you are done.  [Sizing a cluster](/txt/x2sdk/guides/sizing.md)
-picks the node count, the instance type and the drives for your own workload.
-[Reach the metrics and alarms](/txt/x2sdk/guides/deploy.md#reach-the-metrics-and-alarms) says where the deployed cluster serves them.
+This deploys a cluster ready for benchmarking and performance optimization.
+[Deploying a cluster on AWS](/txt/x2sdk/guides/deploy.md) explains each step, covers Amazon EKS as well,
+lists the other sample clusters, and shows how to remove the machines when you are done.
+[Sizing a cluster](/txt/x2sdk/guides/sizing.md) picks the node count, the instance type and the drives for your own workload.
 
 (No AWS? We are working on a cloud service, and then you won't need any of this. For now, point your friendly agent at the OpenTofu and tell it what you want instead. It's a pretty simple setup.)
 
@@ -249,42 +199,44 @@ This environment is real enough to give you a sense of how X2's clustered capabi
 
 ### Building your first app
 <a href="#building-your-first-app"></a>
-X2 has a lot of different entry points, and we want to meet you where you are. If you already have an app that speaks Kafka or NATS, you can just point your existing code at X2.
+X2 has a lot of different entry points, and we want to meet you where you are. If you already have an app that speaks Kafka or NATS, you can just point your existing code at X2. To get everything X2 offers, you run your code in the cluster as a userproc.
 
 #### Kafka on X2
 <a href="#kafka-on-x2"></a>
 
-An X2 gateway is a Kafka broker as far as a Kafka client is concerned. Point `bootstrap.servers` at a gateway's Kafka address, which `x2cfg -gw:kafka-0` prints, and leave the rest of your producer and consumer config alone: keys, serializers, consumer groups and `auto.offset.reset` all work as they do against Kafka.
-
-Kafka finds topics under `/topic`. To make the three-partition `/public/orders` from earlier a Kafka topic, link it in `x2cli`:
-
-```
-path /topic/orders -create -linkto:/public/orders
-```
-
-Then produce and consume with any Kafka client, for example kcat:
-
-```bash
-KAFKA=$(x2cfg -gw:kafka-0)
-echo "order-42" | kcat -b $KAFKA -t orders -P
-kcat -b $KAFKA -t orders -C
-```
-
-A `-temp` instance picks its own ports, so the address is not the usual 9092.
-
-A topic a client asks to auto-create gets one partition. The full list of supported Kafka APIs is in [txt/x2/protocols.md](/txt/x2/protocols.md#kafka), and [Moving a Kafka app to X2](/txt/x2sdk/guides/kafka.md) walks through a producer and a consumer group.
+An X2 gateway is a Kafka broker as far as a Kafka client is concerned. Point `bootstrap.servers` at a gateway's Kafka address and leave the rest of your producer and consumer config alone. [Moving a Kafka app to X2](/txt/x2sdk/guides/kafka.md) walks through a producer and a consumer group, and [txt/x2/protocols.md](/txt/x2/protocols.md#kafka) lists the supported Kafka APIs.
 
 #### NATS on X2
 <a href="#nats-on-x2"></a>
 
-X2 gateways speak Core NATS, and JetStream streams and consumers, on the address `x2cfg -gw:nats-0` prints (a `-temp` instance does not use 4222). A subject is a stream name with the dots turned into slashes, so `public.hello` is `/public/hello`, the stream you made earlier. X2 doesn't create a stream just because you published to it, so make the stream first.
+X2 gateways speak Core NATS, and JetStream streams and consumers. A subject is a stream name with the dots turned into slashes, so `public.hello` is `/public/hello`. The details are in [txt/x2/protocols.md](/txt/x2/protocols.md#nats).
 
-```bash
-nats -s nats://$(x2cfg -gw:nats-0) sub public.hello
-nats -s nats://$(x2cfg -gw:nats-0) pub public.hello "hello from NATS"
+#### Userprocs
+<a href="#userprocs"></a>
+
+Reading and writing streams from a client is only half of X2. The other half is the materialization engine from the top of this page, and its unit is the userproc: a program of yours that the cluster runs on one of its nodes, next to the log.
+
+You give the cluster a command and the streams it reads and writes. From there the cluster owns the process: it starts it, restarts it after a crash, starts it again when its node comes back, and moves it when you point it at another node. The userproc reaches its streams over shared memory, with no socket in between.
+
+```mermaid
+flowchart LR
+    in[("input stream")] --> up
+    subgraph node["an X2 node"]
+        up["userproc:<br/>your code and its state"]
+    end
+    up --> out[("output stream")]
+    up -. "checkpoint:<br/>state + input position" .-> snap[("snapshot stream")]
+    snap -. "after a restart:<br/>load the state, read on" .-> up
 ```
 
-Wildcards, request/reply and queue groups work across gateways. The details are in [txt/x2/protocols.md](/txt/x2/protocols.md#nats).
+A userproc that keeps state, such as a count, a balance or an index, checkpoints it: it writes a snapshot of the state together with the input position that the state accounts for. After a restart it loads the snapshot and reads on from that position, so its output is the output of a run that never stopped. X2 keeps the input that a checkpoint still needs, whatever the stream's retention says.
+
+There are two ways to write one:
+
+* **Any program that reads lines and writes lines.** X2 feeds it one input stream on stdin and publishes what it writes on stdout to an output stream. `grep`, a shell script or a Python one-liner all work.
+* **A full X2 client.** It opens any stream it is allowed to, keeps state and checkpoints it. C++ has the most complete support today; the [language table](#languages) shows what Rust, Go and Python can do.
+
+Start with [A reader that survives a restart](/txt/x2sdk/tutorials/tut04.md), which runs a checkpointing userproc, stops it in the middle of its input and checks that nothing is lost. [A checkpointing userproc in Rust](/txt/x2sdk/tutorials/ckpt-rs.md) then reads the source of one, about 80 lines. The [samples](/txt/x2sdk/getting-started.md#samples) are complete userprocs to copy from, and [Userprocs](/txt/x2/userproc.md) and [Cut and checkpoint](/txt/x2/checkpoint.md) have the full model.
 
 #### Apps on X2
 <a href="#apps-on-x2"></a>
@@ -363,48 +315,18 @@ Each sample is a small, complete app with a walk-through.  [Getting started](/tx
 #### Languages
 <a href="#languages"></a>
 
-Every language gets the same message types, generated from one schema, so every language reads and writes the same records. The client libraries differ in how much more they do. Today C++ is the full-featured client, and every tool and sample uses it. The others can read, follow and publish, and are catching up (see [Apps on X2](#apps-on-x2) for where we are taking them).  Python has two clients, by role.  `pyx2` is the C++ library loaded into Python ([pyx2](/txt/so/pyx2/README.md)), so it carries most of what the C++ client does: it runs as a userproc over shm, and the release ships it prebuilt.  `py/x2` is the pure-Python client over TCP, on its own event loop or on asyncio, built on the same x2cli contract as the Go, Rust, TypeScript and Java clients, and one wheel of it installs anywhere.
+Every language gets the same message types, generated from one schema, so every language reads and writes the same records. The client libraries differ in how much more they do. Today C++ is the full-featured client, and every tool and sample uses it. The others can read, follow and publish, and are catching up (see [Apps on X2](#apps-on-x2) for where we are taking them).
 
-|                                           | C++                   | TypeScript            | Go                             | Python                       | pyx2                             | Rust                                     | Java |
-| ----------------------------------------- | --------------------- | --------------------- | ------------------------------ | ---------------------------- | -------------------------------- | ---------------------------------------- | ---- |
-| library                                   | `cpp/lib_x2cli`       | `ts/lib_x2cli`        | `go/x2`                        | `py/x2`                      | `pyx2`                           | `rs/x2`                                  | `java/x2` |
-| try it with                               | every tool and sample | `ts/x2cli`, `ts/x2ui` | `go/cmd/gox2read`, `gox2write` | `py/x2read.py`, `x2write.py` | `py/pyx2read.py`, `pyx2write.py` | `rs/x2/src/bin/rsx2read`, `rsx2write.rs` | `java/bin/x2read`, `x2write` |
-| x2cli library                             | ✓                     | ✓                     | ✓                              | ✓                            | ✓                                | ✓                                        | ✓ |
-| event loop                                | ✓                     | ✓                     | ✓                              | ✓                            | ✓                                | ✓                                        | ✓ |
-| message structs generated from the schema | ✓                     | ✓                     | ✓                              | ✓                            | ✓                                | ✓                                        | ✓ |
-| connect and authenticate with a token     | ✓                     | ✓                     | ✓                              | ✓                            | ✓                                | ✓                                        | ✓ |
-| authenticate as a named user or as root   | ✓                     |                       |                                |                              | ✓                                |                                          |  |
-| TLS                                       | ✓                     | wss                   |                                |                              | ✓                                |                                          |  |
-| a gateway list, failing over to the next  | ✓                     | ✓                     | ✓                              | ✓                            | ✓                                | ✓                                        | ✓ |
-| gateway policy: first, random, lb, home   | ✓                     |                       |                                |                              | ✓                                |                                          |  |
-| reconnect, reopening streams and reads    | ✓                     | ✓                     | ✓                              | ✓                            | ✓                                | ✓                                        | ✓ |
-| read a range, and follow the stream's end | ✓                     | ✓                     | ✓                              | ✓                            | ✓                                | ✓                                        | ✓ |
-| lane publish                              | ✓                     | ✓                     | ✓                              | ✓                            | ✓                                | ✓                                        | ✓ |
-| append publish: exactly-once resubmission | ✓                     |                       |                                |                              | ✓                                |                                          |  |
-| key and key-range reads on an index       | ✓                     | range                 |                                | ✓                            | ✓                                |                                          |  |
-| checkpoint: cut, snapshot and resume      | ✓                     |                       |                                | ✓                            | ✓                                | ✓                                        |  |
-| keyed state in RocksDB, in the checkpoint | ✓                     |                       |                                |                              |                                  |                                          |  |
-| shadow run against the stored output      | ✓                     |                       |                                |                              |                                  |                                          |  |
-| run as a native-api userproc over shm     | ✓                     |                       | ✓                              |                              | ✓                                | ✓                                        |  |
-| publish metrics                           | ✓                     |                       |                                |                              |                                  |                                          |  |
-| payload schemas and Avro                  | ✓                     |                       |                                |                              | ✓                                |                                          |  |
-| send cluster commands                     | ✓                     | ✓                     |                                |                              |                                  |                                          |  |
+|            | library         | read and write streams | checkpointing | run as a userproc |
+| ---------- | --------------- | ---------------------- | ------------- | ----------------- |
+| C++        | `cpp/lib_x2cli` | ✓                      | ✓             | ✓ |
+| TypeScript | `ts/lib_x2cli`  | ✓                      |               |  |
+| Go         | `go/x2`         | ✓                      |               | ✓ |
+| Python     | `py/x2`, `pyx2` | ✓                      | ✓             | ✓, through `pyx2` |
+| Rust       | `rs/x2`         | ✓                      | ✓             | ✓ |
+| Java       | `java/x2`       | ✓                      |               |  |
 
-Some cells need a word.  C++ key reads are written in `x2read` and `x2cli` over
-the generated query messages, and TypeScript has the range query, which x2ui
-uses.  Python reads a key address with `x2.KeyRead` in `py/x2` and with
-`Connector.read` in pyx2.  TypeScript connects over a WebSocket, or over TCP to a `tcp://` address,
-and dials a `wss://` address over TLS.  Run `pnpm test` in `ts/x2cli` to test the TypeScript library and its
-clients; it needs Node and nothing else.  Go and Rust attach over shm as a userproc but read through
-the gateway even there.  Python attaches over shm through pyx2: one `pyx2.so` loads into any CPython
-3.10 or later, and the release carries it beside the server binaries.  pyx2 runs the C++ client there
-because the shared-memory attach needs memory fences, which pure Python lacks, so `py/x2` connects over TCP alone.
-Python's event loop runs on the calling thread (`x2.run`) or on asyncio
-(`x2.aio.run`), and Rust's runs blocking (`x2::run`) or on tokio
-(`x2::tokio::run`, behind the crate's `tokio` feature).  After a reconnect the
-app hears the reopen's `UAOpenedMsg`, which carries the eof the stream opened
-again at.  A lane eof counts every writer, so a writer cannot confirm that the
-stream holds all of its records.
+[What each client supports](/txt/x2sdk/reference/languages.md) has the full table, feature by feature.
 
 ### Licensing
 <a href="#licensing"></a>
@@ -418,10 +340,10 @@ The X2 server is licensed under the
 server binaries in the `x2-server`, `x2-ui` and `x2sdk-full` release tarballs,
 and in the `x2-server`, `x2-ui` and `x2sdk` images.  Anyone, including a
 company, can run the server under it to evaluate and test X2, but not on live
-data.  Any other use needs a commercial license from AlgoX2: write to
-[sales@algox2.com](mailto:sales@algox2.com) or use https://algox2.com/contact.
+data.  Any other use needs a commercial license from AlgoX2: get in touch at
+https://algox2.com/contact.
 
 We are still exploring how to license the server, and open-sourcing it, or a
 more permissive license, is part of that.  We welcome your feedback on it, at
-the same address.  [Licensing](/txt/x2sdk/licensing.md) says which license covers each tarball and
+the same page.  [Licensing](/txt/x2sdk/licensing.md) says which license covers each tarball and
 image.

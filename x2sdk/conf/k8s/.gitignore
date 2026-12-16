@@ -1,0 +1,7 @@
+# OpenTofu working state of the examples and test runs
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
+temp/

@@ -29,7 +29,7 @@ whose latency x2bench reports ([Clocks](#clocks)).
 
 Every node and the worker ran one build of X2, unpacked from its
 `x2sdk-full` tarball by the native runtime
-([Pick the container runtime](/txt/x2sdk/guides/deploy.md#pick-the-container-runtime)),
+([Pick the container runtime](/txt/x2sdk/guides/deploy-ssh.md#pick-the-container-runtime)),
 on a cluster made fresh for the runs.
 
 The figures below are the median of three runs of 300 s each.  Set the run
@@ -68,8 +68,8 @@ read 247 ms.  The median of three leaves both out of the table.
 
 To reproduce the table, run each benchtest three times at its row's `nmsg`.
 The figures came from this loop, with `tarball` the path of the release's
-`x2sdk-full` tarball; under a container runtime, leave out
-`-e runtime=native -e x2_tarball=$tarball`:
+`x2sdk-full` tarball; under a container runtime, and on the eks target, whose
+nodes run as pods, leave out `-e runtime=native -e x2_tarball=$tarball`:
 
 ```bash
 (cd x2sdk/conf/deploy && for t in lat-load_1k:300K lat-load_100k:30M lat-load_1m:300M lat-load_2m:600M; do for run in 1 2 3; do

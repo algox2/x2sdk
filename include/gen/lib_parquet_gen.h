@@ -96,7 +96,6 @@ namespace lib_parquet { struct Putctx; }
 namespace serdedb { struct Timeunit; }
 namespace lib_parquet { struct Shredctx; }
 namespace lib_parquet { struct FFile; }
-namespace lib_parquet { struct Col_path_curs; }
 namespace lib_parquet { struct Col_dictoff_curs; }
 namespace lib_parquet { struct Col_valoff_curs; }
 namespace lib_parquet { struct Col_dictidx_curs; }
@@ -212,9 +211,7 @@ inline void          Cmpctx_Init(lib_parquet::Cmpctx& parent);
 // access: lib_parquet.Getctx.p_col (Ptr)
 // access: lib_parquet.Putctx.p_col (Ptr)
 struct Col { // lib_parquet.Col: One leaf column of a Parquet file: the levels and PLAIN values of the open row group
-    algo::cstring*           path_elems;      // pointer to elements
-    u64                      path_n;          // number of elements in array
-    u64                      path_max;        // max. capacity of array before realloc
+    algo::StringAry          path;            // Names from below the root down to the leaf
     i32                      node;            //   0  Index of the leaf node
     u8                       maxdef;          //   0  Definition level of a present value
     u8                       maxrep;          //   0  Highest repetition level
@@ -263,94 +260,6 @@ struct Col { // lib_parquet.Col: One leaf column of a Parquet file: the levels a
     // func:lib_parquet.Col..CopyCtor
     Col(const lib_parquet::Col &rhs) __attribute__((nothrow));
 };
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_parquet.Col.path.Addary
-algo::aryptr<algo::cstring> path_Addary(lib_parquet::Col& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:lib_parquet.Col.path.Alloc
-algo::cstring&       path_Alloc(lib_parquet::Col& parent) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_parquet.Col.path.AllocAt
-algo::cstring&       path_AllocAt(lib_parquet::Col& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_parquet.Col.path.AllocN
-algo::aryptr<algo::cstring> path_AllocN(lib_parquet::Col& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_parquet.Col.path.AllocNAt
-algo::aryptr<algo::cstring> path_AllocNAt(lib_parquet::Col& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:lib_parquet.Col.path.EmptyQ
-inline bool          path_EmptyQ(lib_parquet::Col& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:lib_parquet.Col.path.Find
-inline algo::cstring* path_Find(lib_parquet::Col& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:lib_parquet.Col.path.Getary
-inline algo::aryptr<algo::cstring> path_Getary(const lib_parquet::Col& parent) __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:lib_parquet.Col.path.Last
-inline algo::cstring* path_Last(lib_parquet::Col& parent) __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:lib_parquet.Col.path.Max
-inline i64           path_Max(lib_parquet::Col& parent) __attribute__((nothrow));
-// Return number of items in the array
-// func:lib_parquet.Col.path.N
-inline i64           path_N(const lib_parquet::Col& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:lib_parquet.Col.path.Remove
-void                 path_Remove(lib_parquet::Col& parent, u64 i) __attribute__((nothrow));
-// func:lib_parquet.Col.path.RemoveAll
-void                 path_RemoveAll(lib_parquet::Col& parent) __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:lib_parquet.Col.path.RemoveLast
-void                 path_RemoveLast(lib_parquet::Col& parent) __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:lib_parquet.Col.path.Reserve
-inline void          path_Reserve(lib_parquet::Col& parent, i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:lib_parquet.Col.path.AbsReserve
-void                 path_AbsReserve(lib_parquet::Col& parent, i64 n) __attribute__((nothrow));
-// Copy contents of RHS to PARENT.
-// func:lib_parquet.Col.path.Setary
-void                 path_Setary(lib_parquet::Col& parent, lib_parquet::Col &rhs) __attribute__((nothrow));
-// Copy specified array into path, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-// func:lib_parquet.Col.path.Setary2
-void                 path_Setary(lib_parquet::Col& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:lib_parquet.Col.path.qFind
-inline algo::cstring& path_qFind(lib_parquet::Col& parent, u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:lib_parquet.Col.path.qLast
-inline algo::cstring& path_qLast(lib_parquet::Col& parent) __attribute__((nothrow));
-// Return row id of specified element
-// func:lib_parquet.Col.path.rowid_Get
-inline u64           path_rowid_Get(lib_parquet::Col& parent, algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_parquet.Col.path.AllocNVal
-algo::aryptr<algo::cstring> path_AllocNVal(lib_parquet::Col& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:lib_parquet.Col.path.ReadStrptrMaybe
-bool                 path_ReadStrptrMaybe(lib_parquet::Col& parent, algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_parquet.Col.path.Insary
-void                 path_Insary(lib_parquet::Col& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:lib_parquet.Col.path.RemRegion
-void                 path_RemRegion(lib_parquet::Col& parent, i64 beg, i64 n) __attribute__((nothrow));
-
 // Reserve space (this may move memory). Insert N element at the end.
 // Return aryptr to newly inserted block.
 // If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
@@ -791,17 +700,6 @@ void                 defhist_Insary(lib_parquet::Col& parent, algo::aryptr<i64> 
 // func:lib_parquet.Col.defhist.RemRegion
 void                 defhist_RemRegion(lib_parquet::Col& parent, i64 beg, i64 n) __attribute__((nothrow));
 
-// proceed to next item
-// func:lib_parquet.Col.path_curs.Next
-inline void          Col_path_curs_Next(Col_path_curs &curs) __attribute__((nothrow));
-// func:lib_parquet.Col.path_curs.Reset
-inline void          Col_path_curs_Reset(Col_path_curs &curs, lib_parquet::Col &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:lib_parquet.Col.path_curs.ValidQ
-inline bool          Col_path_curs_ValidQ(Col_path_curs &curs) __attribute__((nothrow));
-// item access
-// func:lib_parquet.Col.path_curs.Access
-inline algo::cstring& Col_path_curs_Access(Col_path_curs &curs) __attribute__((nothrow));
 // proceed to next item
 // func:lib_parquet.Col.dictoff_curs.Next
 inline void          Col_dictoff_curs_Next(Col_dictoff_curs &curs) __attribute__((nothrow));
@@ -3753,15 +3651,6 @@ struct Shframe { // lib_parquet.Shframe: A group the walk of a row is inside
 inline void          Shframe_Init(lib_parquet::Shframe& parent);
 } // gen:ns_print_struct
 namespace lib_parquet { // gen:ns_curstext
-
-struct Col_path_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    Col_path_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
 
 struct Col_dictoff_curs {// cursor
     typedef i64 ChildType;

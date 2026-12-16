@@ -2856,7 +2856,7 @@ type MemberHb struct {
 	MemberId   MemberId // ID of member
 	Flags      MemberFlags
 	NextSeq    uint64      // Next seq for this member
-	Beg        uint64      // Holder: oldest seq it holds, [beg,next_seq); a committer partition row: at least its applied floor
+	Beg        uint64      // Holder: oldest seq it holds, [beg,next_seq); a committer's partition row: the floor its store applied
 	SizeBytes  uint64      // Size in bytes (optional)
 	Load       uint16      // Load of the member's owning proc: serve cursors on a receive proc, publish rate in K msg/s on a gateway
 	Bpdemand   uint8       // How hard this member asks publishers to be held, 0-255; 255 = withhold their credit until it advances

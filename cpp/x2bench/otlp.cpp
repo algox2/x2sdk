@@ -111,6 +111,7 @@ void x2bench::OtlpProvision() {
         x2write.gw = x2bench::_db.cmdline.gw;
         x2write.tlsconf = x2bench::_db.cmdline.tlsconf;
         x2write.env = x2bench::_db.cmdline.env;
+        x2write.hbtimeout = x2bench::_db.cmdline.hbtimeout; // every connection of the run asks for it (X2cliCmdline)
         x2write.r = true;
         x2write.stream = "/sys/req";
         x2write.payload = command_x2write_payload_ssim;

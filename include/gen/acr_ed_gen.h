@@ -116,7 +116,6 @@ namespace acr_ed { struct _db_field_curs; }
 namespace acr_ed { struct _db_ctype_curs; }
 namespace acr_ed { struct _db_ssimfile_curs; }
 namespace acr_ed { struct _db_cstr_curs; }
-namespace acr_ed { struct _db_vis_curs; }
 namespace acr_ed { struct _db_listtype_curs; }
 namespace acr_ed { struct _db_fprefix_curs; }
 namespace acr_ed { struct _db_target_curs; }
@@ -593,9 +592,7 @@ struct FDb { // acr_ed.FDb: In-memory database for acr_ed
     i32                             ind_ssimfile_n;                                  // number of elements in the hash table
     acr_ed::FCstr*                  cstr_lary[36];                                   // level array
     i64                             cstr_n;                                          // number of elements in array
-    algo::cstring*                  vis_elems;                                       // pointer to elements
-    u64                             vis_n;                                           // number of elements in array
-    u64                             vis_max;                                         // max. capacity of array before realloc
+    algo::StringAry                 vis;                                             //
     acr_ed::FListtype*              listtype_lary[36];                               // level array
     i64                             listtype_n;                                      // number of elements in array
     acr_ed::FListtype**             ind_listtype_buckets_elems;                      // pointer to bucket array
@@ -995,87 +992,6 @@ inline acr_ed::FCstr& cstr_qFind(u64 t) __attribute__((nothrow, pure));
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
 // func:acr_ed.FDb.cstr.XrefMaybe
 bool                 cstr_XrefMaybe(acr_ed::FCstr &row);
-
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:acr_ed.FDb.vis.Addary
-algo::aryptr<algo::cstring> vis_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:acr_ed.FDb.vis.Alloc
-algo::cstring&       vis_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:acr_ed.FDb.vis.AllocAt
-algo::cstring&       vis_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:acr_ed.FDb.vis.AllocN
-algo::aryptr<algo::cstring> vis_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:acr_ed.FDb.vis.AllocNAt
-algo::aryptr<algo::cstring> vis_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:acr_ed.FDb.vis.EmptyQ
-inline bool          vis_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:acr_ed.FDb.vis.Find
-inline algo::cstring* vis_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:acr_ed.FDb.vis.Getary
-inline algo::aryptr<algo::cstring> vis_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:acr_ed.FDb.vis.Last
-inline algo::cstring* vis_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:acr_ed.FDb.vis.Max
-inline i64           vis_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:acr_ed.FDb.vis.N
-inline i64           vis_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:acr_ed.FDb.vis.Remove
-void                 vis_Remove(u64 i) __attribute__((nothrow));
-// func:acr_ed.FDb.vis.RemoveAll
-void                 vis_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:acr_ed.FDb.vis.RemoveLast
-void                 vis_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:acr_ed.FDb.vis.Reserve
-inline void          vis_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:acr_ed.FDb.vis.AbsReserve
-void                 vis_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:acr_ed.FDb.vis.qFind
-inline algo::cstring& vis_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:acr_ed.FDb.vis.qLast
-inline algo::cstring& vis_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:acr_ed.FDb.vis.rowid_Get
-inline u64           vis_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:acr_ed.FDb.vis.AllocNVal
-algo::aryptr<algo::cstring> vis_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:acr_ed.FDb.vis.ReadStrptrMaybe
-bool                 vis_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:acr_ed.FDb.vis.Insary
-void                 vis_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:acr_ed.FDb.vis.RemRegion
-void                 vis_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -1926,17 +1842,6 @@ inline void          _db_cstr_curs_Next(_db_cstr_curs &curs) __attribute__((noth
 // item access
 // func:acr_ed.FDb.cstr_curs.Access
 inline acr_ed::FCstr& _db_cstr_curs_Access(_db_cstr_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:acr_ed.FDb.vis_curs.Next
-inline void          _db_vis_curs_Next(_db_vis_curs &curs) __attribute__((nothrow));
-// func:acr_ed.FDb.vis_curs.Reset
-inline void          _db_vis_curs_Reset(_db_vis_curs &curs, acr_ed::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:acr_ed.FDb.vis_curs.ValidQ
-inline bool          _db_vis_curs_ValidQ(_db_vis_curs &curs) __attribute__((nothrow));
-// item access
-// func:acr_ed.FDb.vis_curs.Access
-inline algo::cstring& _db_vis_curs_Access(_db_vis_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:acr_ed.FDb.listtype_curs.Reset
 inline void          _db_listtype_curs_Reset(_db_listtype_curs &curs, acr_ed::FDb &parent) __attribute__((nothrow));
@@ -2907,15 +2812,6 @@ struct _db_cstr_curs {// cursor
     acr_ed::FDb *parent;
     i64 index;
     _db_cstr_curs(){ parent=NULL; index=0; }
-};
-
-
-struct _db_vis_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_vis_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

@@ -134,7 +134,9 @@ const fetch = this.client.read(this.#writer.sid, 0n, TAIL)
 `CreatePath` sends the command `path /public/synth/<room> -create -p` as a
 UGCmdMsg with `client.send()`, and waits for the GUEndRequestMsg that names its
 request.  `-p` succeeds when the stream exists, so every tab that joins may
-ask.  When the connection drops before the answer, the room joins again at the
+ask, and it makes `/public/synth` too.  The dev server's page signs in as anon,
+and in x2ui the page writes as ui; both create under `/public` through the
+grants of role `all`, and the error of a refused create quotes the gateway.  When the connection drops before the answer, the room joins again at the
 next login.  `openWriter` comes from `lib_x2cli/writer.ts`, and its Writer keeps the
 seqno that the tab's next record goes at.
 

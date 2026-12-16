@@ -1260,73 +1260,6 @@ inline src_ed::FTargdep& src_ed::targdep_qFind(u64 t) {
     return _db.targdep_lary[bsr][index];
 }
 
-// --- src_ed.FDb.printfield.EmptyQ
-// Return true if index is empty
-inline bool src_ed::printfield_EmptyQ() {
-    return _db.printfield_n == 0;
-}
-
-// --- src_ed.FDb.printfield.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* src_ed::printfield_Find(u64 t) {
-    u64 idx = t;
-    u64 lim = _db.printfield_n;
-    if (idx >= lim) return NULL;
-    return _db.printfield_elems + idx;
-}
-
-// --- src_ed.FDb.printfield.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> src_ed::printfield_Getary() {
-    return algo::aryptr<algo::cstring>(_db.printfield_elems, _db.printfield_n);
-}
-
-// --- src_ed.FDb.printfield.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* src_ed::printfield_Last() {
-    return printfield_Find(u64(_db.printfield_n-1));
-}
-
-// --- src_ed.FDb.printfield.Max
-// Return max. number of items in the array
-inline i64 src_ed::printfield_Max() {
-    return _db.printfield_max;
-}
-
-// --- src_ed.FDb.printfield.N
-// Return number of items in the array
-inline i64 src_ed::printfield_N() {
-    return _db.printfield_n;
-}
-
-// --- src_ed.FDb.printfield.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void src_ed::printfield_Reserve(i64 n) {
-    u64 new_n = _db.printfield_n + n;
-    if (UNLIKELY(new_n > _db.printfield_max)) {
-        printfield_AbsReserve(new_n);
-    }
-}
-
-// --- src_ed.FDb.printfield.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& src_ed::printfield_qFind(u64 t) {
-    return _db.printfield_elems[t];
-}
-
-// --- src_ed.FDb.printfield.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& src_ed::printfield_qLast() {
-    return printfield_qFind(u64(_db.printfield_n-1));
-}
-
-// --- src_ed.FDb.printfield.rowid_Get
-// Return row id of specified element
-inline u64 src_ed::printfield_rowid_Get(algo::cstring &elem) {
-    u64 id = &elem - _db.printfield_elems;
-    return u64(id);
-}
-
 // --- src_ed.FDb.oldblock.EmptyQ
 // Return true if index is empty
 inline bool src_ed::oldblock_EmptyQ() {
@@ -1866,31 +1799,6 @@ inline void src_ed::_db_targdep_curs_Next(_db_targdep_curs &curs) {
 // item access
 inline src_ed::FTargdep& src_ed::_db_targdep_curs_Access(_db_targdep_curs &curs) {
     return targdep_qFind(u64(curs.index));
-}
-
-// --- src_ed.FDb.printfield_curs.Next
-// proceed to next item
-inline void src_ed::_db_printfield_curs_Next(_db_printfield_curs &curs) {
-    curs.index++;
-}
-
-// --- src_ed.FDb.printfield_curs.Reset
-inline void src_ed::_db_printfield_curs_Reset(_db_printfield_curs &curs, src_ed::FDb &parent) {
-    curs.elems = parent.printfield_elems;
-    curs.n_elems = parent.printfield_n;
-    curs.index = 0;
-}
-
-// --- src_ed.FDb.printfield_curs.ValidQ
-// cursor points to valid item
-inline bool src_ed::_db_printfield_curs_ValidQ(_db_printfield_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- src_ed.FDb.printfield_curs.Access
-// item access
-inline algo::cstring& src_ed::_db_printfield_curs_Access(_db_printfield_curs &curs) {
-    return curs.elems[curs.index];
 }
 
 // --- src_ed.FDb.oldblock_curs.Reset

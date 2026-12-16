@@ -153,6 +153,16 @@ algo::strptr x2db::Alarm_objprefix_Get(algo::strptr arg) {
     return algo::Pathcomp(arg, ".LL");
 }
 
+// --- x2db.Alarm.objlocal.Get
+algo::strptr x2db::objlocal_Get(x2db::Alarm& parent) {
+    return algo::Pathcomp(objinst_Get(parent), ".LR");
+}
+
+// --- x2db.Alarm.objlocal.Get2
+algo::strptr x2db::Alarm_objlocal_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, ".LR");
+}
+
 // --- x2db.Alarm..Concat_code_object
 tempstr x2db::Alarm_Concat_code_object( const algo::strptr& code ,const algo::strptr& object ) {
     return tempstr() << code <<'@'<< object ;
@@ -161,6 +171,11 @@ tempstr x2db::Alarm_Concat_code_object( const algo::strptr& code ,const algo::st
 // --- x2db.Alarm..Concat_objtype_objinst
 tempstr x2db::Alarm_Concat_objtype_objinst( const algo::strptr& objtype ,const algo::strptr& objinst ) {
     return tempstr() << objtype <<'.'<< objinst ;
+}
+
+// --- x2db.Alarm..Concat_objprefix_objlocal
+tempstr x2db::Alarm_Concat_objprefix_objlocal( const algo::strptr& objprefix ,const algo::strptr& objlocal ) {
+    return tempstr() << objprefix <<'.'<< objlocal ;
 }
 
 // --- x2db.Alarm..ReadFieldMaybe
@@ -237,6 +252,9 @@ bool x2db::Alarm_ReadFieldMaybe(x2db::Alarm& parent, algo::strptr field, algo::s
         } break;
         case x2db_FieldId_from: {
             retval = algo::Smallstr20_ReadStrptrMaybe(parent.from, strval);
+        } break;
+        case x2db_FieldId_objlocal: {
+            retval = false;
         } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
@@ -1398,6 +1416,57 @@ void x2db::Dedupfld_Print(x2db::Dedupfld& row, algo::cstring& str) {
     PrintAttrSpaceReset(str,"comment", temp);
 }
 
+// --- x2db.Diag..ReadFieldMaybe
+bool x2db::Diag_ReadFieldMaybe(x2db::Diag& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_diag: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.diag, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Diag..ReadStrptrMaybe
+// Read fields of x2db::Diag from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Diag_ReadStrptrMaybe(x2db::Diag &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.diag") || algo::StripTypeTag(in_str, "x2db.Diag");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Diag_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Diag..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Diag.String  printfmt:Tuple
+void x2db::Diag_Print(x2db::Diag& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.diag";
+
+    algo::Smallstr50_Print(row.diag, temp);
+    PrintAttrSpaceReset(str,"diag", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
 // --- x2db.FieldId.value.ToCstr
 // Convert numeric value of field to one of predefined string constants.
 // If string is found, return a static C string. Otherwise, return NULL.
@@ -1427,6 +1496,7 @@ const char* x2db::value_ToCstr(const x2db::FieldId& parent) {
         case x2db_FieldId_alerted          : ret = "alerted";  break;
         case x2db_FieldId_runid            : ret = "runid";  break;
         case x2db_FieldId_from             : ret = "from";  break;
+        case x2db_FieldId_objlocal         : ret = "objlocal";  break;
         case x2db_FieldId_alm              : ret = "alm";  break;
         case x2db_FieldId_raisesec         : ret = "raisesec";  break;
         case x2db_FieldId_clearsec         : ret = "clearsec";  break;
@@ -1477,6 +1547,7 @@ const char* x2db::value_ToCstr(const x2db::FieldId& parent) {
         case x2db_FieldId_offset           : ret = "offset";  break;
         case x2db_FieldId_width            : ret = "width";  break;
         case x2db_FieldId_aux              : ret = "aux";  break;
+        case x2db_FieldId_diag             : ret = "diag";  break;
         case x2db_FieldId_unit             : ret = "unit";  break;
         case x2db_FieldId_minwidth         : ret = "minwidth";  break;
         case x2db_FieldId_cumulative       : ret = "cumulative";  break;
@@ -1794,6 +1865,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR4('d','f','l','t'): {
                     value_SetEnum(parent,x2db_FieldId_dflt); ret = true; break;
+                }
+                case LE_STR4('d','i','a','g'): {
+                    value_SetEnum(parent,x2db_FieldId_diag); ret = true; break;
                 }
                 case LE_STR4('f','l','a','g'): {
                     value_SetEnum(parent,x2db_FieldId_flag); ret = true; break;
@@ -2237,6 +2311,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('n','i','c','k','n','a','m','e'): {
                     value_SetEnum(parent,x2db_FieldId_nickname); ret = true; break;
+                }
+                case LE_STR8('o','b','j','l','o','c','a','l'): {
+                    value_SetEnum(parent,x2db_FieldId_objlocal); ret = true; break;
                 }
                 case LE_STR8('p','a','t','h','t','y','p','e'): {
                     value_SetEnum(parent,x2db_FieldId_pathtype); ret = true; break;

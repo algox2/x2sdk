@@ -29,6 +29,8 @@
 #include "include/gen/x2_gen.inl.h"
 #include "include/gen/ams_gen.h"
 #include "include/gen/ams_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"

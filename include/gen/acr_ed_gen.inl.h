@@ -648,73 +648,6 @@ inline acr_ed::FCstr& acr_ed::cstr_qFind(u64 t) {
     return _db.cstr_lary[bsr][index];
 }
 
-// --- acr_ed.FDb.vis.EmptyQ
-// Return true if index is empty
-inline bool acr_ed::vis_EmptyQ() {
-    return _db.vis_n == 0;
-}
-
-// --- acr_ed.FDb.vis.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* acr_ed::vis_Find(u64 t) {
-    u64 idx = t;
-    u64 lim = _db.vis_n;
-    if (idx >= lim) return NULL;
-    return _db.vis_elems + idx;
-}
-
-// --- acr_ed.FDb.vis.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> acr_ed::vis_Getary() {
-    return algo::aryptr<algo::cstring>(_db.vis_elems, _db.vis_n);
-}
-
-// --- acr_ed.FDb.vis.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* acr_ed::vis_Last() {
-    return vis_Find(u64(_db.vis_n-1));
-}
-
-// --- acr_ed.FDb.vis.Max
-// Return max. number of items in the array
-inline i64 acr_ed::vis_Max() {
-    return _db.vis_max;
-}
-
-// --- acr_ed.FDb.vis.N
-// Return number of items in the array
-inline i64 acr_ed::vis_N() {
-    return _db.vis_n;
-}
-
-// --- acr_ed.FDb.vis.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void acr_ed::vis_Reserve(i64 n) {
-    u64 new_n = _db.vis_n + n;
-    if (UNLIKELY(new_n > _db.vis_max)) {
-        vis_AbsReserve(new_n);
-    }
-}
-
-// --- acr_ed.FDb.vis.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& acr_ed::vis_qFind(u64 t) {
-    return _db.vis_elems[t];
-}
-
-// --- acr_ed.FDb.vis.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& acr_ed::vis_qLast() {
-    return vis_qFind(u64(_db.vis_n-1));
-}
-
-// --- acr_ed.FDb.vis.rowid_Get
-// Return row id of specified element
-inline u64 acr_ed::vis_rowid_Get(algo::cstring &elem) {
-    u64 id = &elem - _db.vis_elems;
-    return u64(id);
-}
-
 // --- acr_ed.FDb.listtype.EmptyQ
 // Return true if index is empty
 inline bool acr_ed::listtype_EmptyQ() {
@@ -1553,31 +1486,6 @@ inline void acr_ed::_db_cstr_curs_Next(_db_cstr_curs &curs) {
 // item access
 inline acr_ed::FCstr& acr_ed::_db_cstr_curs_Access(_db_cstr_curs &curs) {
     return cstr_qFind(u64(curs.index));
-}
-
-// --- acr_ed.FDb.vis_curs.Next
-// proceed to next item
-inline void acr_ed::_db_vis_curs_Next(_db_vis_curs &curs) {
-    curs.index++;
-}
-
-// --- acr_ed.FDb.vis_curs.Reset
-inline void acr_ed::_db_vis_curs_Reset(_db_vis_curs &curs, acr_ed::FDb &parent) {
-    curs.elems = parent.vis_elems;
-    curs.n_elems = parent.vis_n;
-    curs.index = 0;
-}
-
-// --- acr_ed.FDb.vis_curs.ValidQ
-// cursor points to valid item
-inline bool acr_ed::_db_vis_curs_ValidQ(_db_vis_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- acr_ed.FDb.vis_curs.Access
-// item access
-inline algo::cstring& acr_ed::_db_vis_curs_Access(_db_vis_curs &curs) {
-    return curs.elems[curs.index];
 }
 
 // --- acr_ed.FDb.listtype_curs.Reset

@@ -2680,7 +2680,7 @@ pub struct MemberHb {
     pub flags: MemberFlags,
     /// Next seq for this member
     pub next_seq: u64,
-    /// Holder: oldest seq it holds, [beg,next_seq); a committer partition row: at least its applied floor
+    /// Holder: oldest seq it holds, [beg,next_seq); a committer's partition row: the floor its store applied
     pub beg: u64,
     /// Size in bytes (optional)
     pub size_bytes: u64,

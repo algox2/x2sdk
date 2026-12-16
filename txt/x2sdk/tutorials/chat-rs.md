@@ -1,5 +1,9 @@
-## Tutorial: a chat room in Rust
-<a href="#tutorial-a-chat-room-in-rust"></a>
+---
+order: 14
+---
+
+## A chat room in Rust
+<a href="#a-chat-room-in-rust"></a>
 
 In [Tutorial 2](/txt/x2sdk/tutorials/tut02.md) you made a stream and wrote and
 read it from the shell.  This tutorial uses one stream as a chat room, from a

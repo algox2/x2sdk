@@ -39,6 +39,8 @@ set -euo pipefail
 #   nginx 1.27.0: serves the built x2ui bundle for x2sup -temp -ui
 #   aws 2.36.36: checks EC2 capacity and logs in to ECR for the AWS deploy
 #   otelcol_contrib 0.166.0: the Collector whose kafka exporter x2.OtlpTrafKafka compares otlptraf with
+#   kubectl 1.35.12: runs the eks target of x2sdk-deploy against the EKS cluster
+#   helm 3.22.2: installs kubex2 and its CRD for the eks target of x2sdk-deploy
 # Each download is pinned and checked against its sha256 before it is used.
 # Run it as root from the top of the x2sdk tree, for example:
 #     sudo bin/x2sdk-prereq
@@ -827,6 +829,51 @@ inst_otelcol_contrib() {
 }
 
 # -----------------------------------------------------------------------------
+# kubectl 1.35.12 -- Kubernetes command line, which a deploy to Amazon EKS runs against the EKS cluster
+inst_kubectl_stage() {
+    case "$(uname -m)" in
+        aarch64) art_kubectl_bin=$(ainst_fetch https://dl.k8s.io/release/v1.35.12/bin/linux/arm64/kubectl 5b00a68918f73c03b370264504ba5d378b39493d3267130b69f29cab0e019569) ;;
+        arm64) art_kubectl_bin=$(ainst_fetch https://dl.k8s.io/release/v1.35.12/bin/darwin/arm64/kubectl c280c3ea64814f06deba5c8ff4bb8e275d5ea0e58a31bf4c0225fc2e59ef23d1) ;;
+        x86_64) art_kubectl_bin=$(ainst_fetch https://dl.k8s.io/release/v1.35.12/bin/linux/amd64/kubectl 8f92535a14b567adbda5b48f8192105ad42f53027d9b5f9edb869451809917e6) ;;
+        *) ainst_noarch kubectl bin ;;
+    esac
+    ainst_install 755 "$art_kubectl_bin" "$PREFIX/bin/kubectl"
+    :
+}
+
+inst_kubectl_post() {
+    :
+}
+
+inst_kubectl() {
+    inst_kubectl_stage
+    inst_kubectl_post
+}
+
+# -----------------------------------------------------------------------------
+# helm 3.22.2 -- Kubernetes package manager, which a deploy to Amazon EKS runs to install a controller chart
+inst_helm_stage() {
+    case "$(uname -m)" in
+        aarch64) art_helm_tgz=$(ainst_fetch https://get.helm.sh/helm-v3.22.2-linux-arm64.tar.gz 1206981b10ab2ec836a94c9b9041712baf465d58bf89841d57366d4e04c80e7d) ;;
+        arm64) art_helm_tgz=$(ainst_fetch https://get.helm.sh/helm-v3.22.2-darwin-arm64.tar.gz b27f240a5dd58a5a13173b90427fcd6a231f99dc8f3a5ae0246bac3766d0f189) ;;
+        x86_64) art_helm_tgz=$(ainst_fetch https://get.helm.sh/helm-v3.22.2-linux-amd64.tar.gz ceb5ab7ba9f8e973a79c23fe68b5932dbf4f943cb2de0679aaf54e68794a9ffd) ;;
+        *) ainst_noarch helm tgz ;;
+    esac
+    dir=$(ainst_unpack "$art_helm_tgz")
+    ainst_install 755 "$dir"/*/helm "$PREFIX/bin/helm"
+    :
+}
+
+inst_helm_post() {
+    :
+}
+
+inst_helm() {
+    inst_helm_stage
+    inst_helm_post
+}
+
+# -----------------------------------------------------------------------------
 # The Ubuntu packages a build and bin/normalize need: the compiler and the tools
 # they run, and the headers of every system library a target links
 # (dev.syslib, dev.targsyslib).
@@ -896,7 +943,7 @@ prereq_begin() {
 }
 
 prereq_begin
-PREREQ_NSTEP=19
+PREREQ_NSTEP=21
 prereq_step ubuntu - $'[[ $DARWIN == Y ]] || [[ $(dpkg-query -W -f=\'${Status}\\n\' $PREREQ_DEB 2>/dev/null | grep -c \'ok installed\') == $(wc -w <<<"$PREREQ_DEB") ]]' inst_ubuntu
 prereq_step java $'17.0.20+8' $'/opt/java/current/bin/java -version 2>&1 | grep -qF 17.0.20+8 && test -x /opt/java/current/bin/javac' inst_java
 prereq_step kafka 3.9.0 'test -d /opt/kafka/versions/kafka_2.13-3.9.0' inst_kafka
@@ -916,4 +963,6 @@ prereq_step ansible 0 $'command -v ansible-playbook >/dev/null' inst_ansible
 prereq_step nginx 1.27.0 $'nginx -v 2>&1 | grep -qF 1.27.0' inst_nginx
 prereq_step aws 2.36.36 $'command -v aws >/dev/null' inst_aws
 prereq_step otelcol_contrib 0.166.0 $'otelcol-contrib --version 2>/dev/null | grep -qF 0.166.0' inst_otelcol_contrib
+prereq_step kubectl 1.35.12 $'kubectl version --client 2>/dev/null | grep -qF v1.35.12' inst_kubectl
+prereq_step helm 3.22.2 $'helm version --short 2>/dev/null | grep -qF v3.22.2' inst_helm
 prereq_summary ok

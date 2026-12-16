@@ -54,6 +54,7 @@ lib_ctype::FDb   lib_ctype::_db;    // dependency found via dev.targdep
 lib_git::FDb     lib_git::_db;      // dependency found via dev.targdep
 lib_json::FDb    lib_json::_db;     // dependency found via dev.targdep
 lib_pb::FDb      lib_pb::_db;       // dependency found via dev.targdep
+lib_prot::FDb    lib_prot::_db;     // dependency found via dev.targdep
 atf_ci::FDb      atf_ci::_db;       // dependency found via dev.targdep
 
 namespace atf_ci { // gen:ns_gsymbol
@@ -6000,6 +6001,7 @@ int main(int argc, char **argv) {
         lib_git::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_prot::FDb_Init();
         atf_ci::FDb_Init();
         algo_lib::_db.argc = argc;
         algo_lib::_db.argv = argv;
@@ -6016,6 +6018,7 @@ int main(int argc, char **argv) {
     }
     try {
         atf_ci::FDb_Uninit();
+        lib_prot::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         lib_git::FDb_Uninit();

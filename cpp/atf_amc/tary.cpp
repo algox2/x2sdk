@@ -177,9 +177,11 @@ void atf_amc::amctest_TaryInsaryBadIndex() {
         FILE *devnull = freopen("/dev/null", "w", stderr);// suppress the expected fatal-error banner
         (void)devnull;
         // The banner goes out on the stderr just discarded, so name a record file as
-        // well: it shows how far the fatal path ran.
+        // well: it shows how far the fatal path ran.  The child names itself its holder, as
+        // FatalRecordInit does at startup (cpp.ssa: a test sets the record's state).
         algo_lib::_db.fatalerr_file << path;
         algo::Zeroterm(algo_lib::_db.fatalerr_file);
+        algo_lib::_db.fatalerr_pid = getpid();
         algo::StringAry ary;
         const char *abc[] = {"a", "b", "c", 0};
         const char *one[] = {"x", 0};

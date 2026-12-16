@@ -30,17 +30,31 @@ set -u
 #   <registry>/x2-server:<version>  the image of the cluster's nodes
 #   <registry>/x2-ui:<version>      the console, on a cluster with a ui host
 #
+# X2SDK_TARGET picks where the nodes run:
+#   ssh  (the default; txt/x2sdk/guides/deploy-ssh.md) OpenTofu's reference root
+#        x2sdk/conf/tofu makes the machines, and Ansible runs each node under the
+#        cluster file's runtime over ssh
+#   eks  (txt/x2sdk/guides/deploy-eks.md) OpenTofu's root x2sdk/conf/tofu/eks
+#        makes the machines and an EKS cluster,
+#        the kubex2 chart installs the controller, and eks-cluster.yml writes the
+#        nodes' TLS Secrets and an X2Cluster that holds the cluster file, which
+#        runs the nodes; the play waits for it to read Ready.  The EKS root makes
+#        the bench file's workers too; the script copies kubex2's instance of the
+#        cluster into the container and runs the same benchmark.  The eks target
+#        runs no Kafka check, which logs in with a token of users.yml: kubex2
+#        makes the users there
+# Any other value stops the script with x2sdk-deploy.target before it starts.
+#
 # Prerequisites.  The script holds no credential, so the caller provides these:
 # 1. A Linux host with docker or podman, and a user who may run it with sudo
 #    and no password.  The script takes podman when the host has it, docker
 #    otherwise, or the tool that X2SDK_RUNTIME names.  The host reaches the
 #    internet.
-# 2. The host's sudo docker or podman logged in to the registry, and the hosts'
-#    login in the env file of 3.  ghcr.io/algox2 serves a reader of the SDK
-#    repository alone: log in as the Access section of txt/x2sdk/README.md says,
-#    and add to the env file
-#      X2SDK_REGISTRY_USER=<your GitHub user>
-#      X2SDK_REGISTRY_TOKEN=<a personal access token (classic) with read:packages>
+# 2. ghcr.io/algox2 takes no login.  For a registry of your own that requires
+#    one, the host's sudo docker or podman logged in to it, and the hosts' login
+#    in the env file of 3:
+#      X2SDK_REGISTRY_USER=<user>
+#      X2SDK_REGISTRY_TOKEN=<token>
 #    Every host logs in with them; the deploy stops with deploy.registry_login
 #    when the registry refuses an anonymous pull and the file gives no login.
 #    For ECR, with the key of 3:
@@ -52,17 +66,14 @@ set -u
 #      AWS_ACCESS_KEY_ID=<key id>
 #      AWS_SECRET_ACCESS_KEY=<secret>
 #      AWS_DEFAULT_REGION=us-east-1
-#    The script passes the file to the container and deletes it.  The key needs:
-#    - every EC2 Describe action;
-#    - the creates of the cluster's resources: VPC, subnet, internet gateway,
-#      route table, security group, network interface, volume, placement group,
-#      capacity reservation, key pair and RunInstances, with CreateTags in them;
-#    - the changes and deletes of those resources.  Every resource the deploy
-#      makes has a Name tag that starts with the cluster's name, so a policy can
-#      limit these actions to resources named after the sample clusters, aws-*;
-#    - for an ECR registry, ecr:GetAuthorizationToken and image pull from its
-#      x2sdk, x2-server and x2-ui repositories.
-usage="usage: [X2SDK_REGISTRY=<registry>] x2sdk-deploy <version> <cluster> <env file>"
+#    The script passes the file to the container and deletes it.  What the key
+#    needs is listed in txt/x2sdk/guides/deploy.md, step 3 of its section
+#    "All the steps in one script":
+#    - ssh: EC2 (the VPC, the network interfaces, the volumes, the instances),
+#      and ECR pulls for an ECR registry; no Elastic IP;
+#    - eks: that, and the EKS, IAM, KMS, CloudWatch Logs, NAT gateway and
+#      Elastic IP actions of x2sdk/conf/tofu/eks.
+usage="usage: [X2SDK_REGISTRY=<registry>] [X2SDK_TARGET=ssh|eks] x2sdk-deploy <version> <cluster> <env file>"
 version=${1:?$usage}
 cluster=${2:?$usage}
 envfile=${3:?$usage}
@@ -71,6 +82,12 @@ image=$registry/x2sdk:$version
 server=$registry/x2-server:$version
 ui=$registry/x2-ui:$version
 bench=$cluster-pub
+target=${X2SDK_TARGET:-ssh}
+case $target in
+    ssh|eks) ;;
+    *) echo "x2sdk-deploy.target  X2SDK_TARGET:$target  comment:\"X2SDK_TARGET is ssh (the default) or eks\"" >&2
+       exit 1 ;;
+esac
 # a container of its own per run, so a second run leaves the first one's state alone
 ctr=x2sdk-deploy-$cluster-$$
 # the container tool: X2SDK_RUNTIME, else podman when the host has it, else docker
@@ -93,9 +110,11 @@ report() {
     fi
 }
 
-# The lines of the deploy guide, txt/x2sdk/guides/deploy.md, one here-document
-# per step, so the script runs each step exactly as the guide tells a user to.
-# The comptest x2sdk.DeployGuide fails when a block here differs from the guide's.
+# The lines of the deploy guides, one here-document per step, so the script runs
+# each step exactly as the guides tell a user to: txt/x2sdk/guides/deploy.md holds
+# the steps both targets run, deploy-ssh.md the ssh target's and deploy-eks.md the
+# eks target's.  The comptest x2sdk.DeployGuide fails when a block here differs
+# from the guides'.
 read -r -d '' line_start <<'X2SDK_EOS'
 docker run -d --name x2sdk-deploy --network host --env-file <env file> <registry>/x2sdk:<version> sleep infinity
 X2SDK_EOS
@@ -128,6 +147,39 @@ read -r -d '' line_destroy <<'X2SDK_EOS'
 tofu -chdir=x2sdk/conf/tofu destroy -var cluster=$cluster -var bench=$bench -var admin_cidr=0.0.0.0/32
 test -z "$(tofu -chdir=x2sdk/conf/tofu state list)"
 X2SDK_EOS
+read -r -d '' line_eks_apply <<'X2SDK_EOS'
+bin/x2topo -cfg:$cluster -invdir:"" -printssim > /tmp/topo.ssim
+{ grep -E '^x2db\.x2node ' /tmp/topo.ssim
+  grep -E '^x2db\.(nodeintf|core) ' /tmp/topo.ssim; } > /tmp/x2tune.ssim
+tofu -chdir=x2sdk/conf/tofu/eks init
+tofu -chdir=x2sdk/conf/tofu/eks apply -var cluster=$cluster -var bench=$bench -var azs="[\"$(cat /tmp/az)\"]" -var image=$server \
+    -var x2tune_ssim="$(cat /tmp/x2tune.ssim)" -var public_key=~/.ssh/id_ed25519.pub \
+    -var admin_cidr=$(curl -sf https://checkip.amazonaws.com)/32
+X2SDK_EOS
+read -r -d '' line_eks_controller <<'X2SDK_EOS'
+$(tofu -chdir=x2sdk/conf/tofu/eks output -raw kubeconfig_command)
+kubectl apply --server-side --force-conflicts -f x2sdk/conf/k8s/chart/kubex2/crds/
+helm upgrade --install kubex2 x2sdk/conf/k8s/chart/kubex2 --namespace kubex2 --create-namespace --wait \
+    --set image.repository=${server%:*} --set image.tag=${server##*:}
+X2SDK_EOS
+read -r -d '' line_eks_cluster <<'X2SDK_EOS'
+mkdir -p temp/deploy/$cluster
+tofu -chdir=x2sdk/conf/tofu/eks output -json > temp/deploy/$cluster.tf.json
+(cd x2sdk/conf/deploy && ansible-playbook eks-cluster.yml -e cluster=$cluster -e x2_image=$server -e x2ui_image=$ui)
+X2SDK_EOS
+read -r -d '' line_eks_instance <<'X2SDK_EOS'
+(cd x2sdk/conf/deploy && ansible-playbook eks-instance.yml -e cluster=$cluster -e bench=$bench)
+X2SDK_EOS
+read -r -d '' line_eks_destroy <<'X2SDK_EOS'
+vols=
+if [ -n "$(tofu -chdir=x2sdk/conf/tofu/eks state list module.eks.aws_eks_cluster.this 2>/dev/null)" ] && $(tofu -chdir=x2sdk/conf/tofu/eks output -raw kubeconfig_command); then
+    vols=$(kubectl get pv -o jsonpath="{.items[?(@.spec.claimRef.namespace=='x2')].spec.csi.volumeHandle}")
+    kubectl delete namespace x2 --ignore-not-found --timeout=15m || true
+fi
+tofu -chdir=x2sdk/conf/tofu/eks destroy -var cluster=$cluster -var image=$server -var x2tune_ssim= -var admin_cidr=0.0.0.0/32
+test -z "$(tofu -chdir=x2sdk/conf/tofu/eks state list)"
+for vol in $vols; do aws ec2 wait volume-available --volume-ids $vol; aws ec2 delete-volume --volume-id $vol; done
+X2SDK_EOS
 
 # Run the guide's lines $2 as step $1, in the container in /x2sdk, unless a step
 # failed, and print the step's row.  The lines read the guide's four variables,
@@ -154,7 +206,11 @@ finish() {
     if sudo $tool container inspect "$ctr" > /dev/null 2>&1; then
         nfail_before=$nfail
         nfail=0
-        step destroy "$line_destroy"
+        if [ "$target" = eks ]; then
+            step destroy "$line_eks_destroy"
+        else
+            step destroy "$line_destroy"
+        fi
         if [ $nfail = 0 ]; then
             sudo $tool rm -f "$ctr" > /dev/null
             report remove $?
@@ -169,7 +225,7 @@ finish() {
     if [ $nfail != 0 ]; then
         ok=N
     fi
-    echo "x2sdk-deploy.summary  cluster:$cluster  image:$image  ok:$ok  nfail:$nfail"
+    echo "x2sdk-deploy.summary  cluster:$cluster  target:$target  image:$image  ok:$ok  nfail:$nfail"
     exit $((nfail > 0))
 }
 trap finish EXIT
@@ -193,10 +249,17 @@ if [ $nfail = 0 ]; then
 fi
 step key "$line_key"
 step capacity "$line_capacity"
-step apply "$line_apply"
-step output "$line_output"
-step deploy "$line_deploy"
-step kafka "$line_kafka"
+if [ "$target" = eks ]; then
+    step apply "$line_eks_apply"
+    step controller "$line_eks_controller"
+    step deploy "$line_eks_cluster"
+    step instance "$line_eks_instance"
+else
+    step apply "$line_apply"
+    step output "$line_output"
+    step deploy "$line_deploy"
+    step kafka "$line_kafka"
+fi
 step bench "$line_bench"
 # the bench's log holds each test's report; print it whether the bench passed
 sudo $tool exec -w /x2sdk "$ctr" cat "temp/deploy/$cluster/bench.log" 2>/dev/null

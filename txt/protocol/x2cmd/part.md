@@ -98,8 +98,8 @@ path /public/p4 -create -parent:/sys/txn/part-4
 <a href="#sample-output"></a>
 ```
 part -ssim
-x2rest.Part  part:/sys/txn/part-0  from:x2txn-0-0  id:***  appender:x2txn-0-0  state:open  target:""  health:healthy  cmt:1/1  ncmt:1  retmb:0  retsec:0  nmsg:***  lag1:***  lag2:***  n_stream:13  epoch:1  settle:***  hold:""  holdcut:***  closeage:""  closewait:""
-x2rest.Part  part:/sys/txn/part-1  from:x2txn-0-0  id:***  appender:x2txn-0-0  state:open  target:open  health:healthy  cmt:1/1  ncmt:1  retmb:0  retsec:0  nmsg:***  lag1:***  lag2:***  n_stream:6  epoch:1  settle:***  hold:""  holdcut:***  closeage:""  closewait:""
+x2rest.Part  part:/sys/txn/part-0  from:x2txn-0-0  id:***  appender:x2txn-0-0  state:open  target:""  health:healthy  cmt:1/1  ncmt:1  retmb:0  retsec:0  nmsg:***  lag1:***  lag2:***  n_stream:12  epoch:1  settle:***  hold:""  holdcut:***  closeage:""  closewait:""
+x2rest.Part  part:/sys/txn/part-1  from:x2txn-0-0  id:***  appender:x2txn-0-0  state:open  target:open  health:healthy  cmt:1/1  ncmt:1  retmb:0  retsec:0  nmsg:***  lag1:***  lag2:***  n_stream:4  epoch:1  settle:***  hold:""  holdcut:***  closeage:""  closewait:""
 ```
 
 ### REST endpoint

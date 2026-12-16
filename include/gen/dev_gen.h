@@ -44,6 +44,8 @@ extern const char *  dev_Builddir_builddir_FreeBSD_clangPP_debug_amd64;      // 
 extern const char *  dev_Builddir_builddir_FreeBSD_clangPP_memcheck_amd64;   // FreeBSD-clang++.memcheck-amd64    fconst:dev.Builddir.builddir/FreeBSD-clang++.memcheck-amd64
 extern const char *  dev_Builddir_builddir_FreeBSD_clangPP_profile_amd64;    // FreeBSD-clang++.profile-amd64     fconst:dev.Builddir.builddir/FreeBSD-clang++.profile-amd64
 extern const char *  dev_Builddir_builddir_FreeBSD_clangPP_release_amd64;    // FreeBSD-clang++.release-amd64     fconst:dev.Builddir.builddir/FreeBSD-clang++.release-amd64
+extern const char *  dev_Builddir_builddir_Linux_gPP_asan_aarch64;           // Linux-g++.asan-aarch64            fconst:dev.Builddir.builddir/Linux-g++.asan-aarch64
+extern const char *  dev_Builddir_builddir_Linux_gPP_asan_x86_64;            // Linux-g++.asan-x86_64             fconst:dev.Builddir.builddir/Linux-g++.asan-x86_64
 extern const char *  dev_Builddir_builddir_Linux_gPP_coverage_aarch64;       // Linux-g++.coverage-aarch64        fconst:dev.Builddir.builddir/Linux-g++.coverage-aarch64
 extern const char *  dev_Builddir_builddir_Linux_gPP_coverage_x86_64;        // Linux-g++.coverage-x86_64         fconst:dev.Builddir.builddir/Linux-g++.coverage-x86_64
 extern const char *  dev_Builddir_builddir_Linux_gPP_debug_aarch64;          // Linux-g++.debug-aarch64           fconst:dev.Builddir.builddir/Linux-g++.debug-aarch64
@@ -54,6 +56,7 @@ extern const char *  dev_Builddir_builddir_Linux_gPP_profile_x86_64;         // 
 extern const char *  dev_Builddir_builddir_Linux_gPP_release_aarch64;        // Linux-g++.release-aarch64         fconst:dev.Builddir.builddir/Linux-g++.release-aarch64
 extern const char *  dev_Builddir_builddir_Linux_gPP_release_x86_64;         // Linux-g++.release-x86_64          fconst:dev.Builddir.builddir/Linux-g++.release-x86_64
 extern const char *  dev_Cfg_cfg_;           //             fconst:dev.Cfg.cfg/
+extern const char *  dev_Cfg_cfg_asan;       // asan        fconst:dev.Cfg.cfg/asan
 extern const char *  dev_Cfg_cfg_coverage;   // coverage    fconst:dev.Cfg.cfg/coverage
 extern const char *  dev_Cfg_cfg_debug;      // debug       fconst:dev.Cfg.cfg/debug
 extern const char *  dev_Cfg_cfg_memcheck;   // memcheck    fconst:dev.Cfg.cfg/memcheck

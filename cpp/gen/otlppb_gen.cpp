@@ -508,10 +508,14 @@ bool otlppb::ArrayValue_PbufDecode(algo::memptr& buf, otlppb::ArrayValue& parent
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 values_max0 = parent.values_max;
+                    otlppb::AnyValue &values_new = values_Alloc(parent);
                     algo::memptr values_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,values_sub);
-                    ok = ok && otlppb::AnyValue_PbufDecode(values_sub,values_Alloc(parent));
+                    ok = ok && otlppb::AnyValue_PbufDecode(values_sub,values_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.values_max - values_max0) * i64(sizeof(otlppb::AnyValue)));
+                    if (!ok) {
+                        values_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -558,8 +562,12 @@ bool otlppb::ArrayValue_JsonDecode(lib_json::FNode& obj, otlppb::ArrayValue& par
         ind_beg(lib_json::node_c_child_curs,values_elem,*values_node) {
             if (ok) {
                 u64 values_max0 = parent.values_max;
-                ok = ok && otlppb::AnyValue_JsonDecode(values_elem,values_Alloc(parent));
+                otlppb::AnyValue &values_new = values_Alloc(parent);
+                ok = ok && otlppb::AnyValue_JsonDecode(values_elem,values_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.values_max - values_max0) * i64(sizeof(otlppb::AnyValue)));
+                if (!ok) {
+                    values_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -922,10 +930,14 @@ bool otlppb::KeyValueList_PbufDecode(algo::memptr& buf, otlppb::KeyValueList& pa
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 values_max0 = parent.values_max;
+                    otlppb::KeyValue &values_new = values_Alloc(parent);
                     algo::memptr values_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,values_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(values_sub,values_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(values_sub,values_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.values_max - values_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        values_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -972,8 +984,12 @@ bool otlppb::KeyValueList_JsonDecode(lib_json::FNode& obj, otlppb::KeyValueList&
         ind_beg(lib_json::node_c_child_curs,values_elem,*values_node) {
             if (ok) {
                 u64 values_max0 = parent.values_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(values_elem,values_Alloc(parent));
+                otlppb::KeyValue &values_new = values_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(values_elem,values_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.values_max - values_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    values_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -1382,7 +1398,9 @@ bool otlppb::AnyValue_PbufDecode(algo::memptr& buf, otlppb::AnyValue& parent) {
             case 1: {
                 if (pb_wire_type == 2) {
                     ok = ok && lib_pb::DecodeString(buf,parent.string_value);
-                    string_value_SetPresent(parent);
+                    if (ok) {
+                        string_value_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -1390,7 +1408,9 @@ bool otlppb::AnyValue_PbufDecode(algo::memptr& buf, otlppb::AnyValue& parent) {
             case 2: {
                 if (pb_wire_type == 0) {
                     ok = ok && lib_pb::DecodeBool(buf,parent.bool_value);
-                    bool_value_SetPresent(parent);
+                    if (ok) {
+                        bool_value_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -1398,7 +1418,9 @@ bool otlppb::AnyValue_PbufDecode(algo::memptr& buf, otlppb::AnyValue& parent) {
             case 3: {
                 if (pb_wire_type == 0) {
                     ok = ok && lib_pb::DecodeVarintI64(buf,parent.int_value);
-                    int_value_SetPresent(parent);
+                    if (ok) {
+                        int_value_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -1406,7 +1428,9 @@ bool otlppb::AnyValue_PbufDecode(algo::memptr& buf, otlppb::AnyValue& parent) {
             case 4: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeDouble(buf,parent.double_value);
-                    double_value_SetPresent(parent);
+                    if (ok) {
+                        double_value_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -1416,7 +1440,9 @@ bool otlppb::AnyValue_PbufDecode(algo::memptr& buf, otlppb::AnyValue& parent) {
                     algo::memptr array_value_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,array_value_sub);
                     ok = ok && otlppb::ArrayValue_PbufDecode(array_value_sub,parent.array_value);
-                    array_value_SetPresent(parent);
+                    if (ok) {
+                        array_value_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -1426,7 +1452,9 @@ bool otlppb::AnyValue_PbufDecode(algo::memptr& buf, otlppb::AnyValue& parent) {
                     algo::memptr kvlist_value_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,kvlist_value_sub);
                     ok = ok && otlppb::KeyValueList_PbufDecode(kvlist_value_sub,parent.kvlist_value);
-                    kvlist_value_SetPresent(parent);
+                    if (ok) {
+                        kvlist_value_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -1434,7 +1462,9 @@ bool otlppb::AnyValue_PbufDecode(algo::memptr& buf, otlppb::AnyValue& parent) {
             case 7: {
                 if (pb_wire_type == 2) {
                     ok = ok && lib_pb::DecodeBytes(buf,parent.bytes_value);
-                    bytes_value_SetPresent(parent);
+                    if (ok) {
+                        bytes_value_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -1442,7 +1472,9 @@ bool otlppb::AnyValue_PbufDecode(algo::memptr& buf, otlppb::AnyValue& parent) {
             case 8: {
                 if (pb_wire_type == 0) {
                     ok = ok && lib_pb::DecodeVarintI32(buf,parent.string_value_strindex);
-                    string_value_strindex_SetPresent(parent);
+                    if (ok) {
+                        string_value_strindex_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -1513,42 +1545,58 @@ bool otlppb::AnyValue_JsonDecode(lib_json::FNode& obj, otlppb::AnyValue& parent)
     lib_json::FNode *string_value_node = lib_pb::JsonField(obj,"stringValue");
     if (ok && string_value_node) {
         ok = ok && lib_pb::JsonReadString(*string_value_node,parent.string_value);
-        string_value_SetPresent(parent);
+        if (ok) {
+            string_value_SetPresent(parent);
+        }
     }
     lib_json::FNode *bool_value_node = lib_pb::JsonField(obj,"boolValue");
     if (ok && bool_value_node) {
         ok = ok && lib_pb::JsonReadBool(*bool_value_node,parent.bool_value);
-        bool_value_SetPresent(parent);
+        if (ok) {
+            bool_value_SetPresent(parent);
+        }
     }
     lib_json::FNode *int_value_node = lib_pb::JsonField(obj,"intValue");
     if (ok && int_value_node) {
         ok = ok && lib_pb::JsonReadQuoted(*int_value_node,parent.int_value);
-        int_value_SetPresent(parent);
+        if (ok) {
+            int_value_SetPresent(parent);
+        }
     }
     lib_json::FNode *double_value_node = lib_pb::JsonField(obj,"doubleValue");
     if (ok && double_value_node) {
         ok = ok && lib_pb::JsonReadReal(*double_value_node,parent.double_value);
-        double_value_SetPresent(parent);
+        if (ok) {
+            double_value_SetPresent(parent);
+        }
     }
     lib_json::FNode *array_value_node = lib_pb::JsonField(obj,"arrayValue");
     if (ok && array_value_node) {
         ok = ok && otlppb::ArrayValue_JsonDecode(*array_value_node,parent.array_value);
-        array_value_SetPresent(parent);
+        if (ok) {
+            array_value_SetPresent(parent);
+        }
     }
     lib_json::FNode *kvlist_value_node = lib_pb::JsonField(obj,"kvlistValue");
     if (ok && kvlist_value_node) {
         ok = ok && otlppb::KeyValueList_JsonDecode(*kvlist_value_node,parent.kvlist_value);
-        kvlist_value_SetPresent(parent);
+        if (ok) {
+            kvlist_value_SetPresent(parent);
+        }
     }
     lib_json::FNode *bytes_value_node = lib_pb::JsonField(obj,"bytesValue");
     if (ok && bytes_value_node) {
         ok = ok && lib_pb::JsonReadBase64(*bytes_value_node,parent.bytes_value);
-        bytes_value_SetPresent(parent);
+        if (ok) {
+            bytes_value_SetPresent(parent);
+        }
     }
     lib_json::FNode *string_value_strindex_node = lib_pb::JsonField(obj,"stringValueStrindex");
     if (ok && string_value_strindex_node) {
         ok = ok && lib_pb::JsonReadInt(*string_value_strindex_node,parent.string_value_strindex);
-        string_value_strindex_SetPresent(parent);
+        if (ok) {
+            string_value_strindex_SetPresent(parent);
+        }
     }
     algo_lib::WireDecodeEnd();
     return ok;
@@ -2770,8 +2818,12 @@ bool otlppb::EntityRef_PbufDecode(algo::memptr& buf, otlppb::EntityRef& parent) 
             case 3: {
                 if (pb_wire_type == 2) {
                     u64 id_keys_max0 = parent.id_keys_max;
-                    ok = ok && lib_pb::DecodeString(buf,id_keys_Alloc(parent));
+                    algo::cstring &id_keys_new = id_keys_Alloc(parent);
+                    ok = ok && lib_pb::DecodeString(buf,id_keys_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.id_keys_max - id_keys_max0) * i64(sizeof(algo::cstring)));
+                    if (!ok) {
+                        id_keys_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -2779,8 +2831,12 @@ bool otlppb::EntityRef_PbufDecode(algo::memptr& buf, otlppb::EntityRef& parent) 
             case 4: {
                 if (pb_wire_type == 2) {
                     u64 description_keys_max0 = parent.description_keys_max;
-                    ok = ok && lib_pb::DecodeString(buf,description_keys_Alloc(parent));
+                    algo::cstring &description_keys_new = description_keys_Alloc(parent);
+                    ok = ok && lib_pb::DecodeString(buf,description_keys_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.description_keys_max - description_keys_max0) * i64(sizeof(algo::cstring)));
+                    if (!ok) {
+                        description_keys_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -2858,8 +2914,12 @@ bool otlppb::EntityRef_JsonDecode(lib_json::FNode& obj, otlppb::EntityRef& paren
         ind_beg(lib_json::node_c_child_curs,id_keys_elem,*id_keys_node) {
             if (ok) {
                 u64 id_keys_max0 = parent.id_keys_max;
-                ok = ok && lib_pb::JsonReadString(id_keys_elem,id_keys_Alloc(parent));
+                algo::cstring &id_keys_new = id_keys_Alloc(parent);
+                ok = ok && lib_pb::JsonReadString(id_keys_elem,id_keys_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.id_keys_max - id_keys_max0) * i64(sizeof(algo::cstring)));
+                if (!ok) {
+                    id_keys_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -2869,8 +2929,12 @@ bool otlppb::EntityRef_JsonDecode(lib_json::FNode& obj, otlppb::EntityRef& paren
         ind_beg(lib_json::node_c_child_curs,description_keys_elem,*description_keys_node) {
             if (ok) {
                 u64 description_keys_max0 = parent.description_keys_max;
-                ok = ok && lib_pb::JsonReadString(description_keys_elem,description_keys_Alloc(parent));
+                algo::cstring &description_keys_new = description_keys_Alloc(parent);
+                ok = ok && lib_pb::JsonReadString(description_keys_elem,description_keys_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.description_keys_max - description_keys_max0) * i64(sizeof(algo::cstring)));
+                if (!ok) {
+                    description_keys_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -3401,10 +3465,14 @@ bool otlppb::Exemplar_PbufDecode(algo::memptr& buf, otlppb::Exemplar& parent) {
             case 7: {
                 if (pb_wire_type == 2) {
                     u64 filtered_attributes_max0 = parent.filtered_attributes_max;
+                    otlppb::KeyValue &filtered_attributes_new = filtered_attributes_Alloc(parent);
                     algo::memptr filtered_attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,filtered_attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(filtered_attributes_sub,filtered_attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(filtered_attributes_sub,filtered_attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.filtered_attributes_max - filtered_attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        filtered_attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -3419,7 +3487,9 @@ bool otlppb::Exemplar_PbufDecode(algo::memptr& buf, otlppb::Exemplar& parent) {
             case 3: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeDouble(buf,parent.as_double);
-                    as_double_SetPresent(parent);
+                    if (ok) {
+                        as_double_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -3427,7 +3497,9 @@ bool otlppb::Exemplar_PbufDecode(algo::memptr& buf, otlppb::Exemplar& parent) {
             case 6: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeSfixed64(buf,parent.as_int);
-                    as_int_SetPresent(parent);
+                    if (ok) {
+                        as_int_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -3513,8 +3585,12 @@ bool otlppb::Exemplar_JsonDecode(lib_json::FNode& obj, otlppb::Exemplar& parent)
         ind_beg(lib_json::node_c_child_curs,filtered_attributes_elem,*filtered_attributes_node) {
             if (ok) {
                 u64 filtered_attributes_max0 = parent.filtered_attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(filtered_attributes_elem,filtered_attributes_Alloc(parent));
+                otlppb::KeyValue &filtered_attributes_new = filtered_attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(filtered_attributes_elem,filtered_attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.filtered_attributes_max - filtered_attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    filtered_attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -3525,12 +3601,16 @@ bool otlppb::Exemplar_JsonDecode(lib_json::FNode& obj, otlppb::Exemplar& parent)
     lib_json::FNode *as_double_node = lib_pb::JsonField(obj,"asDouble");
     if (ok && as_double_node) {
         ok = ok && lib_pb::JsonReadReal(*as_double_node,parent.as_double);
-        as_double_SetPresent(parent);
+        if (ok) {
+            as_double_SetPresent(parent);
+        }
     }
     lib_json::FNode *as_int_node = lib_pb::JsonField(obj,"asInt");
     if (ok && as_int_node) {
         ok = ok && lib_pb::JsonReadQuoted(*as_int_node,parent.as_int);
-        as_int_SetPresent(parent);
+        if (ok) {
+            as_int_SetPresent(parent);
+        }
     }
     lib_json::FNode *span_id_node = lib_pb::JsonField(obj,"spanId");
     if (ok && span_id_node) {
@@ -4016,10 +4096,14 @@ bool otlppb::ExponentialHistogram_PbufDecode(algo::memptr& buf, otlppb::Exponent
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 data_points_max0 = parent.data_points_max;
+                    otlppb::ExponentialHistogramDataPoint &data_points_new = data_points_Alloc(parent);
                     algo::memptr data_points_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,data_points_sub);
-                    ok = ok && otlppb::ExponentialHistogramDataPoint_PbufDecode(data_points_sub,data_points_Alloc(parent));
+                    ok = ok && otlppb::ExponentialHistogramDataPoint_PbufDecode(data_points_sub,data_points_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.data_points_max - data_points_max0) * i64(sizeof(otlppb::ExponentialHistogramDataPoint)));
+                    if (!ok) {
+                        data_points_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -4078,8 +4162,12 @@ bool otlppb::ExponentialHistogram_JsonDecode(lib_json::FNode& obj, otlppb::Expon
         ind_beg(lib_json::node_c_child_curs,data_points_elem,*data_points_node) {
             if (ok) {
                 u64 data_points_max0 = parent.data_points_max;
-                ok = ok && otlppb::ExponentialHistogramDataPoint_JsonDecode(data_points_elem,data_points_Alloc(parent));
+                otlppb::ExponentialHistogramDataPoint &data_points_new = data_points_Alloc(parent);
+                ok = ok && otlppb::ExponentialHistogramDataPoint_JsonDecode(data_points_elem,data_points_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.data_points_max - data_points_max0) * i64(sizeof(otlppb::ExponentialHistogramDataPoint)));
+                if (!ok) {
+                    data_points_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -4467,13 +4555,21 @@ bool otlppb::ExponentialHistogramDataPoint_Buckets_PbufDecode(algo::memptr& buf,
                     ok = ok && lib_pb::DecodeSubmsg(buf,bucket_counts_packed);
                     while (ok && elems_N(bucket_counts_packed) > 0) {
                         u64 bucket_counts_max0 = parent.bucket_counts_max;
-                        ok = ok && lib_pb::DecodeVarintU64(bucket_counts_packed,bucket_counts_Alloc(parent));
+                        u64 &bucket_counts_new = bucket_counts_Alloc(parent);
+                        ok = ok && lib_pb::DecodeVarintU64(bucket_counts_packed,bucket_counts_new);
                         ok = ok && algo_lib::WireDecodeAlloc(i64(parent.bucket_counts_max - bucket_counts_max0) * i64(sizeof(u64)));
+                        if (!ok) {
+                            bucket_counts_RemoveLast(parent);
+                        }
                     }
                 } else if (pb_wire_type == 0) {
                     u64 bucket_counts_max0 = parent.bucket_counts_max;
-                    ok = ok && lib_pb::DecodeVarintU64(buf,bucket_counts_Alloc(parent));
+                    u64 &bucket_counts_new = bucket_counts_Alloc(parent);
+                    ok = ok && lib_pb::DecodeVarintU64(buf,bucket_counts_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.bucket_counts_max - bucket_counts_max0) * i64(sizeof(u64)));
+                    if (!ok) {
+                        bucket_counts_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -4530,8 +4626,12 @@ bool otlppb::ExponentialHistogramDataPoint_Buckets_JsonDecode(lib_json::FNode& o
         ind_beg(lib_json::node_c_child_curs,bucket_counts_elem,*bucket_counts_node) {
             if (ok) {
                 u64 bucket_counts_max0 = parent.bucket_counts_max;
-                ok = ok && lib_pb::JsonReadQuoted(bucket_counts_elem,bucket_counts_Alloc(parent));
+                u64 &bucket_counts_new = bucket_counts_Alloc(parent);
+                ok = ok && lib_pb::JsonReadQuoted(bucket_counts_elem,bucket_counts_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.bucket_counts_max - bucket_counts_max0) * i64(sizeof(u64)));
+                if (!ok) {
+                    bucket_counts_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -5433,10 +5533,14 @@ bool otlppb::ExponentialHistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb:
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 attributes_max0 = parent.attributes_max;
+                    otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
                     algo::memptr attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -5465,7 +5569,9 @@ bool otlppb::ExponentialHistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb:
             case 5: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeDouble(buf,parent.sum);
-                    sum_SetPresent(parent);
+                    if (ok) {
+                        sum_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -5489,7 +5595,9 @@ bool otlppb::ExponentialHistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb:
                     algo::memptr positive_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,positive_sub);
                     ok = ok && otlppb::ExponentialHistogramDataPoint_Buckets_PbufDecode(positive_sub,parent.positive);
-                    positive_SetPresent(parent);
+                    if (ok) {
+                        positive_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -5499,7 +5607,9 @@ bool otlppb::ExponentialHistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb:
                     algo::memptr negative_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,negative_sub);
                     ok = ok && otlppb::ExponentialHistogramDataPoint_Buckets_PbufDecode(negative_sub,parent.negative);
-                    negative_SetPresent(parent);
+                    if (ok) {
+                        negative_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -5514,10 +5624,14 @@ bool otlppb::ExponentialHistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb:
             case 11: {
                 if (pb_wire_type == 2) {
                     u64 exemplars_max0 = parent.exemplars_max;
+                    otlppb::Exemplar &exemplars_new = exemplars_Alloc(parent);
                     algo::memptr exemplars_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,exemplars_sub);
-                    ok = ok && otlppb::Exemplar_PbufDecode(exemplars_sub,exemplars_Alloc(parent));
+                    ok = ok && otlppb::Exemplar_PbufDecode(exemplars_sub,exemplars_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.exemplars_max - exemplars_max0) * i64(sizeof(otlppb::Exemplar)));
+                    if (!ok) {
+                        exemplars_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -5525,7 +5639,9 @@ bool otlppb::ExponentialHistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb:
             case 12: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeDouble(buf,parent.min);
-                    min_SetPresent(parent);
+                    if (ok) {
+                        min_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -5533,7 +5649,9 @@ bool otlppb::ExponentialHistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb:
             case 13: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeDouble(buf,parent.max);
-                    max_SetPresent(parent);
+                    if (ok) {
+                        max_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -5656,8 +5774,12 @@ bool otlppb::ExponentialHistogramDataPoint_JsonDecode(lib_json::FNode& obj, otlp
         ind_beg(lib_json::node_c_child_curs,attributes_elem,*attributes_node) {
             if (ok) {
                 u64 attributes_max0 = parent.attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_Alloc(parent));
+                otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -5676,7 +5798,9 @@ bool otlppb::ExponentialHistogramDataPoint_JsonDecode(lib_json::FNode& obj, otlp
     lib_json::FNode *sum_node = lib_pb::JsonField(obj,"sum");
     if (ok && sum_node) {
         ok = ok && lib_pb::JsonReadReal(*sum_node,parent.sum);
-        sum_SetPresent(parent);
+        if (ok) {
+            sum_SetPresent(parent);
+        }
     }
     lib_json::FNode *scale_node = lib_pb::JsonField(obj,"scale");
     if (ok && scale_node) {
@@ -5689,12 +5813,16 @@ bool otlppb::ExponentialHistogramDataPoint_JsonDecode(lib_json::FNode& obj, otlp
     lib_json::FNode *positive_node = lib_pb::JsonField(obj,"positive");
     if (ok && positive_node) {
         ok = ok && otlppb::ExponentialHistogramDataPoint_Buckets_JsonDecode(*positive_node,parent.positive);
-        positive_SetPresent(parent);
+        if (ok) {
+            positive_SetPresent(parent);
+        }
     }
     lib_json::FNode *negative_node = lib_pb::JsonField(obj,"negative");
     if (ok && negative_node) {
         ok = ok && otlppb::ExponentialHistogramDataPoint_Buckets_JsonDecode(*negative_node,parent.negative);
-        negative_SetPresent(parent);
+        if (ok) {
+            negative_SetPresent(parent);
+        }
     }
     lib_json::FNode *flags_node = lib_pb::JsonField(obj,"flags");
     if (ok && flags_node) {
@@ -5706,20 +5834,28 @@ bool otlppb::ExponentialHistogramDataPoint_JsonDecode(lib_json::FNode& obj, otlp
         ind_beg(lib_json::node_c_child_curs,exemplars_elem,*exemplars_node) {
             if (ok) {
                 u64 exemplars_max0 = parent.exemplars_max;
-                ok = ok && otlppb::Exemplar_JsonDecode(exemplars_elem,exemplars_Alloc(parent));
+                otlppb::Exemplar &exemplars_new = exemplars_Alloc(parent);
+                ok = ok && otlppb::Exemplar_JsonDecode(exemplars_elem,exemplars_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.exemplars_max - exemplars_max0) * i64(sizeof(otlppb::Exemplar)));
+                if (!ok) {
+                    exemplars_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
     lib_json::FNode *min_node = lib_pb::JsonField(obj,"min");
     if (ok && min_node) {
         ok = ok && lib_pb::JsonReadReal(*min_node,parent.min);
-        min_SetPresent(parent);
+        if (ok) {
+            min_SetPresent(parent);
+        }
     }
     lib_json::FNode *max_node = lib_pb::JsonField(obj,"max");
     if (ok && max_node) {
         ok = ok && lib_pb::JsonReadReal(*max_node,parent.max);
-        max_SetPresent(parent);
+        if (ok) {
+            max_SetPresent(parent);
+        }
     }
     lib_json::FNode *zero_threshold_node = lib_pb::JsonField(obj,"zeroThreshold");
     if (ok && zero_threshold_node) {
@@ -6508,10 +6644,14 @@ bool otlppb::ExportLogsServiceRequest_PbufDecode(algo::memptr& buf, otlppb::Expo
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 resource_logs_max0 = parent.resource_logs_max;
+                    otlppb::ResourceLogs &resource_logs_new = resource_logs_Alloc(parent);
                     algo::memptr resource_logs_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,resource_logs_sub);
-                    ok = ok && otlppb::ResourceLogs_PbufDecode(resource_logs_sub,resource_logs_Alloc(parent));
+                    ok = ok && otlppb::ResourceLogs_PbufDecode(resource_logs_sub,resource_logs_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_logs_max - resource_logs_max0) * i64(sizeof(otlppb::ResourceLogs)));
+                    if (!ok) {
+                        resource_logs_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -6558,8 +6698,12 @@ bool otlppb::ExportLogsServiceRequest_JsonDecode(lib_json::FNode& obj, otlppb::E
         ind_beg(lib_json::node_c_child_curs,resource_logs_elem,*resource_logs_node) {
             if (ok) {
                 u64 resource_logs_max0 = parent.resource_logs_max;
-                ok = ok && otlppb::ResourceLogs_JsonDecode(resource_logs_elem,resource_logs_Alloc(parent));
+                otlppb::ResourceLogs &resource_logs_new = resource_logs_Alloc(parent);
+                ok = ok && otlppb::ResourceLogs_JsonDecode(resource_logs_elem,resource_logs_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_logs_max - resource_logs_max0) * i64(sizeof(otlppb::ResourceLogs)));
+                if (!ok) {
+                    resource_logs_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -6716,7 +6860,9 @@ bool otlppb::ExportLogsServiceResponse_PbufDecode(algo::memptr& buf, otlppb::Exp
                     algo::memptr partial_success_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,partial_success_sub);
                     ok = ok && otlppb::ExportLogsPartialSuccess_PbufDecode(partial_success_sub,parent.partial_success);
-                    partial_success_SetPresent(parent);
+                    if (ok) {
+                        partial_success_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -6753,7 +6899,9 @@ bool otlppb::ExportLogsServiceResponse_JsonDecode(lib_json::FNode& obj, otlppb::
     lib_json::FNode *partial_success_node = lib_pb::JsonField(obj,"partialSuccess");
     if (ok && partial_success_node) {
         ok = ok && otlppb::ExportLogsPartialSuccess_JsonDecode(*partial_success_node,parent.partial_success);
-        partial_success_SetPresent(parent);
+        if (ok) {
+            partial_success_SetPresent(parent);
+        }
     }
     algo_lib::WireDecodeEnd();
     return ok;
@@ -7300,10 +7448,14 @@ bool otlppb::ExportMetricsServiceRequest_PbufDecode(algo::memptr& buf, otlppb::E
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 resource_metrics_max0 = parent.resource_metrics_max;
+                    otlppb::ResourceMetrics &resource_metrics_new = resource_metrics_Alloc(parent);
                     algo::memptr resource_metrics_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,resource_metrics_sub);
-                    ok = ok && otlppb::ResourceMetrics_PbufDecode(resource_metrics_sub,resource_metrics_Alloc(parent));
+                    ok = ok && otlppb::ResourceMetrics_PbufDecode(resource_metrics_sub,resource_metrics_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_metrics_max - resource_metrics_max0) * i64(sizeof(otlppb::ResourceMetrics)));
+                    if (!ok) {
+                        resource_metrics_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -7350,8 +7502,12 @@ bool otlppb::ExportMetricsServiceRequest_JsonDecode(lib_json::FNode& obj, otlppb
         ind_beg(lib_json::node_c_child_curs,resource_metrics_elem,*resource_metrics_node) {
             if (ok) {
                 u64 resource_metrics_max0 = parent.resource_metrics_max;
-                ok = ok && otlppb::ResourceMetrics_JsonDecode(resource_metrics_elem,resource_metrics_Alloc(parent));
+                otlppb::ResourceMetrics &resource_metrics_new = resource_metrics_Alloc(parent);
+                ok = ok && otlppb::ResourceMetrics_JsonDecode(resource_metrics_elem,resource_metrics_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_metrics_max - resource_metrics_max0) * i64(sizeof(otlppb::ResourceMetrics)));
+                if (!ok) {
+                    resource_metrics_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -7508,7 +7664,9 @@ bool otlppb::ExportMetricsServiceResponse_PbufDecode(algo::memptr& buf, otlppb::
                     algo::memptr partial_success_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,partial_success_sub);
                     ok = ok && otlppb::ExportMetricsPartialSuccess_PbufDecode(partial_success_sub,parent.partial_success);
-                    partial_success_SetPresent(parent);
+                    if (ok) {
+                        partial_success_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -7545,7 +7703,9 @@ bool otlppb::ExportMetricsServiceResponse_JsonDecode(lib_json::FNode& obj, otlpp
     lib_json::FNode *partial_success_node = lib_pb::JsonField(obj,"partialSuccess");
     if (ok && partial_success_node) {
         ok = ok && otlppb::ExportMetricsPartialSuccess_JsonDecode(*partial_success_node,parent.partial_success);
-        partial_success_SetPresent(parent);
+        if (ok) {
+            partial_success_SetPresent(parent);
+        }
     }
     algo_lib::WireDecodeEnd();
     return ok;
@@ -8092,10 +8252,14 @@ bool otlppb::ExportTraceServiceRequest_PbufDecode(algo::memptr& buf, otlppb::Exp
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 resource_spans_max0 = parent.resource_spans_max;
+                    otlppb::ResourceSpans &resource_spans_new = resource_spans_Alloc(parent);
                     algo::memptr resource_spans_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,resource_spans_sub);
-                    ok = ok && otlppb::ResourceSpans_PbufDecode(resource_spans_sub,resource_spans_Alloc(parent));
+                    ok = ok && otlppb::ResourceSpans_PbufDecode(resource_spans_sub,resource_spans_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_spans_max - resource_spans_max0) * i64(sizeof(otlppb::ResourceSpans)));
+                    if (!ok) {
+                        resource_spans_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -8142,8 +8306,12 @@ bool otlppb::ExportTraceServiceRequest_JsonDecode(lib_json::FNode& obj, otlppb::
         ind_beg(lib_json::node_c_child_curs,resource_spans_elem,*resource_spans_node) {
             if (ok) {
                 u64 resource_spans_max0 = parent.resource_spans_max;
-                ok = ok && otlppb::ResourceSpans_JsonDecode(resource_spans_elem,resource_spans_Alloc(parent));
+                otlppb::ResourceSpans &resource_spans_new = resource_spans_Alloc(parent);
+                ok = ok && otlppb::ResourceSpans_JsonDecode(resource_spans_elem,resource_spans_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_spans_max - resource_spans_max0) * i64(sizeof(otlppb::ResourceSpans)));
+                if (!ok) {
+                    resource_spans_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -8300,7 +8468,9 @@ bool otlppb::ExportTraceServiceResponse_PbufDecode(algo::memptr& buf, otlppb::Ex
                     algo::memptr partial_success_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,partial_success_sub);
                     ok = ok && otlppb::ExportTracePartialSuccess_PbufDecode(partial_success_sub,parent.partial_success);
-                    partial_success_SetPresent(parent);
+                    if (ok) {
+                        partial_success_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -8337,7 +8507,9 @@ bool otlppb::ExportTraceServiceResponse_JsonDecode(lib_json::FNode& obj, otlppb:
     lib_json::FNode *partial_success_node = lib_pb::JsonField(obj,"partialSuccess");
     if (ok && partial_success_node) {
         ok = ok && otlppb::ExportTracePartialSuccess_JsonDecode(*partial_success_node,parent.partial_success);
-        partial_success_SetPresent(parent);
+        if (ok) {
+            partial_success_SetPresent(parent);
+        }
     }
     algo_lib::WireDecodeEnd();
     return ok;
@@ -9253,10 +9425,14 @@ bool otlppb::Gauge_PbufDecode(algo::memptr& buf, otlppb::Gauge& parent) {
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 data_points_max0 = parent.data_points_max;
+                    otlppb::NumberDataPoint &data_points_new = data_points_Alloc(parent);
                     algo::memptr data_points_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,data_points_sub);
-                    ok = ok && otlppb::NumberDataPoint_PbufDecode(data_points_sub,data_points_Alloc(parent));
+                    ok = ok && otlppb::NumberDataPoint_PbufDecode(data_points_sub,data_points_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.data_points_max - data_points_max0) * i64(sizeof(otlppb::NumberDataPoint)));
+                    if (!ok) {
+                        data_points_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -9303,8 +9479,12 @@ bool otlppb::Gauge_JsonDecode(lib_json::FNode& obj, otlppb::Gauge& parent) {
         ind_beg(lib_json::node_c_child_curs,data_points_elem,*data_points_node) {
             if (ok) {
                 u64 data_points_max0 = parent.data_points_max;
-                ok = ok && otlppb::NumberDataPoint_JsonDecode(data_points_elem,data_points_Alloc(parent));
+                otlppb::NumberDataPoint &data_points_new = data_points_Alloc(parent);
+                ok = ok && otlppb::NumberDataPoint_JsonDecode(data_points_elem,data_points_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.data_points_max - data_points_max0) * i64(sizeof(otlppb::NumberDataPoint)));
+                if (!ok) {
+                    data_points_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -9678,10 +9858,14 @@ bool otlppb::Histogram_PbufDecode(algo::memptr& buf, otlppb::Histogram& parent) 
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 data_points_max0 = parent.data_points_max;
+                    otlppb::HistogramDataPoint &data_points_new = data_points_Alloc(parent);
                     algo::memptr data_points_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,data_points_sub);
-                    ok = ok && otlppb::HistogramDataPoint_PbufDecode(data_points_sub,data_points_Alloc(parent));
+                    ok = ok && otlppb::HistogramDataPoint_PbufDecode(data_points_sub,data_points_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.data_points_max - data_points_max0) * i64(sizeof(otlppb::HistogramDataPoint)));
+                    if (!ok) {
+                        data_points_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -9740,8 +9924,12 @@ bool otlppb::Histogram_JsonDecode(lib_json::FNode& obj, otlppb::Histogram& paren
         ind_beg(lib_json::node_c_child_curs,data_points_elem,*data_points_node) {
             if (ok) {
                 u64 data_points_max0 = parent.data_points_max;
-                ok = ok && otlppb::HistogramDataPoint_JsonDecode(data_points_elem,data_points_Alloc(parent));
+                otlppb::HistogramDataPoint &data_points_new = data_points_Alloc(parent);
+                ok = ok && otlppb::HistogramDataPoint_JsonDecode(data_points_elem,data_points_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.data_points_max - data_points_max0) * i64(sizeof(otlppb::HistogramDataPoint)));
+                if (!ok) {
+                    data_points_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -10985,10 +11173,14 @@ bool otlppb::HistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb::HistogramD
             case 9: {
                 if (pb_wire_type == 2) {
                     u64 attributes_max0 = parent.attributes_max;
+                    otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
                     algo::memptr attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -11017,7 +11209,9 @@ bool otlppb::HistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb::HistogramD
             case 5: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeDouble(buf,parent.sum);
-                    sum_SetPresent(parent);
+                    if (ok) {
+                        sum_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -11028,13 +11222,21 @@ bool otlppb::HistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb::HistogramD
                     ok = ok && lib_pb::DecodeSubmsg(buf,bucket_counts_packed);
                     while (ok && elems_N(bucket_counts_packed) > 0) {
                         u64 bucket_counts_max0 = parent.bucket_counts_max;
-                        ok = ok && lib_pb::DecodeFixed64(bucket_counts_packed,bucket_counts_Alloc(parent));
+                        u64 &bucket_counts_new = bucket_counts_Alloc(parent);
+                        ok = ok && lib_pb::DecodeFixed64(bucket_counts_packed,bucket_counts_new);
                         ok = ok && algo_lib::WireDecodeAlloc(i64(parent.bucket_counts_max - bucket_counts_max0) * i64(sizeof(u64)));
+                        if (!ok) {
+                            bucket_counts_RemoveLast(parent);
+                        }
                     }
                 } else if (pb_wire_type == 1) {
                     u64 bucket_counts_max0 = parent.bucket_counts_max;
-                    ok = ok && lib_pb::DecodeFixed64(buf,bucket_counts_Alloc(parent));
+                    u64 &bucket_counts_new = bucket_counts_Alloc(parent);
+                    ok = ok && lib_pb::DecodeFixed64(buf,bucket_counts_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.bucket_counts_max - bucket_counts_max0) * i64(sizeof(u64)));
+                    if (!ok) {
+                        bucket_counts_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -11045,13 +11247,21 @@ bool otlppb::HistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb::HistogramD
                     ok = ok && lib_pb::DecodeSubmsg(buf,explicit_bounds_packed);
                     while (ok && elems_N(explicit_bounds_packed) > 0) {
                         u64 explicit_bounds_max0 = parent.explicit_bounds_max;
-                        ok = ok && lib_pb::DecodeDouble(explicit_bounds_packed,explicit_bounds_Alloc(parent));
+                        double &explicit_bounds_new = explicit_bounds_Alloc(parent);
+                        ok = ok && lib_pb::DecodeDouble(explicit_bounds_packed,explicit_bounds_new);
                         ok = ok && algo_lib::WireDecodeAlloc(i64(parent.explicit_bounds_max - explicit_bounds_max0) * i64(sizeof(double)));
+                        if (!ok) {
+                            explicit_bounds_RemoveLast(parent);
+                        }
                     }
                 } else if (pb_wire_type == 1) {
                     u64 explicit_bounds_max0 = parent.explicit_bounds_max;
-                    ok = ok && lib_pb::DecodeDouble(buf,explicit_bounds_Alloc(parent));
+                    double &explicit_bounds_new = explicit_bounds_Alloc(parent);
+                    ok = ok && lib_pb::DecodeDouble(buf,explicit_bounds_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.explicit_bounds_max - explicit_bounds_max0) * i64(sizeof(double)));
+                    if (!ok) {
+                        explicit_bounds_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -11059,10 +11269,14 @@ bool otlppb::HistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb::HistogramD
             case 8: {
                 if (pb_wire_type == 2) {
                     u64 exemplars_max0 = parent.exemplars_max;
+                    otlppb::Exemplar &exemplars_new = exemplars_Alloc(parent);
                     algo::memptr exemplars_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,exemplars_sub);
-                    ok = ok && otlppb::Exemplar_PbufDecode(exemplars_sub,exemplars_Alloc(parent));
+                    ok = ok && otlppb::Exemplar_PbufDecode(exemplars_sub,exemplars_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.exemplars_max - exemplars_max0) * i64(sizeof(otlppb::Exemplar)));
+                    if (!ok) {
+                        exemplars_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -11077,7 +11291,9 @@ bool otlppb::HistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb::HistogramD
             case 11: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeDouble(buf,parent.min);
-                    min_SetPresent(parent);
+                    if (ok) {
+                        min_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -11085,7 +11301,9 @@ bool otlppb::HistogramDataPoint_PbufDecode(algo::memptr& buf, otlppb::HistogramD
             case 12: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeDouble(buf,parent.max);
-                    max_SetPresent(parent);
+                    if (ok) {
+                        max_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -11202,8 +11420,12 @@ bool otlppb::HistogramDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::Histogr
         ind_beg(lib_json::node_c_child_curs,attributes_elem,*attributes_node) {
             if (ok) {
                 u64 attributes_max0 = parent.attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_Alloc(parent));
+                otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -11222,7 +11444,9 @@ bool otlppb::HistogramDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::Histogr
     lib_json::FNode *sum_node = lib_pb::JsonField(obj,"sum");
     if (ok && sum_node) {
         ok = ok && lib_pb::JsonReadReal(*sum_node,parent.sum);
-        sum_SetPresent(parent);
+        if (ok) {
+            sum_SetPresent(parent);
+        }
     }
     lib_json::FNode *bucket_counts_node = lib_pb::JsonField(obj,"bucketCounts");
     if (ok && bucket_counts_node) {
@@ -11230,8 +11454,12 @@ bool otlppb::HistogramDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::Histogr
         ind_beg(lib_json::node_c_child_curs,bucket_counts_elem,*bucket_counts_node) {
             if (ok) {
                 u64 bucket_counts_max0 = parent.bucket_counts_max;
-                ok = ok && lib_pb::JsonReadQuoted(bucket_counts_elem,bucket_counts_Alloc(parent));
+                u64 &bucket_counts_new = bucket_counts_Alloc(parent);
+                ok = ok && lib_pb::JsonReadQuoted(bucket_counts_elem,bucket_counts_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.bucket_counts_max - bucket_counts_max0) * i64(sizeof(u64)));
+                if (!ok) {
+                    bucket_counts_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -11241,8 +11469,12 @@ bool otlppb::HistogramDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::Histogr
         ind_beg(lib_json::node_c_child_curs,explicit_bounds_elem,*explicit_bounds_node) {
             if (ok) {
                 u64 explicit_bounds_max0 = parent.explicit_bounds_max;
-                ok = ok && lib_pb::JsonReadReal(explicit_bounds_elem,explicit_bounds_Alloc(parent));
+                double &explicit_bounds_new = explicit_bounds_Alloc(parent);
+                ok = ok && lib_pb::JsonReadReal(explicit_bounds_elem,explicit_bounds_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.explicit_bounds_max - explicit_bounds_max0) * i64(sizeof(double)));
+                if (!ok) {
+                    explicit_bounds_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -11252,8 +11484,12 @@ bool otlppb::HistogramDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::Histogr
         ind_beg(lib_json::node_c_child_curs,exemplars_elem,*exemplars_node) {
             if (ok) {
                 u64 exemplars_max0 = parent.exemplars_max;
-                ok = ok && otlppb::Exemplar_JsonDecode(exemplars_elem,exemplars_Alloc(parent));
+                otlppb::Exemplar &exemplars_new = exemplars_Alloc(parent);
+                ok = ok && otlppb::Exemplar_JsonDecode(exemplars_elem,exemplars_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.exemplars_max - exemplars_max0) * i64(sizeof(otlppb::Exemplar)));
+                if (!ok) {
+                    exemplars_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -11264,12 +11500,16 @@ bool otlppb::HistogramDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::Histogr
     lib_json::FNode *min_node = lib_pb::JsonField(obj,"min");
     if (ok && min_node) {
         ok = ok && lib_pb::JsonReadReal(*min_node,parent.min);
-        min_SetPresent(parent);
+        if (ok) {
+            min_SetPresent(parent);
+        }
     }
     lib_json::FNode *max_node = lib_pb::JsonField(obj,"max");
     if (ok && max_node) {
         ok = ok && lib_pb::JsonReadReal(*max_node,parent.max);
-        max_SetPresent(parent);
+        if (ok) {
+            max_SetPresent(parent);
+        }
     }
     algo_lib::WireDecodeEnd();
     return ok;
@@ -11891,10 +12131,14 @@ bool otlppb::InstrumentationScope_PbufDecode(algo::memptr& buf, otlppb::Instrume
             case 3: {
                 if (pb_wire_type == 2) {
                     u64 attributes_max0 = parent.attributes_max;
+                    otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
                     algo::memptr attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -11971,8 +12215,12 @@ bool otlppb::InstrumentationScope_JsonDecode(lib_json::FNode& obj, otlppb::Instr
         ind_beg(lib_json::node_c_child_curs,attributes_elem,*attributes_node) {
             if (ok) {
                 u64 attributes_max0 = parent.attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_Alloc(parent));
+                otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -12215,7 +12463,9 @@ bool otlppb::KeyValue_PbufDecode(algo::memptr& buf, otlppb::KeyValue& parent) {
                     algo::memptr value_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,value_sub);
                     ok = ok && otlppb::AnyValue_PbufDecode(value_sub,parent.value);
-                    value_SetPresent(parent);
+                    if (ok) {
+                        value_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -12273,7 +12523,9 @@ bool otlppb::KeyValue_JsonDecode(lib_json::FNode& obj, otlppb::KeyValue& parent)
     lib_json::FNode *value_node = lib_pb::JsonField(obj,"value");
     if (ok && value_node) {
         ok = ok && otlppb::AnyValue_JsonDecode(*value_node,parent.value);
-        value_SetPresent(parent);
+        if (ok) {
+            value_SetPresent(parent);
+        }
     }
     lib_json::FNode *key_strindex_node = lib_pb::JsonField(obj,"keyStrindex");
     if (ok && key_strindex_node) {
@@ -13039,7 +13291,9 @@ bool otlppb::LogRecord_PbufDecode(algo::memptr& buf, otlppb::LogRecord& parent) 
                     algo::memptr body_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,body_sub);
                     ok = ok && otlppb::AnyValue_PbufDecode(body_sub,parent.body);
-                    body_SetPresent(parent);
+                    if (ok) {
+                        body_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -13047,10 +13301,14 @@ bool otlppb::LogRecord_PbufDecode(algo::memptr& buf, otlppb::LogRecord& parent) 
             case 6: {
                 if (pb_wire_type == 2) {
                     u64 attributes_max0 = parent.attributes_max;
+                    otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
                     algo::memptr attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -13194,7 +13452,9 @@ bool otlppb::LogRecord_JsonDecode(lib_json::FNode& obj, otlppb::LogRecord& paren
     lib_json::FNode *body_node = lib_pb::JsonField(obj,"body");
     if (ok && body_node) {
         ok = ok && otlppb::AnyValue_JsonDecode(*body_node,parent.body);
-        body_SetPresent(parent);
+        if (ok) {
+            body_SetPresent(parent);
+        }
     }
     lib_json::FNode *attributes_node = lib_pb::JsonField(obj,"attributes");
     if (ok && attributes_node) {
@@ -13202,8 +13462,12 @@ bool otlppb::LogRecord_JsonDecode(lib_json::FNode& obj, otlppb::LogRecord& paren
         ind_beg(lib_json::node_c_child_curs,attributes_elem,*attributes_node) {
             if (ok) {
                 u64 attributes_max0 = parent.attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_Alloc(parent));
+                otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -13852,10 +14116,14 @@ bool otlppb::LogsData_PbufDecode(algo::memptr& buf, otlppb::LogsData& parent) {
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 resource_logs_max0 = parent.resource_logs_max;
+                    otlppb::ResourceLogs &resource_logs_new = resource_logs_Alloc(parent);
                     algo::memptr resource_logs_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,resource_logs_sub);
-                    ok = ok && otlppb::ResourceLogs_PbufDecode(resource_logs_sub,resource_logs_Alloc(parent));
+                    ok = ok && otlppb::ResourceLogs_PbufDecode(resource_logs_sub,resource_logs_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_logs_max - resource_logs_max0) * i64(sizeof(otlppb::ResourceLogs)));
+                    if (!ok) {
+                        resource_logs_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -13902,8 +14170,12 @@ bool otlppb::LogsData_JsonDecode(lib_json::FNode& obj, otlppb::LogsData& parent)
         ind_beg(lib_json::node_c_child_curs,resource_logs_elem,*resource_logs_node) {
             if (ok) {
                 u64 resource_logs_max0 = parent.resource_logs_max;
-                ok = ok && otlppb::ResourceLogs_JsonDecode(resource_logs_elem,resource_logs_Alloc(parent));
+                otlppb::ResourceLogs &resource_logs_new = resource_logs_Alloc(parent);
+                ok = ok && otlppb::ResourceLogs_JsonDecode(resource_logs_elem,resource_logs_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_logs_max - resource_logs_max0) * i64(sizeof(otlppb::ResourceLogs)));
+                if (!ok) {
+                    resource_logs_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -14288,10 +14560,14 @@ bool otlppb::Sum_PbufDecode(algo::memptr& buf, otlppb::Sum& parent) {
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 data_points_max0 = parent.data_points_max;
+                    otlppb::NumberDataPoint &data_points_new = data_points_Alloc(parent);
                     algo::memptr data_points_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,data_points_sub);
-                    ok = ok && otlppb::NumberDataPoint_PbufDecode(data_points_sub,data_points_Alloc(parent));
+                    ok = ok && otlppb::NumberDataPoint_PbufDecode(data_points_sub,data_points_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.data_points_max - data_points_max0) * i64(sizeof(otlppb::NumberDataPoint)));
+                    if (!ok) {
+                        data_points_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -14362,8 +14638,12 @@ bool otlppb::Sum_JsonDecode(lib_json::FNode& obj, otlppb::Sum& parent) {
         ind_beg(lib_json::node_c_child_curs,data_points_elem,*data_points_node) {
             if (ok) {
                 u64 data_points_max0 = parent.data_points_max;
-                ok = ok && otlppb::NumberDataPoint_JsonDecode(data_points_elem,data_points_Alloc(parent));
+                otlppb::NumberDataPoint &data_points_new = data_points_Alloc(parent);
+                ok = ok && otlppb::NumberDataPoint_JsonDecode(data_points_elem,data_points_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.data_points_max - data_points_max0) * i64(sizeof(otlppb::NumberDataPoint)));
+                if (!ok) {
+                    data_points_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -14771,10 +15051,14 @@ bool otlppb::Summary_PbufDecode(algo::memptr& buf, otlppb::Summary& parent) {
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 data_points_max0 = parent.data_points_max;
+                    otlppb::SummaryDataPoint &data_points_new = data_points_Alloc(parent);
                     algo::memptr data_points_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,data_points_sub);
-                    ok = ok && otlppb::SummaryDataPoint_PbufDecode(data_points_sub,data_points_Alloc(parent));
+                    ok = ok && otlppb::SummaryDataPoint_PbufDecode(data_points_sub,data_points_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.data_points_max - data_points_max0) * i64(sizeof(otlppb::SummaryDataPoint)));
+                    if (!ok) {
+                        data_points_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -14821,8 +15105,12 @@ bool otlppb::Summary_JsonDecode(lib_json::FNode& obj, otlppb::Summary& parent) {
         ind_beg(lib_json::node_c_child_curs,data_points_elem,*data_points_node) {
             if (ok) {
                 u64 data_points_max0 = parent.data_points_max;
-                ok = ok && otlppb::SummaryDataPoint_JsonDecode(data_points_elem,data_points_Alloc(parent));
+                otlppb::SummaryDataPoint &data_points_new = data_points_Alloc(parent);
+                ok = ok && otlppb::SummaryDataPoint_JsonDecode(data_points_elem,data_points_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.data_points_max - data_points_max0) * i64(sizeof(otlppb::SummaryDataPoint)));
+                if (!ok) {
+                    data_points_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -15439,7 +15727,9 @@ bool otlppb::Metric_PbufDecode(algo::memptr& buf, otlppb::Metric& parent) {
                     algo::memptr gauge_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,gauge_sub);
                     ok = ok && otlppb::Gauge_PbufDecode(gauge_sub,parent.gauge);
-                    gauge_SetPresent(parent);
+                    if (ok) {
+                        gauge_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -15449,7 +15739,9 @@ bool otlppb::Metric_PbufDecode(algo::memptr& buf, otlppb::Metric& parent) {
                     algo::memptr sum_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,sum_sub);
                     ok = ok && otlppb::Sum_PbufDecode(sum_sub,parent.sum);
-                    sum_SetPresent(parent);
+                    if (ok) {
+                        sum_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -15459,7 +15751,9 @@ bool otlppb::Metric_PbufDecode(algo::memptr& buf, otlppb::Metric& parent) {
                     algo::memptr histogram_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,histogram_sub);
                     ok = ok && otlppb::Histogram_PbufDecode(histogram_sub,parent.histogram);
-                    histogram_SetPresent(parent);
+                    if (ok) {
+                        histogram_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -15469,7 +15763,9 @@ bool otlppb::Metric_PbufDecode(algo::memptr& buf, otlppb::Metric& parent) {
                     algo::memptr exponential_histogram_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,exponential_histogram_sub);
                     ok = ok && otlppb::ExponentialHistogram_PbufDecode(exponential_histogram_sub,parent.exponential_histogram);
-                    exponential_histogram_SetPresent(parent);
+                    if (ok) {
+                        exponential_histogram_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -15479,7 +15775,9 @@ bool otlppb::Metric_PbufDecode(algo::memptr& buf, otlppb::Metric& parent) {
                     algo::memptr summary_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,summary_sub);
                     ok = ok && otlppb::Summary_PbufDecode(summary_sub,parent.summary);
-                    summary_SetPresent(parent);
+                    if (ok) {
+                        summary_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -15487,10 +15785,14 @@ bool otlppb::Metric_PbufDecode(algo::memptr& buf, otlppb::Metric& parent) {
             case 12: {
                 if (pb_wire_type == 2) {
                     u64 metadata_max0 = parent.metadata_max;
+                    otlppb::KeyValue &metadata_new = metadata_Alloc(parent);
                     algo::memptr metadata_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,metadata_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(metadata_sub,metadata_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(metadata_sub,metadata_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.metadata_max - metadata_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        metadata_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -15581,27 +15883,37 @@ bool otlppb::Metric_JsonDecode(lib_json::FNode& obj, otlppb::Metric& parent) {
     lib_json::FNode *gauge_node = lib_pb::JsonField(obj,"gauge");
     if (ok && gauge_node) {
         ok = ok && otlppb::Gauge_JsonDecode(*gauge_node,parent.gauge);
-        gauge_SetPresent(parent);
+        if (ok) {
+            gauge_SetPresent(parent);
+        }
     }
     lib_json::FNode *sum_node = lib_pb::JsonField(obj,"sum");
     if (ok && sum_node) {
         ok = ok && otlppb::Sum_JsonDecode(*sum_node,parent.sum);
-        sum_SetPresent(parent);
+        if (ok) {
+            sum_SetPresent(parent);
+        }
     }
     lib_json::FNode *histogram_node = lib_pb::JsonField(obj,"histogram");
     if (ok && histogram_node) {
         ok = ok && otlppb::Histogram_JsonDecode(*histogram_node,parent.histogram);
-        histogram_SetPresent(parent);
+        if (ok) {
+            histogram_SetPresent(parent);
+        }
     }
     lib_json::FNode *exponential_histogram_node = lib_pb::JsonField(obj,"exponentialHistogram");
     if (ok && exponential_histogram_node) {
         ok = ok && otlppb::ExponentialHistogram_JsonDecode(*exponential_histogram_node,parent.exponential_histogram);
-        exponential_histogram_SetPresent(parent);
+        if (ok) {
+            exponential_histogram_SetPresent(parent);
+        }
     }
     lib_json::FNode *summary_node = lib_pb::JsonField(obj,"summary");
     if (ok && summary_node) {
         ok = ok && otlppb::Summary_JsonDecode(*summary_node,parent.summary);
-        summary_SetPresent(parent);
+        if (ok) {
+            summary_SetPresent(parent);
+        }
     }
     lib_json::FNode *metadata_node = lib_pb::JsonField(obj,"metadata");
     if (ok && metadata_node) {
@@ -15609,8 +15921,12 @@ bool otlppb::Metric_JsonDecode(lib_json::FNode& obj, otlppb::Metric& parent) {
         ind_beg(lib_json::node_c_child_curs,metadata_elem,*metadata_node) {
             if (ok) {
                 u64 metadata_max0 = parent.metadata_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(metadata_elem,metadata_Alloc(parent));
+                otlppb::KeyValue &metadata_new = metadata_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(metadata_elem,metadata_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.metadata_max - metadata_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    metadata_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -16244,10 +16560,14 @@ bool otlppb::MetricsData_PbufDecode(algo::memptr& buf, otlppb::MetricsData& pare
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 resource_metrics_max0 = parent.resource_metrics_max;
+                    otlppb::ResourceMetrics &resource_metrics_new = resource_metrics_Alloc(parent);
                     algo::memptr resource_metrics_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,resource_metrics_sub);
-                    ok = ok && otlppb::ResourceMetrics_PbufDecode(resource_metrics_sub,resource_metrics_Alloc(parent));
+                    ok = ok && otlppb::ResourceMetrics_PbufDecode(resource_metrics_sub,resource_metrics_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_metrics_max - resource_metrics_max0) * i64(sizeof(otlppb::ResourceMetrics)));
+                    if (!ok) {
+                        resource_metrics_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -16294,8 +16614,12 @@ bool otlppb::MetricsData_JsonDecode(lib_json::FNode& obj, otlppb::MetricsData& p
         ind_beg(lib_json::node_c_child_curs,resource_metrics_elem,*resource_metrics_node) {
             if (ok) {
                 u64 resource_metrics_max0 = parent.resource_metrics_max;
-                ok = ok && otlppb::ResourceMetrics_JsonDecode(resource_metrics_elem,resource_metrics_Alloc(parent));
+                otlppb::ResourceMetrics &resource_metrics_new = resource_metrics_Alloc(parent);
+                ok = ok && otlppb::ResourceMetrics_JsonDecode(resource_metrics_elem,resource_metrics_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_metrics_max - resource_metrics_max0) * i64(sizeof(otlppb::ResourceMetrics)));
+                if (!ok) {
+                    resource_metrics_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -17007,10 +17331,14 @@ bool otlppb::NumberDataPoint_PbufDecode(algo::memptr& buf, otlppb::NumberDataPoi
             case 7: {
                 if (pb_wire_type == 2) {
                     u64 attributes_max0 = parent.attributes_max;
+                    otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
                     algo::memptr attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -17032,7 +17360,9 @@ bool otlppb::NumberDataPoint_PbufDecode(algo::memptr& buf, otlppb::NumberDataPoi
             case 4: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeDouble(buf,parent.as_double);
-                    as_double_SetPresent(parent);
+                    if (ok) {
+                        as_double_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -17040,7 +17370,9 @@ bool otlppb::NumberDataPoint_PbufDecode(algo::memptr& buf, otlppb::NumberDataPoi
             case 6: {
                 if (pb_wire_type == 1) {
                     ok = ok && lib_pb::DecodeSfixed64(buf,parent.as_int);
-                    as_int_SetPresent(parent);
+                    if (ok) {
+                        as_int_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -17048,10 +17380,14 @@ bool otlppb::NumberDataPoint_PbufDecode(algo::memptr& buf, otlppb::NumberDataPoi
             case 5: {
                 if (pb_wire_type == 2) {
                     u64 exemplars_max0 = parent.exemplars_max;
+                    otlppb::Exemplar &exemplars_new = exemplars_Alloc(parent);
                     algo::memptr exemplars_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,exemplars_sub);
-                    ok = ok && otlppb::Exemplar_PbufDecode(exemplars_sub,exemplars_Alloc(parent));
+                    ok = ok && otlppb::Exemplar_PbufDecode(exemplars_sub,exemplars_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.exemplars_max - exemplars_max0) * i64(sizeof(otlppb::Exemplar)));
+                    if (!ok) {
+                        exemplars_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -17141,8 +17477,12 @@ bool otlppb::NumberDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::NumberData
         ind_beg(lib_json::node_c_child_curs,attributes_elem,*attributes_node) {
             if (ok) {
                 u64 attributes_max0 = parent.attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_Alloc(parent));
+                otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -17157,12 +17497,16 @@ bool otlppb::NumberDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::NumberData
     lib_json::FNode *as_double_node = lib_pb::JsonField(obj,"asDouble");
     if (ok && as_double_node) {
         ok = ok && lib_pb::JsonReadReal(*as_double_node,parent.as_double);
-        as_double_SetPresent(parent);
+        if (ok) {
+            as_double_SetPresent(parent);
+        }
     }
     lib_json::FNode *as_int_node = lib_pb::JsonField(obj,"asInt");
     if (ok && as_int_node) {
         ok = ok && lib_pb::JsonReadQuoted(*as_int_node,parent.as_int);
-        as_int_SetPresent(parent);
+        if (ok) {
+            as_int_SetPresent(parent);
+        }
     }
     lib_json::FNode *exemplars_node = lib_pb::JsonField(obj,"exemplars");
     if (ok && exemplars_node) {
@@ -17170,8 +17514,12 @@ bool otlppb::NumberDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::NumberData
         ind_beg(lib_json::node_c_child_curs,exemplars_elem,*exemplars_node) {
             if (ok) {
                 u64 exemplars_max0 = parent.exemplars_max;
-                ok = ok && otlppb::Exemplar_JsonDecode(exemplars_elem,exemplars_Alloc(parent));
+                otlppb::Exemplar &exemplars_new = exemplars_Alloc(parent);
+                ok = ok && otlppb::Exemplar_JsonDecode(exemplars_elem,exemplars_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.exemplars_max - exemplars_max0) * i64(sizeof(otlppb::Exemplar)));
+                if (!ok) {
+                    exemplars_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -17915,10 +18263,14 @@ bool otlppb::Resource_PbufDecode(algo::memptr& buf, otlppb::Resource& parent) {
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 attributes_max0 = parent.attributes_max;
+                    otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
                     algo::memptr attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -17933,10 +18285,14 @@ bool otlppb::Resource_PbufDecode(algo::memptr& buf, otlppb::Resource& parent) {
             case 3: {
                 if (pb_wire_type == 2) {
                     u64 entity_refs_max0 = parent.entity_refs_max;
+                    otlppb::EntityRef &entity_refs_new = entity_refs_Alloc(parent);
                     algo::memptr entity_refs_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,entity_refs_sub);
-                    ok = ok && otlppb::EntityRef_PbufDecode(entity_refs_sub,entity_refs_Alloc(parent));
+                    ok = ok && otlppb::EntityRef_PbufDecode(entity_refs_sub,entity_refs_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.entity_refs_max - entity_refs_max0) * i64(sizeof(otlppb::EntityRef)));
+                    if (!ok) {
+                        entity_refs_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -17999,8 +18355,12 @@ bool otlppb::Resource_JsonDecode(lib_json::FNode& obj, otlppb::Resource& parent)
         ind_beg(lib_json::node_c_child_curs,attributes_elem,*attributes_node) {
             if (ok) {
                 u64 attributes_max0 = parent.attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_Alloc(parent));
+                otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -18014,8 +18374,12 @@ bool otlppb::Resource_JsonDecode(lib_json::FNode& obj, otlppb::Resource& parent)
         ind_beg(lib_json::node_c_child_curs,entity_refs_elem,*entity_refs_node) {
             if (ok) {
                 u64 entity_refs_max0 = parent.entity_refs_max;
-                ok = ok && otlppb::EntityRef_JsonDecode(entity_refs_elem,entity_refs_Alloc(parent));
+                otlppb::EntityRef &entity_refs_new = entity_refs_Alloc(parent);
+                ok = ok && otlppb::EntityRef_JsonDecode(entity_refs_elem,entity_refs_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.entity_refs_max - entity_refs_max0) * i64(sizeof(otlppb::EntityRef)));
+                if (!ok) {
+                    entity_refs_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -18473,7 +18837,9 @@ bool otlppb::ResourceLogs_PbufDecode(algo::memptr& buf, otlppb::ResourceLogs& pa
                     algo::memptr resource_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,resource_sub);
                     ok = ok && otlppb::Resource_PbufDecode(resource_sub,parent.resource);
-                    resource_SetPresent(parent);
+                    if (ok) {
+                        resource_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -18481,10 +18847,14 @@ bool otlppb::ResourceLogs_PbufDecode(algo::memptr& buf, otlppb::ResourceLogs& pa
             case 2: {
                 if (pb_wire_type == 2) {
                     u64 scope_logs_max0 = parent.scope_logs_max;
+                    otlppb::ScopeLogs &scope_logs_new = scope_logs_Alloc(parent);
                     algo::memptr scope_logs_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,scope_logs_sub);
-                    ok = ok && otlppb::ScopeLogs_PbufDecode(scope_logs_sub,scope_logs_Alloc(parent));
+                    ok = ok && otlppb::ScopeLogs_PbufDecode(scope_logs_sub,scope_logs_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.scope_logs_max - scope_logs_max0) * i64(sizeof(otlppb::ScopeLogs)));
+                    if (!ok) {
+                        scope_logs_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -18544,7 +18914,9 @@ bool otlppb::ResourceLogs_JsonDecode(lib_json::FNode& obj, otlppb::ResourceLogs&
     lib_json::FNode *resource_node = lib_pb::JsonField(obj,"resource");
     if (ok && resource_node) {
         ok = ok && otlppb::Resource_JsonDecode(*resource_node,parent.resource);
-        resource_SetPresent(parent);
+        if (ok) {
+            resource_SetPresent(parent);
+        }
     }
     lib_json::FNode *scope_logs_node = lib_pb::JsonField(obj,"scopeLogs");
     if (ok && scope_logs_node) {
@@ -18552,8 +18924,12 @@ bool otlppb::ResourceLogs_JsonDecode(lib_json::FNode& obj, otlppb::ResourceLogs&
         ind_beg(lib_json::node_c_child_curs,scope_logs_elem,*scope_logs_node) {
             if (ok) {
                 u64 scope_logs_max0 = parent.scope_logs_max;
-                ok = ok && otlppb::ScopeLogs_JsonDecode(scope_logs_elem,scope_logs_Alloc(parent));
+                otlppb::ScopeLogs &scope_logs_new = scope_logs_Alloc(parent);
+                ok = ok && otlppb::ScopeLogs_JsonDecode(scope_logs_elem,scope_logs_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.scope_logs_max - scope_logs_max0) * i64(sizeof(otlppb::ScopeLogs)));
+                if (!ok) {
+                    scope_logs_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -19013,7 +19389,9 @@ bool otlppb::ResourceMetrics_PbufDecode(algo::memptr& buf, otlppb::ResourceMetri
                     algo::memptr resource_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,resource_sub);
                     ok = ok && otlppb::Resource_PbufDecode(resource_sub,parent.resource);
-                    resource_SetPresent(parent);
+                    if (ok) {
+                        resource_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -19021,10 +19399,14 @@ bool otlppb::ResourceMetrics_PbufDecode(algo::memptr& buf, otlppb::ResourceMetri
             case 2: {
                 if (pb_wire_type == 2) {
                     u64 scope_metrics_max0 = parent.scope_metrics_max;
+                    otlppb::ScopeMetrics &scope_metrics_new = scope_metrics_Alloc(parent);
                     algo::memptr scope_metrics_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,scope_metrics_sub);
-                    ok = ok && otlppb::ScopeMetrics_PbufDecode(scope_metrics_sub,scope_metrics_Alloc(parent));
+                    ok = ok && otlppb::ScopeMetrics_PbufDecode(scope_metrics_sub,scope_metrics_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.scope_metrics_max - scope_metrics_max0) * i64(sizeof(otlppb::ScopeMetrics)));
+                    if (!ok) {
+                        scope_metrics_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -19084,7 +19466,9 @@ bool otlppb::ResourceMetrics_JsonDecode(lib_json::FNode& obj, otlppb::ResourceMe
     lib_json::FNode *resource_node = lib_pb::JsonField(obj,"resource");
     if (ok && resource_node) {
         ok = ok && otlppb::Resource_JsonDecode(*resource_node,parent.resource);
-        resource_SetPresent(parent);
+        if (ok) {
+            resource_SetPresent(parent);
+        }
     }
     lib_json::FNode *scope_metrics_node = lib_pb::JsonField(obj,"scopeMetrics");
     if (ok && scope_metrics_node) {
@@ -19092,8 +19476,12 @@ bool otlppb::ResourceMetrics_JsonDecode(lib_json::FNode& obj, otlppb::ResourceMe
         ind_beg(lib_json::node_c_child_curs,scope_metrics_elem,*scope_metrics_node) {
             if (ok) {
                 u64 scope_metrics_max0 = parent.scope_metrics_max;
-                ok = ok && otlppb::ScopeMetrics_JsonDecode(scope_metrics_elem,scope_metrics_Alloc(parent));
+                otlppb::ScopeMetrics &scope_metrics_new = scope_metrics_Alloc(parent);
+                ok = ok && otlppb::ScopeMetrics_JsonDecode(scope_metrics_elem,scope_metrics_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.scope_metrics_max - scope_metrics_max0) * i64(sizeof(otlppb::ScopeMetrics)));
+                if (!ok) {
+                    scope_metrics_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -19553,7 +19941,9 @@ bool otlppb::ResourceSpans_PbufDecode(algo::memptr& buf, otlppb::ResourceSpans& 
                     algo::memptr resource_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,resource_sub);
                     ok = ok && otlppb::Resource_PbufDecode(resource_sub,parent.resource);
-                    resource_SetPresent(parent);
+                    if (ok) {
+                        resource_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -19561,10 +19951,14 @@ bool otlppb::ResourceSpans_PbufDecode(algo::memptr& buf, otlppb::ResourceSpans& 
             case 2: {
                 if (pb_wire_type == 2) {
                     u64 scope_spans_max0 = parent.scope_spans_max;
+                    otlppb::ScopeSpans &scope_spans_new = scope_spans_Alloc(parent);
                     algo::memptr scope_spans_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,scope_spans_sub);
-                    ok = ok && otlppb::ScopeSpans_PbufDecode(scope_spans_sub,scope_spans_Alloc(parent));
+                    ok = ok && otlppb::ScopeSpans_PbufDecode(scope_spans_sub,scope_spans_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.scope_spans_max - scope_spans_max0) * i64(sizeof(otlppb::ScopeSpans)));
+                    if (!ok) {
+                        scope_spans_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -19624,7 +20018,9 @@ bool otlppb::ResourceSpans_JsonDecode(lib_json::FNode& obj, otlppb::ResourceSpan
     lib_json::FNode *resource_node = lib_pb::JsonField(obj,"resource");
     if (ok && resource_node) {
         ok = ok && otlppb::Resource_JsonDecode(*resource_node,parent.resource);
-        resource_SetPresent(parent);
+        if (ok) {
+            resource_SetPresent(parent);
+        }
     }
     lib_json::FNode *scope_spans_node = lib_pb::JsonField(obj,"scopeSpans");
     if (ok && scope_spans_node) {
@@ -19632,8 +20028,12 @@ bool otlppb::ResourceSpans_JsonDecode(lib_json::FNode& obj, otlppb::ResourceSpan
         ind_beg(lib_json::node_c_child_curs,scope_spans_elem,*scope_spans_node) {
             if (ok) {
                 u64 scope_spans_max0 = parent.scope_spans_max;
-                ok = ok && otlppb::ScopeSpans_JsonDecode(scope_spans_elem,scope_spans_Alloc(parent));
+                otlppb::ScopeSpans &scope_spans_new = scope_spans_Alloc(parent);
+                ok = ok && otlppb::ScopeSpans_JsonDecode(scope_spans_elem,scope_spans_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.scope_spans_max - scope_spans_max0) * i64(sizeof(otlppb::ScopeSpans)));
+                if (!ok) {
+                    scope_spans_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -20093,7 +20493,9 @@ bool otlppb::ScopeLogs_PbufDecode(algo::memptr& buf, otlppb::ScopeLogs& parent) 
                     algo::memptr scope_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,scope_sub);
                     ok = ok && otlppb::InstrumentationScope_PbufDecode(scope_sub,parent.scope);
-                    scope_SetPresent(parent);
+                    if (ok) {
+                        scope_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -20101,10 +20503,14 @@ bool otlppb::ScopeLogs_PbufDecode(algo::memptr& buf, otlppb::ScopeLogs& parent) 
             case 2: {
                 if (pb_wire_type == 2) {
                     u64 log_records_max0 = parent.log_records_max;
+                    otlppb::LogRecord &log_records_new = log_records_Alloc(parent);
                     algo::memptr log_records_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,log_records_sub);
-                    ok = ok && otlppb::LogRecord_PbufDecode(log_records_sub,log_records_Alloc(parent));
+                    ok = ok && otlppb::LogRecord_PbufDecode(log_records_sub,log_records_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.log_records_max - log_records_max0) * i64(sizeof(otlppb::LogRecord)));
+                    if (!ok) {
+                        log_records_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -20164,7 +20570,9 @@ bool otlppb::ScopeLogs_JsonDecode(lib_json::FNode& obj, otlppb::ScopeLogs& paren
     lib_json::FNode *scope_node = lib_pb::JsonField(obj,"scope");
     if (ok && scope_node) {
         ok = ok && otlppb::InstrumentationScope_JsonDecode(*scope_node,parent.scope);
-        scope_SetPresent(parent);
+        if (ok) {
+            scope_SetPresent(parent);
+        }
     }
     lib_json::FNode *log_records_node = lib_pb::JsonField(obj,"logRecords");
     if (ok && log_records_node) {
@@ -20172,8 +20580,12 @@ bool otlppb::ScopeLogs_JsonDecode(lib_json::FNode& obj, otlppb::ScopeLogs& paren
         ind_beg(lib_json::node_c_child_curs,log_records_elem,*log_records_node) {
             if (ok) {
                 u64 log_records_max0 = parent.log_records_max;
-                ok = ok && otlppb::LogRecord_JsonDecode(log_records_elem,log_records_Alloc(parent));
+                otlppb::LogRecord &log_records_new = log_records_Alloc(parent);
+                ok = ok && otlppb::LogRecord_JsonDecode(log_records_elem,log_records_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.log_records_max - log_records_max0) * i64(sizeof(otlppb::LogRecord)));
+                if (!ok) {
+                    log_records_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -20633,7 +21045,9 @@ bool otlppb::ScopeMetrics_PbufDecode(algo::memptr& buf, otlppb::ScopeMetrics& pa
                     algo::memptr scope_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,scope_sub);
                     ok = ok && otlppb::InstrumentationScope_PbufDecode(scope_sub,parent.scope);
-                    scope_SetPresent(parent);
+                    if (ok) {
+                        scope_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -20641,10 +21055,14 @@ bool otlppb::ScopeMetrics_PbufDecode(algo::memptr& buf, otlppb::ScopeMetrics& pa
             case 2: {
                 if (pb_wire_type == 2) {
                     u64 metrics_max0 = parent.metrics_max;
+                    otlppb::Metric &metrics_new = metrics_Alloc(parent);
                     algo::memptr metrics_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,metrics_sub);
-                    ok = ok && otlppb::Metric_PbufDecode(metrics_sub,metrics_Alloc(parent));
+                    ok = ok && otlppb::Metric_PbufDecode(metrics_sub,metrics_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.metrics_max - metrics_max0) * i64(sizeof(otlppb::Metric)));
+                    if (!ok) {
+                        metrics_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -20704,7 +21122,9 @@ bool otlppb::ScopeMetrics_JsonDecode(lib_json::FNode& obj, otlppb::ScopeMetrics&
     lib_json::FNode *scope_node = lib_pb::JsonField(obj,"scope");
     if (ok && scope_node) {
         ok = ok && otlppb::InstrumentationScope_JsonDecode(*scope_node,parent.scope);
-        scope_SetPresent(parent);
+        if (ok) {
+            scope_SetPresent(parent);
+        }
     }
     lib_json::FNode *metrics_node = lib_pb::JsonField(obj,"metrics");
     if (ok && metrics_node) {
@@ -20712,8 +21132,12 @@ bool otlppb::ScopeMetrics_JsonDecode(lib_json::FNode& obj, otlppb::ScopeMetrics&
         ind_beg(lib_json::node_c_child_curs,metrics_elem,*metrics_node) {
             if (ok) {
                 u64 metrics_max0 = parent.metrics_max;
-                ok = ok && otlppb::Metric_JsonDecode(metrics_elem,metrics_Alloc(parent));
+                otlppb::Metric &metrics_new = metrics_Alloc(parent);
+                ok = ok && otlppb::Metric_JsonDecode(metrics_elem,metrics_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.metrics_max - metrics_max0) * i64(sizeof(otlppb::Metric)));
+                if (!ok) {
+                    metrics_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -21173,7 +21597,9 @@ bool otlppb::ScopeSpans_PbufDecode(algo::memptr& buf, otlppb::ScopeSpans& parent
                     algo::memptr scope_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,scope_sub);
                     ok = ok && otlppb::InstrumentationScope_PbufDecode(scope_sub,parent.scope);
-                    scope_SetPresent(parent);
+                    if (ok) {
+                        scope_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -21181,10 +21607,14 @@ bool otlppb::ScopeSpans_PbufDecode(algo::memptr& buf, otlppb::ScopeSpans& parent
             case 2: {
                 if (pb_wire_type == 2) {
                     u64 spans_max0 = parent.spans_max;
+                    otlppb::Span &spans_new = spans_Alloc(parent);
                     algo::memptr spans_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,spans_sub);
-                    ok = ok && otlppb::Span_PbufDecode(spans_sub,spans_Alloc(parent));
+                    ok = ok && otlppb::Span_PbufDecode(spans_sub,spans_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.spans_max - spans_max0) * i64(sizeof(otlppb::Span)));
+                    if (!ok) {
+                        spans_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -21244,7 +21674,9 @@ bool otlppb::ScopeSpans_JsonDecode(lib_json::FNode& obj, otlppb::ScopeSpans& par
     lib_json::FNode *scope_node = lib_pb::JsonField(obj,"scope");
     if (ok && scope_node) {
         ok = ok && otlppb::InstrumentationScope_JsonDecode(*scope_node,parent.scope);
-        scope_SetPresent(parent);
+        if (ok) {
+            scope_SetPresent(parent);
+        }
     }
     lib_json::FNode *spans_node = lib_pb::JsonField(obj,"spans");
     if (ok && spans_node) {
@@ -21252,8 +21684,12 @@ bool otlppb::ScopeSpans_JsonDecode(lib_json::FNode& obj, otlppb::ScopeSpans& par
         ind_beg(lib_json::node_c_child_curs,spans_elem,*spans_node) {
             if (ok) {
                 u64 spans_max0 = parent.spans_max;
-                ok = ok && otlppb::Span_JsonDecode(spans_elem,spans_Alloc(parent));
+                otlppb::Span &spans_new = spans_Alloc(parent);
+                ok = ok && otlppb::Span_JsonDecode(spans_elem,spans_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.spans_max - spans_max0) * i64(sizeof(otlppb::Span)));
+                if (!ok) {
+                    spans_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -22790,10 +23226,14 @@ bool otlppb::Span_PbufDecode(algo::memptr& buf, otlppb::Span& parent) {
             case 9: {
                 if (pb_wire_type == 2) {
                     u64 attributes_max0 = parent.attributes_max;
+                    otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
                     algo::memptr attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -22808,10 +23248,14 @@ bool otlppb::Span_PbufDecode(algo::memptr& buf, otlppb::Span& parent) {
             case 11: {
                 if (pb_wire_type == 2) {
                     u64 events_max0 = parent.events_max;
+                    otlppb::Span_Event &events_new = events_Alloc(parent);
                     algo::memptr events_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,events_sub);
-                    ok = ok && otlppb::Span_Event_PbufDecode(events_sub,events_Alloc(parent));
+                    ok = ok && otlppb::Span_Event_PbufDecode(events_sub,events_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.events_max - events_max0) * i64(sizeof(otlppb::Span_Event)));
+                    if (!ok) {
+                        events_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -22826,10 +23270,14 @@ bool otlppb::Span_PbufDecode(algo::memptr& buf, otlppb::Span& parent) {
             case 13: {
                 if (pb_wire_type == 2) {
                     u64 links_max0 = parent.links_max;
+                    otlppb::Span_Link &links_new = links_Alloc(parent);
                     algo::memptr links_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,links_sub);
-                    ok = ok && otlppb::Span_Link_PbufDecode(links_sub,links_Alloc(parent));
+                    ok = ok && otlppb::Span_Link_PbufDecode(links_sub,links_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.links_max - links_max0) * i64(sizeof(otlppb::Span_Link)));
+                    if (!ok) {
+                        links_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -22846,7 +23294,9 @@ bool otlppb::Span_PbufDecode(algo::memptr& buf, otlppb::Span& parent) {
                     algo::memptr status_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,status_sub);
                     ok = ok && otlppb::Status_PbufDecode(status_sub,parent.status);
-                    status_SetPresent(parent);
+                    if (ok) {
+                        status_SetPresent(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -23015,8 +23465,12 @@ bool otlppb::Span_JsonDecode(lib_json::FNode& obj, otlppb::Span& parent) {
         ind_beg(lib_json::node_c_child_curs,attributes_elem,*attributes_node) {
             if (ok) {
                 u64 attributes_max0 = parent.attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_Alloc(parent));
+                otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -23030,8 +23484,12 @@ bool otlppb::Span_JsonDecode(lib_json::FNode& obj, otlppb::Span& parent) {
         ind_beg(lib_json::node_c_child_curs,events_elem,*events_node) {
             if (ok) {
                 u64 events_max0 = parent.events_max;
-                ok = ok && otlppb::Span_Event_JsonDecode(events_elem,events_Alloc(parent));
+                otlppb::Span_Event &events_new = events_Alloc(parent);
+                ok = ok && otlppb::Span_Event_JsonDecode(events_elem,events_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.events_max - events_max0) * i64(sizeof(otlppb::Span_Event)));
+                if (!ok) {
+                    events_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -23045,8 +23503,12 @@ bool otlppb::Span_JsonDecode(lib_json::FNode& obj, otlppb::Span& parent) {
         ind_beg(lib_json::node_c_child_curs,links_elem,*links_node) {
             if (ok) {
                 u64 links_max0 = parent.links_max;
-                ok = ok && otlppb::Span_Link_JsonDecode(links_elem,links_Alloc(parent));
+                otlppb::Span_Link &links_new = links_Alloc(parent);
+                ok = ok && otlppb::Span_Link_JsonDecode(links_elem,links_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.links_max - links_max0) * i64(sizeof(otlppb::Span_Link)));
+                if (!ok) {
+                    links_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -23057,7 +23519,9 @@ bool otlppb::Span_JsonDecode(lib_json::FNode& obj, otlppb::Span& parent) {
     lib_json::FNode *status_node = lib_pb::JsonField(obj,"status");
     if (ok && status_node) {
         ok = ok && otlppb::Status_JsonDecode(*status_node,parent.status);
-        status_SetPresent(parent);
+        if (ok) {
+            status_SetPresent(parent);
+        }
     }
     algo_lib::WireDecodeEnd();
     return ok;
@@ -23841,10 +24305,14 @@ bool otlppb::Span_Event_PbufDecode(algo::memptr& buf, otlppb::Span_Event& parent
             case 3: {
                 if (pb_wire_type == 2) {
                     u64 attributes_max0 = parent.attributes_max;
+                    otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
                     algo::memptr attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -23921,8 +24389,12 @@ bool otlppb::Span_Event_JsonDecode(lib_json::FNode& obj, otlppb::Span_Event& par
         ind_beg(lib_json::node_c_child_curs,attributes_elem,*attributes_node) {
             if (ok) {
                 u64 attributes_max0 = parent.attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_Alloc(parent));
+                otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -24420,10 +24892,14 @@ bool otlppb::Span_Link_PbufDecode(algo::memptr& buf, otlppb::Span_Link& parent) 
             case 4: {
                 if (pb_wire_type == 2) {
                     u64 attributes_max0 = parent.attributes_max;
+                    otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
                     algo::memptr attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -24521,8 +24997,12 @@ bool otlppb::Span_Link_JsonDecode(lib_json::FNode& obj, otlppb::Span_Link& paren
         ind_beg(lib_json::node_c_child_curs,attributes_elem,*attributes_node) {
             if (ok) {
                 u64 attributes_max0 = parent.attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_Alloc(parent));
+                otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -25266,10 +25746,14 @@ bool otlppb::SummaryDataPoint_PbufDecode(algo::memptr& buf, otlppb::SummaryDataP
             case 7: {
                 if (pb_wire_type == 2) {
                     u64 attributes_max0 = parent.attributes_max;
+                    otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
                     algo::memptr attributes_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,attributes_sub);
-                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_Alloc(parent));
+                    ok = ok && otlppb::KeyValue_PbufDecode(attributes_sub,attributes_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                    if (!ok) {
+                        attributes_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -25305,10 +25789,14 @@ bool otlppb::SummaryDataPoint_PbufDecode(algo::memptr& buf, otlppb::SummaryDataP
             case 6: {
                 if (pb_wire_type == 2) {
                     u64 quantile_values_max0 = parent.quantile_values_max;
+                    otlppb::SummaryDataPoint_ValueAtQuantile &quantile_values_new = quantile_values_Alloc(parent);
                     algo::memptr quantile_values_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,quantile_values_sub);
-                    ok = ok && otlppb::SummaryDataPoint_ValueAtQuantile_PbufDecode(quantile_values_sub,quantile_values_Alloc(parent));
+                    ok = ok && otlppb::SummaryDataPoint_ValueAtQuantile_PbufDecode(quantile_values_sub,quantile_values_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.quantile_values_max - quantile_values_max0) * i64(sizeof(otlppb::SummaryDataPoint_ValueAtQuantile)));
+                    if (!ok) {
+                        quantile_values_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -25398,8 +25886,12 @@ bool otlppb::SummaryDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::SummaryDa
         ind_beg(lib_json::node_c_child_curs,attributes_elem,*attributes_node) {
             if (ok) {
                 u64 attributes_max0 = parent.attributes_max;
-                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_Alloc(parent));
+                otlppb::KeyValue &attributes_new = attributes_Alloc(parent);
+                ok = ok && otlppb::KeyValue_JsonDecode(attributes_elem,attributes_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.attributes_max - attributes_max0) * i64(sizeof(otlppb::KeyValue)));
+                if (!ok) {
+                    attributes_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -25425,8 +25917,12 @@ bool otlppb::SummaryDataPoint_JsonDecode(lib_json::FNode& obj, otlppb::SummaryDa
         ind_beg(lib_json::node_c_child_curs,quantile_values_elem,*quantile_values_node) {
             if (ok) {
                 u64 quantile_values_max0 = parent.quantile_values_max;
-                ok = ok && otlppb::SummaryDataPoint_ValueAtQuantile_JsonDecode(quantile_values_elem,quantile_values_Alloc(parent));
+                otlppb::SummaryDataPoint_ValueAtQuantile &quantile_values_new = quantile_values_Alloc(parent);
+                ok = ok && otlppb::SummaryDataPoint_ValueAtQuantile_JsonDecode(quantile_values_elem,quantile_values_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.quantile_values_max - quantile_values_max0) * i64(sizeof(otlppb::SummaryDataPoint_ValueAtQuantile)));
+                if (!ok) {
+                    quantile_values_RemoveLast(parent);
+                }
             }
         }ind_end;
     }
@@ -26096,10 +26592,14 @@ bool otlppb::TracesData_PbufDecode(algo::memptr& buf, otlppb::TracesData& parent
             case 1: {
                 if (pb_wire_type == 2) {
                     u64 resource_spans_max0 = parent.resource_spans_max;
+                    otlppb::ResourceSpans &resource_spans_new = resource_spans_Alloc(parent);
                     algo::memptr resource_spans_sub;
                     ok = ok && lib_pb::DecodeSubmsg(buf,resource_spans_sub);
-                    ok = ok && otlppb::ResourceSpans_PbufDecode(resource_spans_sub,resource_spans_Alloc(parent));
+                    ok = ok && otlppb::ResourceSpans_PbufDecode(resource_spans_sub,resource_spans_new);
                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_spans_max - resource_spans_max0) * i64(sizeof(otlppb::ResourceSpans)));
+                    if (!ok) {
+                        resource_spans_RemoveLast(parent);
+                    }
                 } else {
                     ok = lib_pb::SkipField(buf,pb_wire_type);
                 }
@@ -26146,8 +26646,12 @@ bool otlppb::TracesData_JsonDecode(lib_json::FNode& obj, otlppb::TracesData& par
         ind_beg(lib_json::node_c_child_curs,resource_spans_elem,*resource_spans_node) {
             if (ok) {
                 u64 resource_spans_max0 = parent.resource_spans_max;
-                ok = ok && otlppb::ResourceSpans_JsonDecode(resource_spans_elem,resource_spans_Alloc(parent));
+                otlppb::ResourceSpans &resource_spans_new = resource_spans_Alloc(parent);
+                ok = ok && otlppb::ResourceSpans_JsonDecode(resource_spans_elem,resource_spans_new);
                 ok = ok && algo_lib::WireDecodeAlloc(i64(parent.resource_spans_max - resource_spans_max0) * i64(sizeof(otlppb::ResourceSpans)));
+                if (!ok) {
+                    resource_spans_RemoveLast(parent);
+                }
             }
         }ind_end;
     }

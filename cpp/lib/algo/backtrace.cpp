@@ -22,15 +22,25 @@
 // Exceptions: NO
 // Source: cpp/lib/algo/backtrace.cpp -- Print stack trace in case of crash
 //
-// To catch fatal signal, one should issue algo::SetupFatalSignals().
+// To catch fatal signal, one should issue algo::SetupFatalSignals().  A report names the
+// running binary by its GNU build id, and each frame by its file and the address that file and
+// its debug file hold (LoadBias: the runtime address less the object's load bias), so addr2line,
+// or atos on a Mach-O image, maps a report to the binary's debug file.
 // A segfault in a static function of a position-independent executable prints:
 // algo_lib.signal  text:Segmentation fault  ip:0x571d76e98774
-//   algo_lib.retaddr:bin/samp_regx.0x571d76e98774  symaddr:0x571d76e98760  symbol:"TestFunc(char const*)"
-//   algo_lib.retaddr:bin/samp_regx.0x571d76e98814  symaddr:0x571d76e987b0  symbol:"samp_regx::Main()"
+// algo_lib.build  build_id:e0bf5738107d6e1e3ac224c965194cec12adf376
+//   algo_lib.retaddr:bin/samp_regx.0x571d76e98774  offset:0x00004774  symaddr:0x571d76e98760  symbol:"TestFunc(char const*)"
+//   algo_lib.retaddr:bin/samp_regx.0x571d76e98814  offset:0x00004813  symaddr:0x571d76e987b0  symbol:"samp_regx::Main()"
+// The offset of a frame above the first is its return address less 1, inside the call, so
+// addr2line -f -C -i -e <debug file> <offset> names the line of the call.
 // Polov: re-entrance check in segfault handler: it is not needed.  Linux blocks the handled
 // signal before entering userspace and unblocks it when the handler returns.  A trap signal in the
 // handler is forced: the kernel sets SIG_DFL and discards the user handler, which silently
-// produces a core.  For thread safety the handler modifies no global things.
+// produces a core, in the core directory the handler entered first (CoreDirEnter).  A stack
+// overflow in a thread other than the one that called SetupFatalSignals finds no alternate stack,
+// so the handler cannot run, and the kernel writes the core in the working directory, outside
+// the core directory the reap keeps.
+// For thread safety the handler modifies no global things.
 // fprintf: we need no fflush, because stderr is line-buffered by default.
 
 #include "include/algo.h"
@@ -38,6 +48,7 @@
 #ifdef __MACH__
 // 'The deprecated ucontext routines require _XOPEN_SOURCE to be defined'
 #define _XOPEN_SOURCE
+#include <mach-o/loader.h>
 #endif
 
 #ifndef WIN32
@@ -61,6 +72,91 @@
 // we need to silently break out on any error to do not cause segfault or exception
 #define break_if_not_(x) if (LIKELY(x)) ; else break
 
+#if !defined(WIN32) && !defined(__CYGWIN__)
+// Return what to subtract from a runtime address in the object loaded at FBASE to give the address
+// its file and debug file hold (what addr2line or atos reads): FBASE for an ELF ET_DYN (a PIE or a
+// shared library), linked at 0; 0 for an ELF ET_EXEC, linked at its load address; FBASE less the
+// __TEXT segment's link address for a Mach-O image (0x100000000 for an executable).  Each
+// object's header and load commands are mapped at its load base.
+static u64 LoadBias(const void *fbase) {
+    u64 ret = u64(fbase);
+#if defined(__MACH__)
+    const mach_header_64 *mh = (const mach_header_64*)fbase;
+    if (mh && mh->magic == MH_MAGIC_64) {
+        const u8 *at = (const u8*)(mh + 1);
+        for (u32 i = 0; i < mh->ncmds; i++) {
+            const load_command *lc = (const load_command*)at;
+            const segment_command_64 *seg = (const segment_command_64*)lc;
+            if (lc->cmd == LC_SEGMENT_64 && strcmp(seg->segname, "__TEXT") == 0) {
+                ret = u64(fbase) - seg->vmaddr;
+            }
+            at += lc->cmdsize;
+        }
+    }
+#else
+    if (fbase && ((const Elf64_Ehdr*)fbase)->e_type != ET_DYN) {
+        ret = 0;
+    }
+#endif
+    return ret;
+}
+#endif
+
+#if !defined(__MACH__) && !defined(WIN32) && !defined(__CYGWIN__)
+// Read the ELF header of the file open on FD at its start into EHDR, and its section headers into
+// BUF; return the section headers, or NULL unless the file is ELF64 with section headers of the
+// size this build reads.
+static Elf64_Shdr *ReadElfSections(int fd, Elf64_Ehdr &ehdr, algo::ByteAry &buf) {
+    bool ok = sizeof(ehdr) == read(fd, &ehdr, sizeof(ehdr));
+    if (ok) {
+        ok = memcmp(ehdr.e_ident, ELFMAG, SELFMAG) == 0
+            && ehdr.e_ident[EI_CLASS] == ELFCLASS64
+            && ehdr.e_ehsize == sizeof(ehdr)
+            && ehdr.e_shentsize == sizeof(Elf64_Shdr)
+            && ehdr.e_shnum > 0;
+    }
+    algo::aryptr<u8> mem;
+    if (ok) {
+        mem = ary_AllocN(buf, sizeof(Elf64_Shdr) * ehdr.e_shnum);
+        ok = -1 != lseek(fd, ehdr.e_shoff, SEEK_SET);
+    }
+    if (ok) {
+        ok = ssize_t(mem.n_elems) == read(fd, mem.elems, mem.n_elems);
+    }
+    return ok ? (Elf64_Shdr*)mem.elems : NULL;
+}
+
+// Write into OUT, empty on entry, in hex, the GNU build id of the ELF file open on FD, with header EHDR and its
+// section headers SHDR: the NT_GNU_BUILD_ID note of a note section; nothing where none is read.
+static void ReadBuildId(int fd, const Elf64_Ehdr &ehdr, Elf64_Shdr *shdr, algo::cstring &out) {
+    for (u16 i=0; i<ehdr.e_shnum && !ch_N(out); ++i) {
+        if (shdr[i].sh_type == SHT_NOTE && shdr[i].sh_size <= 4096) {
+            u8 note[4096];
+            bool got = -1 != lseek(fd,shdr[i].sh_offset,SEEK_SET);
+            got = got && (ssize_t)shdr[i].sh_size == read(fd,note,shdr[i].sh_size);
+            if (got) {
+                u64 at = 0;
+                bool whole = true;// the note lies within its section
+                while (whole && at + sizeof(Elf64_Nhdr) <= shdr[i].sh_size && !ch_N(out)) {
+                    Elf64_Nhdr *nhdr = (Elf64_Nhdr*)(note+at);
+                    u64 name_at = at + sizeof(Elf64_Nhdr);
+                    // rounded in u64: a u32 length near 2^32 would round to 0 and pass the bound
+                    u64 desc_at = name_at + ((u64(nhdr->n_namesz) + 3) & ~u64(3));
+                    u64 next = desc_at + ((u64(nhdr->n_descsz) + 3) & ~u64(3));
+                    whole = next <= shdr[i].sh_size;
+                    if (whole && nhdr->n_type == NT_GNU_BUILD_ID && nhdr->n_namesz == 4 && memcmp(note+name_at, "GNU", 4) == 0) {
+                        for (u32 k = 0; k < nhdr->n_descsz; k++) {
+                            u64_PrintHex(note[desc_at+k], out, 2, false, false);
+                        }
+                    }
+                    at = next;
+                }
+            }
+        }
+    }
+}
+#endif
+
 // Print one line per return address: the object holding it, and the function around it.
 // dladdr names the exported functions of any object; a static or hidden function of the executable
 // is found in the .symtab section of the executable's ELF file.  A position-independent executable
@@ -77,6 +173,7 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, bool first_exac
         out<<eol;
     }ind_end_aryptr;
 #else
+    tempstr build_id; // GNU build id of the running binary, in hex; empty where none is read
 #if !defined(__MACH__)
     // load base of the executable, which links algo_lib statically
     Dl_info self;
@@ -85,9 +182,8 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, bool first_exac
     // static symbol table
     int         fd        = -1;    // file descriptor to read
     Elf64_Ehdr  ehdr;              // ELF header, uninitilaized
-    bool        ehdr_ok   = false; //
+    algo::ByteAry shdrbuf;         // holds the section headers
     Elf64_Shdr *shdr      = NULL;  // section headers
-    size_t      shsize    = 0;     // size of section headers in bytes
     Elf64_Shdr *sh_symtab = NULL;  // .symtab section header
     Elf64_Shdr *sh_strtab = NULL;  // .strtab section header
     Elf64_Sym  *symtab    = NULL;  // symbol table
@@ -103,28 +199,11 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, bool first_exac
         // and an install over a running binary leaves the path as "<path> (deleted)".
         break_if_not_(-1 != (fd = open("/proc/self/exe",O_RDONLY)));
 
-        // load ELF header
-        break_if_not_(sizeof(ehdr) == read(fd,&ehdr,sizeof(ehdr)));
+        break_if_not_(NULL != (shdr = ReadElfSections(fd, ehdr, shdrbuf)));
+        bias = LoadBias(self.dli_fbase);
 
-        // verify format - ELF64, valid ELF header, valid section header size
-        ehdr_ok  = ehdr.e_ident[EI_MAG0]  == ELFMAG0;
-        ehdr_ok &= ehdr.e_ident[EI_MAG1]  == ELFMAG1;
-        ehdr_ok &= ehdr.e_ident[EI_MAG2]  == ELFMAG2;
-        ehdr_ok &= ehdr.e_ident[EI_MAG3]  == ELFMAG3;
-        ehdr_ok &= ehdr.e_ident[EI_CLASS] == ELFCLASS64;
-        ehdr_ok &= ehdr.e_ehsize          == sizeof(ehdr);
-        ehdr_ok &= ehdr.e_shentsize       == sizeof(Elf64_Shdr);
-        ehdr_ok &= ehdr.e_shnum           <= 100; // coverity, reasonable maximum
-        break_if_not_(ehdr_ok);
-        // a position-independent executable (ET_DYN) links at 0, a fixed one (ET_EXEC) at its load address
-        bias = ehdr.e_type == ET_DYN ? u64(self.dli_fbase) : 0;
-
-        // load section headers
-        break_if_not_(0 != (shsize = sizeof(Elf64_Shdr)*ehdr.e_shnum)); // no sections - unlikely, but just in case
-        break_if_not_(NULL != (shdr = (Elf64_Shdr *)malloc(shsize))); // failed to allocate memory
-        break_if_not_(-1 != lseek(fd,ehdr.e_shoff,SEEK_SET)); // failed to lseek
-        break_if_not_((int)shsize == read(fd,shdr,shsize));
-
+        // the GNU build id, read before the symbol table, so a stripped binary still names its build
+        ReadBuildId(fd, ehdr, shdr, build_id);
         // find .symtab and .strtab sections
         for (u16 i=0; i<ehdr.e_shnum; ++i) {
             if (shdr[i].sh_type == SHT_SYMTAB) {
@@ -157,6 +236,14 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, bool first_exac
     if (-1 != fd) close(fd);
 #endif
 
+    {
+        tempstr msg;
+        msg << "algo_lib.build";
+        PrintAttrSpace(msg, "build_id", build_id);
+        msg << eol;
+        out << msg;
+    }
+
     // now resolve addresses
     frep_(i,elems_N(addrlist)) {
         Dl_info info;
@@ -169,6 +256,10 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, bool first_exac
         msg << (info_ok && info.dli_fname ? info.dli_fname : "?");
         msg << ".";
         u64_PrintHex(u64(addrlist[i]),msg,8);
+        // the address addr2line reads for the frame, at the address looked up
+        u64 offset = info_ok ? look - LoadBias(info.dli_fbase) : 0;
+        msg << "  offset:";
+        u64_PrintHex(offset,msg,8);
 
         const char *sname = info_ok && info.dli_sname ? info.dli_sname : "";
         u64 saddr = info_ok ? u64(info.dli_saddr) : 0;
@@ -194,6 +285,7 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, bool first_exac
         msg<<"  symaddr:";
         u64_PrintHex(saddr,msg,8);
 
+        sname = sname ? sname : "";
         int     status;
         char *demangled_symbol = abi::__cxa_demangle(sname, 0, 0, &status);
         PrintAttrSpace(msg, "symbol", (demangled_symbol ? (const char*)demangled_symbol : sname));
@@ -205,7 +297,6 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, bool first_exac
 
 #if !defined(__MACH__)
     // free mem
-    if (shdr)   free(shdr);
     if (symtab) free(symtab);
     if (strtab) free(strtab);
 #endif
@@ -214,8 +305,9 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, bool first_exac
 
 // -----------------------------------------------------------------------------
 
-// Emit TEXT to stderr, and append it to the fatal-record file when one is named, allocating
-// nothing on either path.  A fail-stop most often reports a failed allocation, so the writes are
+// Emit TEXT to stderr, and append it to the fatal-record file when one is named and this is the
+// process it names, allocating nothing on either path.  A fork that did not exec has another pid,
+// and the file is its parent's, so it writes stderr alone.  A fail-stop most often reports a failed allocation, so the writes are
 // raw: the record path was composed when memory was plentiful (algo_lib::Userinit), and the file
 // is opened for append at the moment of death.  Append keeps the account of a first failure when a
 // second one follows.
@@ -224,7 +316,7 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, bool first_exac
 static void FatalEmit(algo::strptr text) {
     algo_lib::PrivDrop();
     algo::WriteFile(algo::Fildes(2), (u8*)text.elems, text.n_elems);
-    if (algo_lib::_db.fatalerr_file.ch_n > 0) {
+    if (algo_lib::_db.fatalerr_file.ch_n > 0 && getpid() == algo_lib::_db.fatalerr_pid) {
         int fd = open(algo_lib::_db.fatalerr_file.ch_elems, O_WRONLY | O_CREAT | O_APPEND, 0644);
         if (fd >= 0) {
             algo::WriteFile(algo::Fildes(fd), (u8*)text.elems, text.n_elems);
@@ -385,9 +477,51 @@ void algo::FatalErrorExit(const char *a) NORETURN {
 
 // -----------------------------------------------------------------------------
 
+// Prepare the core of a supervised process: make and enter <dir>/<host pid>.core beside its
+// fatal record, since a relative core_pattern writes the core in the working directory: the core
+// is named by the host pid its supervisor reaps, whatever pid namespace the process runs in and
+// whatever name the pattern gives the file.  getrlimit, mkdir and chdir are async-signal-safe and
+// allocate nothing, and the paths were composed, absolute, at startup.  A fork that did not exec
+// has another pid and sets its soft limit to 0, since the directory names its parent and no reap
+// keeps its core; a soft limit of 0 writes no core, so the process makes no directory.
+static void CoreDirEnter() {
+    struct rlimit core_limit;
+    bool own = getpid() == algo_lib::_db.fatalerr_pid;
+    bool limit_ok = getrlimit(RLIMIT_CORE, &core_limit) == 0;
+    if (!own && limit_ok && algo_lib::_db.fatalerr_coredir.ch_n > 0) {
+        core_limit.rlim_cur = 0;
+        (void)setrlimit(RLIMIT_CORE, &core_limit);
+    } else if (own && limit_ok && core_limit.rlim_cur > 0 && algo_lib::_db.fatalerr_coredir.ch_n > 0) {
+        (void)mkdir(algo_lib::_db.fatalerr_coredir.ch_elems, 0700);
+        int rc = chdir(algo_lib::_db.fatalerr_coredir.ch_elems);
+        (void)rc;// a failed chdir leaves the core where it would have been
+    }
+}
+
+// Die of SIGNAL by its default action, which writes a core when the limit allows one.
+static void DefaultRaise(int signal) {
+    struct sigaction sa;
+    sa.sa_handler = SIG_DFL;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(signal, &sa, NULL);
+    raise(signal);
+}
+
+// Take SIGQUIT, which the supervisor's watchdog sends a module that stopped heartbeating: prepare
+// the core (CoreDirEnter) and die by the default action, which dumps it.  The handler composes no
+// report, because a hung process may hold the allocator's lock; the watchdog records the cause.
+static void QuitSignal(int signal) {
+    CoreDirEnter();
+    DefaultRaise(signal);
+}
+
 static void Signal(int signal, siginfo_t *_si, void *context) {
     (void)_si;// ignore siginfo
     ucontext_t *uc = (ucontext_t*)context;
+    // Prepare the core first, so a second fault in the enrichment below, which the kernel takes
+    // by the default action, still writes it (CoreDirEnter).
+    CoreDirEnter();
     // State the signal and the faulting address before composing anything, as FatalErrorExit does,
     // through writes that allocate nothing, since a stack overflow leaves no stack to compose on.
     char ip[32];
@@ -416,13 +550,8 @@ static void Signal(int signal, siginfo_t *_si, void *context) {
         FatalEmit("\n");
         PrintTraces();
     }
-    // Pass on the signal (so that a core file is produced).
-    struct sigaction sa;
-    sa.sa_handler = SIG_DFL;
-    sigemptyset(&sa.sa_mask);
-    sa.sa_flags = 0;
-    sigaction(signal, &sa, NULL);
-    raise(signal);
+    // Pass on the signal (so that a core file is produced in the directory CoreDirEnter entered).
+    DefaultRaise(signal);
 }
 
 // -----------------------------------------------------------------------------
@@ -454,4 +583,34 @@ void algo::SetupFatalSignals() {
 #endif
     sigaction(SIGABRT  ,&sa, NULL);
     sigaction(SIGFPE   ,&sa, NULL);
+    // SIGQUIT keeps its default action, a core, after QuitSignal prepares it, so a process outside
+    // a supervisor dies as it would without the handler; a process that inherited SIGQUIT
+    // ignored (a spawn's sigign, a shell's background job) keeps ignoring it
+    struct sigaction quit;
+    if (sigaction(SIGQUIT, NULL, &quit) == 0 && quit.sa_handler == SIG_DFL) {
+        quit.sa_handler = QuitSignal;
+        sigemptyset(&quit.sa_mask);
+        quit.sa_flags = SA_ONSTACK;
+        sigaction(SIGQUIT  ,&quit, NULL);
+    }
+}
+
+// Return the GNU build id of the ELF file at PATH, in hex: the NT_GNU_BUILD_ID note of a note
+// section, which strip keeps; empty where none is read (no such file, no ELF64 file, no note,
+// or a host without ELF).
+tempstr algo_lib::GetBuildId(algo::strptr path) {
+    tempstr ret;
+#if !defined(__MACH__) && !defined(WIN32) && !defined(__CYGWIN__)
+    algo_lib::FFildes fildes;
+    fildes.fd = OpenRead(path, algo::FileFlags());
+    Elf64_Ehdr ehdr;
+    algo::ByteAry buf;
+    Elf64_Shdr *shdr = ValidQ(fildes.fd) ? ReadElfSections(fildes.fd.value, ehdr, buf) : NULL;
+    if (shdr) {
+        ReadBuildId(fildes.fd.value, ehdr, shdr, ret);
+    }
+#else
+    (void)path;
+#endif
+    return ret;
 }

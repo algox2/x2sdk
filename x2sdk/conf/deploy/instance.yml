@@ -1,0 +1,59 @@
+# Write the files a deploy keeps in the instance directory beside the genesis and
+# topo.ssim: the cluster's known_hosts and the rows x2tune reads.
+#
+# deploy.yml includes it after x2fs and x2topo made the instance (the ssh
+# target), and eks-instance.yml after it copies the instance that kubex2 made
+# (the eks target).  Both include inventory.yml first.
+#
+# known_hosts gets the ed25519 host key of every machine the OpenTofu output
+# lists: the cluster's hosts and the benchmark's workers and extra hosts.  Every
+# later ssh to a machine, Ansible's, the gateway tunnel's and x2bench's, only
+# reads the file, and refuses a key the file lacks or contradicts.
+
+# The address ssh dials each machine at: every machine of the OpenTofu output
+# at its public address, or with no OpenTofu the hosts of the cluster and bench
+# files at their ctrl address.
+- name: List the address of each machine
+  ansible.builtin.set_fact:
+    machine_addrs: >-
+      {{ (tf.machines.value.values() | map(attribute='public_ip') | list) if tf is defined
+         else ((cfg.hosts + (benchcfg.hosts if benchcfg is defined else [])) | map(attribute='ctrl') | list) }}
+
+# A machine just made boots for a minute or two before sshd answers.
+- name: Wait for each machine's ssh port
+  ansible.builtin.wait_for:
+    host: "{{ item }}"
+    port: 22
+    search_regex: OpenSSH
+    timeout: 600
+  loop: "{{ machine_addrs | unique }}"
+
+# The key comes from the machine at its address once, here; nothing after the
+# deploy writes the file, and each run writes it whole, so an address that a
+# machine of an earlier apply held keeps no old key.
+- name: Read each machine's host key
+  ansible.builtin.command:
+    argv: [ssh-keyscan, -t, ed25519, "{{ item }}"]
+  loop: "{{ machine_addrs | unique }}"
+  register: hostkeys
+  changed_when: false
+  failed_when: hostkeys.rc != 0 or hostkeys.stdout is not search(' ssh-ed25519 ')
+
+- name: Write the cluster's known_hosts
+  ansible.builtin.copy:
+    dest: "{{ known_hosts }}"
+    mode: "0644"
+    content: "{{ hostkeys.results | map(attribute='stdout') | join('\n') }}\n"
+
+# x2tune reads its rows in order, each x2node before the rows that name it, and
+# sizes the pool from the x2node rows and the core rows' pinning: the rows
+# kubex2's node pod gives it, and the file the EKS root's x2tune_ssim takes.  A
+# bench worker's x2tune reads the file for the TSC rate.  The topology's rows
+# include machine rows (x2rdb) that the SDK has no schema for, so the plays pick
+# rows by their type with grep.
+- name: Write the rows that x2tune reads
+  ansible.builtin.shell:
+    cmd: >-
+      { grep -E '^x2db\.x2node ' {{ instdir }}/topo.ssim;
+      grep -E '^x2db\.(nodeintf|core) ' {{ instdir }}/topo.ssim; } > {{ instdir }}/x2tune.ssim
+  changed_when: true

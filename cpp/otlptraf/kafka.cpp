@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches over HTTP or Kafka at a set rate
+// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches, or Prometheus remote_write requests, over HTTP or Kafka at a set rate
 // Exceptions: yes
 // Source: cpp/otlptraf/kafka.cpp
 //
@@ -133,19 +133,12 @@ static void MapHash(otlppb::KeyValue *attrs, int n, algo::cstring &out) {
 }
 
 
-// Read the next field of MSG: set FLD to its number, BODY to its bytes when it is
-// length-delimited (else empty), and RAW to the whole field, tag included.  Return false
-// at the end of MSG.  A field that does not decode stops the run.
-static bool NextField(algo::memptr &msg, u32 &fld, algo::memptr &body, algo::memptr &raw) {
+// Read the next field of MSG into FIELD (lib_pb::NextField); return false at the end of MSG.
+// A field that does not decode stops the run.
+static bool NextExportField(algo::memptr &msg, lib_pb::Field &field) {
     bool more = elems_N(msg) > 0;
     if (more) {
-        u8 *start = msg.elems;
-        u8 wt = 0;
-        bool ok = lib_pb::DecodeTag(msg, fld, wt);
-        body = algo::memptr();
-        ok = ok && (wt == 2 ? lib_pb::DecodeSubmsg(msg, body) : lib_pb::SkipField(msg, wt));
-        vrfy(ok, "otlptraf: an export does not decode as protobuf");
-        raw = algo::memptr(start, msg.elems - start);
+        vrfy(lib_pb::NextField(msg, field), "otlptraf: an export does not decode as protobuf");
     }
     return more;
 }
@@ -159,24 +152,20 @@ static void AddGroup(algo::ByteAry &out, u32 fld, algo::memptr body) {
 
 // Append to OUT the fields of MSG, a resource or a scope, other than field 2, its list.
 static void AddGroupHdr(algo::memptr msg, algo::ByteAry &out) {
-    u32 fld = 0;
-    algo::memptr body, raw;
-    while (NextField(msg, fld, body, raw)) {
-        if (fld != 2) {
-            ary_Addary(out, raw);
-        }
-    }
+    lib_pb::Fields fields;
+    vrfy(lib_pb::SplitFields(msg, lib_pb::FieldBit(2), 0, fields), "otlptraf: an export does not decode as protobuf");
+    ary_Addary(out, ary_Getary(fields.hdr));
 }
 
-// Set BODY to the next field WANT of MSG, a length-delimited one, and skip the fields
-// before it; return false at the end of MSG.
+// Set BODY to the next field WANT of MSG, the bytes its length covers (empty when it is not
+// length-delimited), and skip the fields before it; return false at the end of MSG.
 static bool NextGroup(algo::memptr &msg, u32 want, algo::memptr &body) {
     bool found = false;
-    u32 fld = 0;
-    algo::memptr raw;
-    while (!found && NextField(msg, fld, body, raw)) {
-        found = fld == want;
+    lib_pb::Field field;
+    while (!found && NextExportField(msg, field)) {
+        found = field.fld == want;
     }
+    body = found && field.wt == 2 ? field.body : algo::memptr();
     return found;
 }
 

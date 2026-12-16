@@ -729,74 +729,6 @@ inline  lib_tui::FNode::FNode() {
     lib_tui::FNode_Init(*this);
 }
 
-// --- lib_tui.FScroll.line.EmptyQ
-// Return true if index is empty
-inline bool lib_tui::line_EmptyQ(lib_tui::FScroll& parent) {
-    return parent.line_n == 0;
-}
-
-// --- lib_tui.FScroll.line.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* lib_tui::line_Find(lib_tui::FScroll& parent, u64 t) {
-    u64 idx = t;
-    u64 lim = parent.line_n;
-    if (idx >= lim) return NULL;
-    return parent.line_elems + idx;
-}
-
-// --- lib_tui.FScroll.line.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> lib_tui::line_Getary(const lib_tui::FScroll& parent) {
-    return algo::aryptr<algo::cstring>(parent.line_elems, parent.line_n);
-}
-
-// --- lib_tui.FScroll.line.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* lib_tui::line_Last(lib_tui::FScroll& parent) {
-    return line_Find(parent, u64(parent.line_n-1));
-}
-
-// --- lib_tui.FScroll.line.Max
-// Return max. number of items in the array
-inline i64 lib_tui::line_Max(lib_tui::FScroll& parent) {
-    (void)parent;
-    return parent.line_max;
-}
-
-// --- lib_tui.FScroll.line.N
-// Return number of items in the array
-inline i64 lib_tui::line_N(const lib_tui::FScroll& parent) {
-    return parent.line_n;
-}
-
-// --- lib_tui.FScroll.line.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void lib_tui::line_Reserve(lib_tui::FScroll& parent, i64 n) {
-    u64 new_n = parent.line_n + n;
-    if (UNLIKELY(new_n > parent.line_max)) {
-        line_AbsReserve(parent, new_n);
-    }
-}
-
-// --- lib_tui.FScroll.line.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& lib_tui::line_qFind(lib_tui::FScroll& parent, u64 t) {
-    return parent.line_elems[t];
-}
-
-// --- lib_tui.FScroll.line.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& lib_tui::line_qLast(lib_tui::FScroll& parent) {
-    return line_qFind(parent, u64(parent.line_n-1));
-}
-
-// --- lib_tui.FScroll.line.rowid_Get
-// Return row id of specified element
-inline u64 lib_tui::line_rowid_Get(lib_tui::FScroll& parent, algo::cstring &elem) {
-    u64 id = &elem - parent.line_elems;
-    return u64(id);
-}
-
 // --- lib_tui.FScroll.rowend.EmptyQ
 // Return true if index is empty
 inline bool lib_tui::rowend_EmptyQ(lib_tui::FScroll& parent) {
@@ -941,31 +873,6 @@ inline i32& lib_tui::linerow_qLast(lib_tui::FScroll& parent) {
 inline u64 lib_tui::linerow_rowid_Get(lib_tui::FScroll& parent, i32 &elem) {
     u64 id = &elem - parent.linerow_elems;
     return u64(id);
-}
-
-// --- lib_tui.FScroll.line_curs.Next
-// proceed to next item
-inline void lib_tui::scroll_line_curs_Next(scroll_line_curs &curs) {
-    curs.index++;
-}
-
-// --- lib_tui.FScroll.line_curs.Reset
-inline void lib_tui::scroll_line_curs_Reset(scroll_line_curs &curs, lib_tui::FScroll &parent) {
-    curs.elems = parent.line_elems;
-    curs.n_elems = parent.line_n;
-    curs.index = 0;
-}
-
-// --- lib_tui.FScroll.line_curs.ValidQ
-// cursor points to valid item
-inline bool lib_tui::scroll_line_curs_ValidQ(scroll_line_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- lib_tui.FScroll.line_curs.Access
-// item access
-inline algo::cstring& lib_tui::scroll_line_curs_Access(scroll_line_curs &curs) {
-    return curs.elems[curs.index];
 }
 
 // --- lib_tui.FScroll.rowend_curs.Next

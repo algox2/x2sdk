@@ -148,10 +148,12 @@ export interface otlptraf {
     n_defer: bigint; // Exports that came due while -inflight were in flight; never sent
     n_span: bigint; // Spans of the exports the endpoint took
     n_log: bigint; // Log records of the exports the endpoint took
-    n_metric: bigint; // Metrics of the exports the endpoint took
+    n_metric: bigint; // Metrics of the exports the endpoint took; remote_write: series or metadata entries
     n_unit: bigint; // Units of -batch the endpoint took (traces, logs, metrics); replay: its items
     n_record: bigint; // Kafka records of the passed exports
     n_byte: bigint; // Body bytes, as sent (after gzip), of the exports the endpoint took
+    answer_code: string; // Statuses of the answered HTTP exports with their counts: code=count pairs split on ',', in ascending code
+    n_answer_byte: bigint; // Answer body bytes of the HTTP exports the endpoint took
     ok_sec: number; // Exports the endpoint took, a second
     span_sec: number; // Spans the endpoint took, a second
     lat_p50_ms: number; // Median ms from start to answer of an answered export
@@ -248,6 +250,25 @@ export interface x2bench_test {
     npub: number; // Workers that publish and do not read
     nsub: number; // Workers that read and do not publish
     nworker: number; // Workers the pool holds for this test, every group counted
+}
+
+export interface x2diag_gw {
+    gw: string; // Gateway process, a key of x2db.proc
+    node: string; // Node the gateway runs on, a key of x2db.x2node
+    state: string; // answers; silent: no answer while x2 records its node up; down: no answer otherwise
+}
+
+export interface x2diag_gwhealth {
+    healthy: boolean; // Y when a gateway answered, every node reads up and every gateway answers
+    ngw: number; // Gateways of the topology
+    nanswer: number; // Gateways that answered node -ssim
+    nnode: number; // Nodes of the topology
+    nup: number; // Nodes x2 records up
+}
+
+export interface x2diag_node {
+    node: string; // Node, a key of x2db.x2node
+    state: string; // Worst state x2 records for the node through the first gateway that answered; unknown when none did
 }
 
 export interface x2read {
@@ -582,6 +603,8 @@ export const ReportOtlptraf = {
   n_unit: "number",
   n_record: "number",
   n_byte: "number",
+  answer_code: "string",
+  n_answer_byte: "number",
   ok_sec: "number",
   span_sec: "number",
   lat_p50_ms: "number",
@@ -603,6 +626,8 @@ export interface ReportOtlptrafRow {
   readonly n_unit: number;
   readonly n_record: number;
   readonly n_byte: number;
+  readonly answer_code: string;
+  readonly n_answer_byte: number;
   readonly ok_sec: number;
   readonly span_sec: number;
   readonly lat_p50_ms: number;
@@ -795,6 +820,47 @@ export interface ReportX2benchTestRow {
   readonly npub: number;
   readonly nsub: number;
   readonly nworker: number;
+}
+
+// report.x2diag_gw: One gateway of the topology, as x2diag gateway judges it
+export const ReportX2diagGw = {
+  gw: "string",
+  node: "string",
+  state: "string",
+} as const;
+
+export interface ReportX2diagGwRow {
+  readonly gw: string;
+  readonly node: string;
+  readonly state: string;
+}
+
+// report.x2diag_gwhealth: The outcome of x2diag gateway: whether a roll may take the next step
+export const ReportX2diagGwhealth = {
+  healthy: "boolean",
+  ngw: "number",
+  nanswer: "number",
+  nnode: "number",
+  nup: "number",
+} as const;
+
+export interface ReportX2diagGwhealthRow {
+  readonly healthy: boolean;
+  readonly ngw: number;
+  readonly nanswer: number;
+  readonly nnode: number;
+  readonly nup: number;
+}
+
+// report.x2diag_node: One node of the topology, as x2diag gateway reads it
+export const ReportX2diagNode = {
+  node: "string",
+  state: "string",
+} as const;
+
+export interface ReportX2diagNodeRow {
+  readonly node: string;
+  readonly state: string;
 }
 
 // report.x2read: final report for x2read - read by x2ps

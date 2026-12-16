@@ -328,6 +328,23 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_file
     ,command_FieldId_kv
     ,command_FieldId_output
+    ,command_FieldId_crd
+    ,command_FieldId_cr
+    ,command_FieldId_apiserver
+    ,command_FieldId_tokenfile
+    ,command_FieldId_cafile
+    ,command_FieldId_resync
+    ,command_FieldId_once
+    ,command_FieldId_workdir
+    ,command_FieldId_world
+    ,command_FieldId_health
+    ,command_FieldId_staticpod
+    ,command_FieldId_host
+    ,command_FieldId_image
+    ,command_FieldId_tlsconf
+    ,command_FieldId_app
+    ,command_FieldId_port
+    ,command_FieldId_poolkb
     ,command_FieldId_llruleset
     ,command_FieldId_event
     ,command_FieldId_hook
@@ -357,6 +374,8 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_signal
     ,command_FieldId_batch
     ,command_FieldId_spans
+    ,command_FieldId_samples
+    ,command_FieldId_metadata
     ,command_FieldId_attr_size
     ,command_FieldId_replay
     ,command_FieldId_gzip
@@ -426,7 +445,6 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_offset_ns
     ,command_FieldId_drop_pct
     ,command_FieldId_a
-    ,command_FieldId_port
     ,command_FieldId_maxframe
     ,command_FieldId_window_ms
     ,command_FieldId_block
@@ -445,7 +463,6 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_acct
     ,command_FieldId_amount
     ,command_FieldId_gw
-    ,command_FieldId_tlsconf
     ,command_FieldId_statedir
     ,command_FieldId_snap_mbps
     ,command_FieldId_rate_mb
@@ -535,12 +552,11 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_client_endpoint
     ,command_FieldId_client_opts
     ,command_FieldId_hellosec
-    ,command_FieldId_benchhost
-    ,command_FieldId_worker
     ,command_FieldId_dst
     ,command_FieldId_slot
     ,command_FieldId_publication
     ,command_FieldId_conn_timeout
+    ,command_FieldId_p
     ,command_FieldId_async
     ,command_FieldId_echo
     ,command_FieldId_showlog
@@ -550,12 +566,26 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_hb
     ,command_FieldId_cluster
     ,command_FieldId_term
+    ,command_FieldId_diag
+    ,command_FieldId_probe_timeout
+    ,command_FieldId_route
+    ,command_FieldId_evidence
+    ,command_FieldId_invdir
+    ,command_FieldId_record
+    ,command_FieldId_var
+    ,command_FieldId_newfsid
+    ,command_FieldId_newcookie
+    ,command_FieldId_fsid
+    ,command_FieldId_like
+    ,command_FieldId_topo_opts
+    ,command_FieldId_out_ssim
+    ,command_FieldId_x2db_dir
+    ,command_FieldId_layer
     ,command_FieldId_stream
     ,command_FieldId_progress
     ,command_FieldId_hdronly
     ,command_FieldId_inorder
     ,command_FieldId_parent
-    ,command_FieldId_fsid
     ,command_FieldId_test_badmsg
     ,command_FieldId_test_sig
     ,command_FieldId_test_refetch
@@ -592,16 +622,26 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_group_mb
     ,command_FieldId_holdslot
     ,command_FieldId_temp
-    ,command_FieldId_topo_opts
     ,command_FieldId_reusefs
     ,command_FieldId_ui
     ,command_FieldId_livecheck
     ,command_FieldId_runlevel
-    ,command_FieldId_layer
-    ,command_FieldId_invdir
     ,command_FieldId_imds
     ,command_FieldId_block_kb
     ,command_FieldId_close
+    ,command_FieldId_rebuild
+    ,command_FieldId_addnode
+    ,command_FieldId_intaddr
+    ,command_FieldId_extaddr
+    ,command_FieldId_cohost
+    ,command_FieldId_x2cli
+    ,command_FieldId_startfile
+    ,command_FieldId_opts
+    ,command_FieldId_printssim
+    ,command_FieldId_printcfg
+    ,command_FieldId_printtmpl
+    ,command_FieldId_all
+    ,command_FieldId_hosts
     ,command_FieldId_payload
     ,command_FieldId_max_batch_size
     ,command_FieldId_printacks
@@ -612,7 +652,7 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_value
 };
 
-enum { command_FieldIdEnum_N = 582 };
+enum { command_FieldIdEnum_N = 622 };
 
 
 // --- command_abt_cache_Enum
@@ -803,6 +843,18 @@ enum command_x2s3_format_Enum {                                                 
 enum { command_x2s3_format_Enum_N = 3 };
 
 
+// --- command_x2topo_f_Enum
+
+enum command_x2topo_f_Enum {                                                                                                  // command.x2topo.f
+     command_x2topo_f_yml     // the file, one list item per line
+    ,command_x2topo_f_flow    // the file, a list of values on one line: [a, b]
+    ,command_x2topo_f_env     // X2_<PATH>=value lines; -cfg:env reads the process environment
+    ,command_x2topo_f_json    // One JSON object of the same keys, every value a string; with -printssim, one object per row
+};
+
+enum { command_x2topo_f_Enum_N = 4 };
+
+
 // --- command_x2write_payload_Enum
 
 enum command_x2write_payload_Enum {                                                                                                // command.x2write.payload
@@ -837,6 +889,7 @@ namespace command { struct atf_cmdline_mdbl_curs; }
 namespace command { struct atf_cmdline_amnum_curs; }
 namespace command { struct gcache_cmd_curs; }
 namespace command { struct jkv_kv_curs; }
+namespace command { struct kubex2_app_curs; }
 namespace command { struct mdbg_args_curs; }
 namespace command { struct mdbg_b_curs; }
 namespace command { struct samp_exch_addorder_curs; }
@@ -915,6 +968,8 @@ namespace command { struct generic; }
 namespace command { struct generic_proc; }
 namespace command { struct jkv; }
 namespace command { struct jkv_proc; }
+namespace command { struct kubex2; }
+namespace command { struct kubex2_proc; }
 namespace command { struct llrule; }
 namespace command { struct llrule_proc; }
 namespace command { struct mdbg; }
@@ -977,12 +1032,16 @@ namespace command { struct wt; }
 namespace command { struct wt_proc; }
 namespace command { struct x2bench; }
 namespace command { struct x2bench_proc; }
-namespace command { struct x2benchlaunch; }
-namespace command { struct x2benchlaunch_proc; }
 namespace command { struct x2cdc; }
 namespace command { struct x2cdc_proc; }
+namespace command { struct x2cfg; }
+namespace command { struct x2cfg_proc; }
 namespace command { struct x2cli; }
 namespace command { struct x2cli_proc; }
+namespace command { struct x2diag; }
+namespace command { struct x2diag_proc; }
+namespace command { struct x2fs; }
+namespace command { struct x2fs_proc; }
 namespace command { struct x2read; }
 namespace command { struct x2read_proc; }
 namespace command { struct x2s3; }
@@ -991,6 +1050,8 @@ namespace command { struct x2sup; }
 namespace command { struct x2sup_proc; }
 namespace command { struct x2sync; }
 namespace command { struct x2sync_proc; }
+namespace command { struct x2topo; }
+namespace command { struct x2topo_proc; }
 namespace command { struct x2write; }
 namespace command { struct x2write_proc; }
 namespace command { // gen:ns_print_struct
@@ -1323,7 +1384,7 @@ struct abt_ts { // command.abt_ts: Tool to manage/compile typescript
     algo::cstring   in;              //   "data"  Input directory or filename, - for stdin
     bool            build;           //   false  typescript build
     bool            clean;           //   false  typescript clean
-    bool            install;         //   false  Install dependencies of every package
+    bool            install;         //   false  Install dependencies of every package a run uses
     bool            normalize;       //   false  Install dependencies, typecheck, and lint ts/x2ui
     bool            indent_recent;   //   false  Indent recently modified files
     // func:command.abt_ts..Ctor
@@ -4689,7 +4750,7 @@ struct doc { // command.doc: Render a markdown document to the terminal
     u32             follow;        //   0  Show the document reached by following this link of the page
     bool            html;          //   false  Render the page as HTML instead of for a terminal
     bool            body;          //   false  (with -html) emit only the rendered document, without the page around it
-    algo::cstring   catalog;       //   ""  Write every published page, rendered, as a TypeScript module at this path
+    algo::cstring   catalog;       //   ""  Write published page titles as a TypeScript module here, bodies in *_body.ts
     algo::cstring   site;          //   ""  Write the documentation as a site of HTML files under this directory
     algo::cstring   sitelist;      //   ""  (with -site) Draw the locations named in this file, and print the ones they link
     i32             maxjobs;       //   0  (with -site) Pages to draw at once; 0 picks a good default
@@ -5230,6 +5291,207 @@ void                 jkv_ToArgv(command::jkv_proc& parent, algo::StringAry& args
 // Set all fields to initial values.
 // func:command.jkv_proc..Init
 void                 jkv_proc_Init(command::jkv_proc& parent);
+
+// --- command.kubex2
+// access: command.kubex2_proc.kubex2 (Exec)
+struct kubex2 { // command.kubex2
+    algo::cstring    in;          //   ""  Input directory or filename; empty loads nothing
+    bool             crd;         //   false  Print the X2Cluster CRD from the kubex2 ctypes of -in, and exit
+    bool             render;      //   false  Plan the X2Cluster of -cr and print the objects kubex2 would apply, then exit
+    algo::cstring    cr;          //   ""  (with -render) an X2Cluster as JSON
+    algo::cstring    apiserver;   //   ""  Kubernetes API URL; empty: the in-cluster service
+    algo::cstring    tokenfile;   //   "/var/run/secrets/kubernetes.io/serviceaccount/token"  Bearer token file; empty sends none (kubectl proxy)
+    algo::cstring    cafile;      //   "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"  CA of the API server
+    algo::cstring    ns;          //   ""  Reconcile the X2Clusters of this namespace; empty: every namespace
+    double           resync;      //   5  Seconds between passes over the clusters
+    bool             once;        //   false  One pass, then exit
+    algo::cstring    workdir;     //   "temp/kubex2"  Directory for x2topo's rows and the genesis; tokens pass through here
+    algo::cstring    world;       //   ""  (with -health, -render) Wnode, x2diag gateway, x2db.oidc, x2rest.User rows
+    bool             health;      //   false  Print what Gateways, Replace, Roll, Oidc, Ready decide for -cr in -world; exit
+    algo::cstring    staticpod;   //   ""  Print static pod node, tune or console of -host of cluster file -cfg; exit
+    algo::cstring    cfg;         //   ""  The cluster file; with -render or -health, it replaces spec.cluster of -cr
+    algo::cstring    host;        //   ""  (with -staticpod) the host of the cluster file the pod runs on
+    algo::cstring    image;       //   ""  (with -staticpod) the pod's image
+    algo::cstring    tlsconf;     //   ""  (with -staticpod:node) x2db.tlsconf row of /instance/tls; empty: none
+    algo::cstring*   app_elems;   // pointer to elements
+    u64              app_n;       // number of elements in array
+    u64              app_max;     // max. capacity of array before realloc
+    u32              port;        //   3000  (with -staticpod:console) the console's port
+    u64              poolkb;      //   0  (with -staticpod:node) the host's huge-page pool in kB; 0 skips the check
+    // func:command.kubex2..AssignOp
+    command::kubex2&     operator =(const command::kubex2 &rhs) __attribute__((nothrow));
+    // func:command.kubex2..Ctor
+    inline               kubex2() __attribute__((nothrow));
+    // func:command.kubex2..Dtor
+    inline               ~kubex2() __attribute__((nothrow));
+    // func:command.kubex2..CopyCtor
+    kubex2(const command::kubex2 &rhs) __attribute__((nothrow));
+};
+extern const char *kubex2_help;
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:command.kubex2.app.Addary
+algo::aryptr<algo::cstring> app_Addary(command::kubex2& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:command.kubex2.app.Alloc
+algo::cstring&       app_Alloc(command::kubex2& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:command.kubex2.app.AllocAt
+algo::cstring&       app_AllocAt(command::kubex2& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:command.kubex2.app.AllocN
+algo::aryptr<algo::cstring> app_AllocN(command::kubex2& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:command.kubex2.app.AllocNAt
+algo::aryptr<algo::cstring> app_AllocNAt(command::kubex2& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:command.kubex2.app.EmptyQ
+inline bool          app_EmptyQ(command::kubex2& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:command.kubex2.app.Find
+inline algo::cstring* app_Find(command::kubex2& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:command.kubex2.app.Getary
+inline algo::aryptr<algo::cstring> app_Getary(const command::kubex2& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:command.kubex2.app.Last
+inline algo::cstring* app_Last(command::kubex2& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:command.kubex2.app.Max
+inline i64           app_Max(command::kubex2& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:command.kubex2.app.N
+inline i64           app_N(const command::kubex2& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:command.kubex2.app.Remove
+void                 app_Remove(command::kubex2& parent, u64 i) __attribute__((nothrow));
+// func:command.kubex2.app.RemoveAll
+void                 app_RemoveAll(command::kubex2& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:command.kubex2.app.RemoveLast
+void                 app_RemoveLast(command::kubex2& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:command.kubex2.app.Reserve
+inline void          app_Reserve(command::kubex2& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:command.kubex2.app.AbsReserve
+void                 app_AbsReserve(command::kubex2& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:command.kubex2.app.Setary
+void                 app_Setary(command::kubex2& parent, command::kubex2 &rhs) __attribute__((nothrow));
+// Copy specified array into app, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:command.kubex2.app.Setary2
+void                 app_Setary(command::kubex2& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:command.kubex2.app.qFind
+inline algo::cstring& app_qFind(command::kubex2& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:command.kubex2.app.qLast
+inline algo::cstring& app_qLast(command::kubex2& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:command.kubex2.app.rowid_Get
+inline u64           app_rowid_Get(command::kubex2& parent, algo::cstring &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:command.kubex2.app.AllocNVal
+algo::aryptr<algo::cstring> app_AllocNVal(command::kubex2& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+// func:command.kubex2.app.ReadStrptrMaybe
+bool                 app_ReadStrptrMaybe(command::kubex2& parent, algo::strptr in_str) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:command.kubex2.app.Insary
+void                 app_Insary(command::kubex2& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:command.kubex2.app.RemRegion
+void                 app_RemRegion(command::kubex2& parent, i64 beg, i64 n) __attribute__((nothrow));
+
+// proceed to next item
+// func:command.kubex2.app_curs.Next
+inline void          kubex2_app_curs_Next(kubex2_app_curs &curs) __attribute__((nothrow));
+// func:command.kubex2.app_curs.Reset
+inline void          kubex2_app_curs_Reset(kubex2_app_curs &curs, command::kubex2 &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:command.kubex2.app_curs.ValidQ
+inline bool          kubex2_app_curs_ValidQ(kubex2_app_curs &curs) __attribute__((nothrow));
+// item access
+// func:command.kubex2.app_curs.Access
+inline algo::cstring& kubex2_app_curs_Access(kubex2_app_curs &curs) __attribute__((nothrow));
+// func:command.kubex2..ReadFieldMaybe
+bool                 kubex2_ReadFieldMaybe(command::kubex2& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:command.kubex2..Init
+void                 kubex2_Init(command::kubex2& parent);
+// func:command.kubex2..Uninit
+void                 kubex2_Uninit(command::kubex2& parent) __attribute__((nothrow));
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+// func:command.kubex2..ToCmdline
+tempstr              kubex2_ToCmdline(command::kubex2& row) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:command.kubex2.Argv  printfmt:Tuple
+// func:command.kubex2..PrintArgv
+void                 kubex2_PrintArgv(command::kubex2& row, algo::cstring& str) __attribute__((nothrow));
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:command.kubex2.Argv  printfmt:Tuple
+// func:command.kubex2..ToArgv
+void                 kubex2_ToArgv(command::kubex2& row, algo::StringAry& args) __attribute__((nothrow));
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+// func:command.kubex2..NArgs
+i32                  kubex2_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+// func:command.kubex2..ReadArgv
+bool                 kubex2_ReadArgv(command::kubex2 &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
+
+// --- command.kubex2_proc
+struct kubex2_proc { // command.kubex2_proc: Subprocess: 
+    algo::cstring     path;   //   "bin/kubex2"  path for executable
+    command::kubex2   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
+    // func:command.kubex2_proc..Ctor
+    inline               kubex2_proc() __attribute__((nothrow));
+};
+// Start subprocess
+// If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
+// func:command.kubex2_proc.kubex2.Start
+int                  kubex2_Start(command::kubex2_proc& parent) __attribute__((nothrow));
+// Start + Wait
+// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
+// func:command.kubex2_proc.kubex2.Exec
+int                  kubex2_Exec(command::kubex2_proc& parent) __attribute__((nothrow));
+// Start + Wait, throw exception on error
+// Execute subprocess; throw human-readable exception on error
+// func:command.kubex2_proc.kubex2.ExecX
+void                 kubex2_ExecX(command::kubex2_proc& parent);
+// Call execv()
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
+// func:command.kubex2_proc.kubex2.Execv
+int                  kubex2_Execv(command::kubex2_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
+// func:command.kubex2_proc.kubex2.ToCmdline
+algo::tempstr        kubex2_ToCmdline(command::kubex2_proc& parent) __attribute__((nothrow));
+// Form array from the command line
+// func:command.kubex2_proc.kubex2.ToArgv
+void                 kubex2_ToArgv(command::kubex2_proc& parent, algo::StringAry& args) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:command.kubex2_proc..Init
+void                 kubex2_proc_Init(command::kubex2_proc& parent);
 
 // --- command.llrule
 // access: command.llrule_proc.llrule (Exec)
@@ -5828,13 +6090,15 @@ void                 orgfile_proc_Init(command::orgfile_proc& parent);
 // access: command.otlptraf_proc.otlptraf (Exec)
 struct otlptraf { // command.otlptraf: OTLP load sender: send synthetic or replayed OTLP batches over HTTP, gRPC or Kafka at a set rate
     algo::cstring      in;                              //   "data"  Input directory or filename, - for stdin
-    algo::cstring      url;                             //   ""  Endpoint: http(s)://, grpc(s):// or kafka://host:port
+    algo::cstring      url;                             //   ""  Endpoint: http(s)://, grpc(s)://, kafka:// or prom(s)://host:port
     algo::Smallstr50   signal;                          //   "traces"  Signal of a synthetic export, a row of x2db.otlpsignal
-    u32                batch;                           //   100  Traces, log records or metrics of one synthetic export
+    u32                batch;                           //   100  Traces, log records, metrics or prom series of one synthetic export
     u32                spans;                           //   2  Spans of one synthetic trace: a root and its children
+    u32                samples;                         //   1  (prom) Samples of each synthetic series
+    bool               metadata;                        //   false  (prom) Send -batch metadata entries and no series, as Prometheus sends metadata
     algo::cstring      attr_size;                       //   "0"  Bytes of a string attribute on each synthetic item, suffixes K/M
     algo::cstring      replay;                          //   ""  File of OTLP JSON batches, one per line, to send in turn with new ids
-    bool               gzip;                            //   false  Compress each body with gzip
+    bool               gzip;                            //   false  Compress each body with gzip; prom: in place of Snappy
     u32                inflight;                        //   16  Most exports in flight at a time
     algo::cstring      rate;                            //   "100"  Exports/sec, a decimal or a count with suffix K/M; 0 sends unpaced
     algo::cstring      max;                             //   "0"  Exports to send, decimal suffixes K/M; 0 sends until -dur ends
@@ -9065,7 +9329,7 @@ struct x2bench { // command.x2bench: X2 pub/sub benchmark tool
     algo::cstring      token;             //   ""  Present this token outright, instead of finding one for -user
     algo::cstring      user;              //   ""  Authenticate as this principal, using a stored token; empty = bench
     bool               r;                 //   false  Authenticate as root; shorthand for -user:root
-    u32                hbtimeout;         //   0  Gateway idle-drop deadline sec to ask for; 0 = framing default
+    u32                hbtimeout;         //   60  Idle-drop deadline sec every connection of the run asks for; 0 = framing default
     bool               cut;               //   true  Cut the partitions each test publishes to, so retention keeps its output
     algo::cstring      backpressure;      //   ""  shm workers: lag band A-B, in records, of a reading worker's claim
     algo::cstring      gw;                //   ""  (worker) Gateways the worker attaches to, derived from the flow
@@ -9290,82 +9554,6 @@ void                 x2bench_ToArgv(command::x2bench_proc& parent, algo::StringA
 // func:command.x2bench_proc..Init
 void                 x2bench_proc_Init(command::x2bench_proc& parent);
 
-// --- command.x2benchlaunch
-// access: command.x2benchlaunch_proc.x2benchlaunch (Exec)
-struct x2benchlaunch { // command.x2benchlaunch: Launcher of a bench worker's container on a bare-metal bench host
-    algo::cstring   in;          //   "data"  Input directory or filename, - for stdin
-    algo::cstring   benchhost;   //   ""  Row of the release's atfdb.benchhost that describes the container
-    algo::cstring   wname;       //   ""  Proc id of the worker, the container's name (required)
-    algo::cstring   worker;      //   ""  Command line of the worker the container runs
-    bool            dry_run;     //   false  Print the container's command and run nothing
-    // func:command.x2benchlaunch..Ctor
-    inline               x2benchlaunch() __attribute__((nothrow));
-};
-extern const char *x2benchlaunch_help;
-// func:command.x2benchlaunch..ReadFieldMaybe
-bool                 x2benchlaunch_ReadFieldMaybe(command::x2benchlaunch& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:command.x2benchlaunch..Init
-inline void          x2benchlaunch_Init(command::x2benchlaunch& parent);
-// Convenience function that returns a full command line
-// Assume command is in a directory called bin
-// func:command.x2benchlaunch..ToCmdline
-tempstr              x2benchlaunch_ToCmdline(command::x2benchlaunch& row) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:command.x2benchlaunch.Argv  printfmt:Tuple
-// func:command.x2benchlaunch..PrintArgv
-void                 x2benchlaunch_PrintArgv(command::x2benchlaunch& row, algo::cstring& str) __attribute__((nothrow));
-// Build argv from ROW into ARGS; args[0] is the command name
-// cfmt:command.x2benchlaunch.Argv  printfmt:Tuple
-// func:command.x2benchlaunch..ToArgv
-void                 x2benchlaunch_ToArgv(command::x2benchlaunch& row, algo::StringAry& args) __attribute__((nothrow));
-// Used with command lines
-// Return # of command-line arguments that must follow this argument
-// If FIELD is invalid, return -1
-// func:command.x2benchlaunch..NArgs
-i32                  x2benchlaunch_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
-// Field-aware command-line reader over a word array
-// Read command-line ARGS (already split into words) into the fields of PARENT.
-// Field-aware: a value-taking option consumes the next word; errors go to ERR.
-// func:command.x2benchlaunch..ReadArgv
-bool                 x2benchlaunch_ReadArgv(command::x2benchlaunch &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
-
-// --- command.x2benchlaunch_proc
-struct x2benchlaunch_proc { // command.x2benchlaunch_proc: Subprocess: Launcher of a bench worker's container on a bare-metal bench host
-    algo::cstring            path;   //   "bin/x2benchlaunch"  path for executable
-    command::x2benchlaunch   cmd;    // command line for child process
-    algo_lib::FProc          proc;   // child process: redirects, pid, status; algo_lib runs it
-    // func:command.x2benchlaunch_proc..Ctor
-    inline               x2benchlaunch_proc() __attribute__((nothrow));
-};
-// Start subprocess
-// If subprocess already running, do nothing. Otherwise, start it
-// Return 0, or the errno when no child was made (algo_lib::ProcStart)
-// func:command.x2benchlaunch_proc.x2benchlaunch.Start
-int                  x2benchlaunch_Start(command::x2benchlaunch_proc& parent) __attribute__((nothrow));
-// Start + Wait
-// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
-// func:command.x2benchlaunch_proc.x2benchlaunch.Exec
-int                  x2benchlaunch_Exec(command::x2benchlaunch_proc& parent) __attribute__((nothrow));
-// Start + Wait, throw exception on error
-// Execute subprocess; throw human-readable exception on error
-// func:command.x2benchlaunch_proc.x2benchlaunch.ExecX
-void                 x2benchlaunch_ExecX(command::x2benchlaunch_proc& parent);
-// Call execv()
-// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
-// func:command.x2benchlaunch_proc.x2benchlaunch.Execv
-int                  x2benchlaunch_Execv(command::x2benchlaunch_proc& parent) __attribute__((nothrow));
-// Render the path, the command line and the file redirects as one shell line
-// func:command.x2benchlaunch_proc.x2benchlaunch.ToCmdline
-algo::tempstr        x2benchlaunch_ToCmdline(command::x2benchlaunch_proc& parent) __attribute__((nothrow));
-// Form array from the command line
-// func:command.x2benchlaunch_proc.x2benchlaunch.ToArgv
-void                 x2benchlaunch_ToArgv(command::x2benchlaunch_proc& parent, algo::StringAry& args) __attribute__((nothrow));
-
-// Set all fields to initial values.
-// func:command.x2benchlaunch_proc..Init
-void                 x2benchlaunch_proc_Init(command::x2benchlaunch_proc& parent);
-
 // --- command.x2cdc
 // access: command.x2cdc_proc.x2cdc (Exec)
 struct x2cdc { // command.x2cdc: X2 - Change data capture: a Postgres log into an x2 stream
@@ -9453,6 +9641,82 @@ void                 x2cdc_ToArgv(command::x2cdc_proc& parent, algo::StringAry& 
 // Set all fields to initial values.
 // func:command.x2cdc_proc..Init
 void                 x2cdc_proc_Init(command::x2cdc_proc& parent);
+
+// --- command.x2cfg
+// access: command.x2cfg_proc.x2cfg (Exec)
+struct x2cfg { // command.x2cfg: X2 config: an instance's port vars and tokens, for shells and client tools
+    algo::cstring   initdir;   //   ""  X2 instance dir; empty tries $X2INITDIR, the temp/x2dir pointer, then the cwd
+    bool            p;         //   false  Print port vars: read the instance's atfdb.var file, emit var=value lines
+    bool            token;     //   false  Print credential vars: the instance's tokens as x2token_<user>=<secret>
+    algo::cstring   user;      //   ""  With -token: print the named user's token alone, no var= prefix
+    algo::cstring   gw;        //   ""  Print one gateway's address as host:port, e.g. -gw:kafka-1; bare -gw is 0
+    // func:command.x2cfg..Ctor
+    inline               x2cfg() __attribute__((nothrow));
+};
+extern const char *x2cfg_help;
+// func:command.x2cfg..ReadFieldMaybe
+bool                 x2cfg_ReadFieldMaybe(command::x2cfg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:command.x2cfg..Init
+inline void          x2cfg_Init(command::x2cfg& parent);
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+// func:command.x2cfg..ToCmdline
+tempstr              x2cfg_ToCmdline(command::x2cfg& row) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:command.x2cfg.Argv  printfmt:Tuple
+// func:command.x2cfg..PrintArgv
+void                 x2cfg_PrintArgv(command::x2cfg& row, algo::cstring& str) __attribute__((nothrow));
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:command.x2cfg.Argv  printfmt:Tuple
+// func:command.x2cfg..ToArgv
+void                 x2cfg_ToArgv(command::x2cfg& row, algo::StringAry& args) __attribute__((nothrow));
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+// func:command.x2cfg..NArgs
+i32                  x2cfg_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+// func:command.x2cfg..ReadArgv
+bool                 x2cfg_ReadArgv(command::x2cfg &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
+
+// --- command.x2cfg_proc
+struct x2cfg_proc { // command.x2cfg_proc: Subprocess: X2 config: an instance's port vars and tokens, for shells and client tools
+    algo::cstring     path;   //   "bin/x2cfg"  path for executable
+    command::x2cfg    cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
+    // func:command.x2cfg_proc..Ctor
+    inline               x2cfg_proc() __attribute__((nothrow));
+};
+// Start subprocess
+// If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
+// func:command.x2cfg_proc.x2cfg.Start
+int                  x2cfg_Start(command::x2cfg_proc& parent) __attribute__((nothrow));
+// Start + Wait
+// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
+// func:command.x2cfg_proc.x2cfg.Exec
+int                  x2cfg_Exec(command::x2cfg_proc& parent) __attribute__((nothrow));
+// Start + Wait, throw exception on error
+// Execute subprocess; throw human-readable exception on error
+// func:command.x2cfg_proc.x2cfg.ExecX
+void                 x2cfg_ExecX(command::x2cfg_proc& parent);
+// Call execv()
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
+// func:command.x2cfg_proc.x2cfg.Execv
+int                  x2cfg_Execv(command::x2cfg_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
+// func:command.x2cfg_proc.x2cfg.ToCmdline
+algo::tempstr        x2cfg_ToCmdline(command::x2cfg_proc& parent) __attribute__((nothrow));
+// Form array from the command line
+// func:command.x2cfg_proc.x2cfg.ToArgv
+void                 x2cfg_ToArgv(command::x2cfg_proc& parent, algo::StringAry& args) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:command.x2cfg_proc..Init
+void                 x2cfg_proc_Init(command::x2cfg_proc& parent);
 
 // --- command.x2cli
 // access: command.x2cli_proc.x2cli (Exec)
@@ -9574,6 +9838,186 @@ void                 x2cli_ToArgv(command::x2cli_proc& parent, algo::StringAry& 
 // Set all fields to initial values.
 // func:command.x2cli_proc..Init
 void                 x2cli_proc_Init(command::x2cli_proc& parent);
+
+// --- command.x2diag
+// access: command.x2diag_proc.x2diag (Exec)
+struct x2diag { // command.x2diag
+    algo::cstring      in;              //   "data"  Input directory or filename, - for stdin
+    algo_lib::Regx     diag;            //   "triage"  Sql Regx of x2db::Diag
+    algo::cstring      gw;              //   ""  Address of X2 gateway (default: resolve via X2INITDIR)
+    u32                probe_timeout;   //   10  Per-probe timeout, seconds
+    algo::cstring      llp;             //   ""  llp file of the run: ask the model there for a diagnosis of the report
+    algo::cstring      route;           //   ""  Print the delivery route of a message published to this stream
+    bool               evidence;        //   false  Print raw probe evidence after the findings
+    algo::Smallstr50   tlsconf;         //   ""  TLS configuration to dial the gateway with
+    algo::cstring      invdir;          //   "run/x2inv"  Inventory layer read after -in; skipped when it names nothing
+    algo::cstring      record;          //   ""  Write each probe and its reply to this file
+    algo::cstring      replay;          //   ""  Answer each probe from a file -record wrote
+    // func:command.x2diag..Ctor
+    inline               x2diag() __attribute__((nothrow));
+};
+extern const char *x2diag_help;
+// Print back to string
+// func:command.x2diag.diag.Print
+void                 diag_Print(command::x2diag& parent, algo::cstring &out) __attribute__((nothrow));
+// Read Regx from string
+// Convert string to field. Return success value
+// func:command.x2diag.diag.ReadStrptrMaybe
+bool                 diag_ReadStrptrMaybe(command::x2diag& parent, algo::strptr in) __attribute__((nothrow));
+
+// func:command.x2diag..ReadFieldMaybe
+bool                 x2diag_ReadFieldMaybe(command::x2diag& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:command.x2diag..Init
+void                 x2diag_Init(command::x2diag& parent);
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+// func:command.x2diag..ToCmdline
+tempstr              x2diag_ToCmdline(command::x2diag& row) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:command.x2diag.Argv  printfmt:Tuple
+// func:command.x2diag..PrintArgv
+void                 x2diag_PrintArgv(command::x2diag& row, algo::cstring& str) __attribute__((nothrow));
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:command.x2diag.Argv  printfmt:Tuple
+// func:command.x2diag..ToArgv
+void                 x2diag_ToArgv(command::x2diag& row, algo::StringAry& args) __attribute__((nothrow));
+// func:command.x2diag..GetAnon
+algo::strptr         x2diag_GetAnon(command::x2diag &parent, i32 idx) __attribute__((nothrow));
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+// func:command.x2diag..NArgs
+i32                  x2diag_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+// func:command.x2diag..ReadArgv
+bool                 x2diag_ReadArgv(command::x2diag &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
+
+// --- command.x2diag_proc
+struct x2diag_proc { // command.x2diag_proc: Subprocess: 
+    algo::cstring     path;   //   "bin/x2diag"  path for executable
+    command::x2diag   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
+    // func:command.x2diag_proc..Ctor
+    inline               x2diag_proc() __attribute__((nothrow));
+};
+// Start subprocess
+// If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
+// func:command.x2diag_proc.x2diag.Start
+int                  x2diag_Start(command::x2diag_proc& parent) __attribute__((nothrow));
+// Start + Wait
+// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
+// func:command.x2diag_proc.x2diag.Exec
+int                  x2diag_Exec(command::x2diag_proc& parent) __attribute__((nothrow));
+// Start + Wait, throw exception on error
+// Execute subprocess; throw human-readable exception on error
+// func:command.x2diag_proc.x2diag.ExecX
+void                 x2diag_ExecX(command::x2diag_proc& parent);
+// Call execv()
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
+// func:command.x2diag_proc.x2diag.Execv
+int                  x2diag_Execv(command::x2diag_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
+// func:command.x2diag_proc.x2diag.ToCmdline
+algo::tempstr        x2diag_ToCmdline(command::x2diag_proc& parent) __attribute__((nothrow));
+// Form array from the command line
+// func:command.x2diag_proc.x2diag.ToArgv
+void                 x2diag_ToArgv(command::x2diag_proc& parent, algo::StringAry& args) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:command.x2diag_proc..Init
+void                 x2diag_proc_Init(command::x2diag_proc& parent);
+
+// --- command.x2fs
+// access: command.x2fs_proc.x2fs (Exec)
+struct x2fs { // command.x2fs: Create initial /sys/cmd for x2 instance
+    algo::cstring      in;          //   "data"  Input directory or filename, - for stdin
+    bool               create;      //   false  Create new filesystem
+    bool               var;         //   false  Write data/atfdb/var.ssim from the committed topology (implied by -create)
+    bool               newfsid;     //   false  Give the filesystem at -path a new fsid (-fsid), keeping its content
+    bool               newcookie;   //   false  Mint a new fabric cookie in -path; every process reads it at start
+    bool               f;           //   false  Force creation even if filesystem exists
+    algo::cstring      path;        //   ""  Target directory
+    bool               report;      //   true  Print final report
+    algo::cstring      fsid;        //   ""  Filesystem ID (default: random uuid)
+    algo::cstring      topo;        //   ""  Target topology name (required by -create and -var)
+    algo::Smallstr50   like;        //   ""  Source topology (default: -topo)
+    bool               local;       //   false  Local mode: point each storage record at a subdirectory of <path>
+    algo::cstring      topo_opts;   //   ""  Create a new topology with these options
+    algo::cstring      out_ssim;    //   ""  Optional location to drop ssims to
+    algo::cstring      x2db_dir;    //   "x2/data"  The x2 data dir of an embedding repo; absent, -in holds the x2 data
+    algo::cstring      layer;       //   ""  Data root stacked on the x2 data; skipped when it names nothing
+    algo::cstring      invdir;      //   "run/x2inv"  inventory layer read after -in; skipped when it names nothing
+    // func:command.x2fs..Ctor
+    inline               x2fs() __attribute__((nothrow));
+};
+extern const char *x2fs_help;
+// func:command.x2fs..ReadFieldMaybe
+bool                 x2fs_ReadFieldMaybe(command::x2fs& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:command.x2fs..Init
+void                 x2fs_Init(command::x2fs& parent);
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+// func:command.x2fs..ToCmdline
+tempstr              x2fs_ToCmdline(command::x2fs& row) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:command.x2fs.Argv  printfmt:Tuple
+// func:command.x2fs..PrintArgv
+void                 x2fs_PrintArgv(command::x2fs& row, algo::cstring& str) __attribute__((nothrow));
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:command.x2fs.Argv  printfmt:Tuple
+// func:command.x2fs..ToArgv
+void                 x2fs_ToArgv(command::x2fs& row, algo::StringAry& args) __attribute__((nothrow));
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+// func:command.x2fs..NArgs
+i32                  x2fs_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+// func:command.x2fs..ReadArgv
+bool                 x2fs_ReadArgv(command::x2fs &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
+
+// --- command.x2fs_proc
+struct x2fs_proc { // command.x2fs_proc: Subprocess: Create initial /sys/cmd for x2 instance
+    algo::cstring     path;   //   "bin/x2fs"  path for executable
+    command::x2fs     cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
+    // func:command.x2fs_proc..Ctor
+    inline               x2fs_proc() __attribute__((nothrow));
+};
+// Start subprocess
+// If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
+// func:command.x2fs_proc.x2fs.Start
+int                  x2fs_Start(command::x2fs_proc& parent) __attribute__((nothrow));
+// Start + Wait
+// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
+// func:command.x2fs_proc.x2fs.Exec
+int                  x2fs_Exec(command::x2fs_proc& parent) __attribute__((nothrow));
+// Start + Wait, throw exception on error
+// Execute subprocess; throw human-readable exception on error
+// func:command.x2fs_proc.x2fs.ExecX
+void                 x2fs_ExecX(command::x2fs_proc& parent);
+// Call execv()
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
+// func:command.x2fs_proc.x2fs.Execv
+int                  x2fs_Execv(command::x2fs_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
+// func:command.x2fs_proc.x2fs.ToCmdline
+algo::tempstr        x2fs_ToCmdline(command::x2fs_proc& parent) __attribute__((nothrow));
+// Form array from the command line
+// func:command.x2fs_proc.x2fs.ToArgv
+void                 x2fs_ToArgv(command::x2fs_proc& parent, algo::StringAry& args) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:command.x2fs_proc..Init
+void                 x2fs_proc_Init(command::x2fs_proc& parent);
 
 // --- command.x2read
 // access: command.x2read_proc.x2read (Exec)
@@ -10242,6 +10686,148 @@ void                 x2sync_ToArgv(command::x2sync_proc& parent, algo::StringAry
 // func:command.x2sync_proc..Init
 void                 x2sync_proc_Init(command::x2sync_proc& parent);
 
+// --- command.x2topo
+// access: command.x2topo_proc.x2topo (Exec)
+struct x2topo { // command.x2topo: X2 Topology Allocation Tool
+    algo::cstring      in;          //   "data"  Input directory or filename, - for stdin
+    algo_lib::Regx     topo;        //   ""  Sql Regx of x2db::Topo
+    bool               del;         //   false  Delete this topology
+    bool               create;      //   false  Create new topology with this name
+    bool               rebuild;     //   false  Re-create specified topology
+    bool               addnode;     //   false  Allocate one more node on top of the topology's rows and print only the new rows
+    algo::cstring      intaddr;     //   ""  (with -addnode) New node's address on the int network; empty = loopback
+    algo::cstring      extaddr;     //   ""  (with -addnode) New node's address on the ext network; empty = none
+    algo::cstring      gw;          //   ""  Read every row from the /sys/cmd of the cluster this gateway serves, as root
+    algo::cstring      cohost;      //   ""  (with -addnode) Place the node on the host of this node: node-2 or 2
+    bool               x2cli;       //   false  (with -addnode) Print the rows as x2cli node -create commands
+    algo::cstring      startfile;   //   ""  (with -x2cli) Write the node's start command here, not a userproc
+    algo::Smallstr50   like;        //   ""  (with -create) Start with these defaults
+    algo::cstring      opts;        //   ""  (with -create) Additional x2db.topo attributes in key:value form
+    algo::cstring      cfg;         //   ""  Cluster file, or its name in x2sdk/conf/cluster; implies -create and -topo
+    bool               write;       //   false  Apply changes
+    bool               check;       //   false  Check topology validity
+    bool               printssim;   //   false  Print ssim only
+    bool               printcfg;    //   false  Print the topology's cluster file
+    bool               printtmpl;   //   false  Print a commented cluster file to start a cluster from
+    u8                 f;           //   0  Form of the cluster file (yml, flow, env, json) or of -printssim rows (json)
+    bool               all;         //   false  With -printcfg, every topology attribute at its value, defaults included
+    bool               hosts;       //   false  With -printcfg, also the machines: each host's addresses and drives
+    algo::cstring      invdir;      //   "run/x2inv"  inventory layer read after -in; skipped when it names nothing
+    algo::cstring      comment;     //   ""  Topo record comment
+    algo::Smallstr50   tlsconf;     //   ""  TLS configuration to dial the gateway with
+    // func:command.x2topo..Ctor
+    inline               x2topo() __attribute__((nothrow));
+};
+extern const char *x2topo_help;
+// Print back to string
+// func:command.x2topo.topo.Print
+void                 topo_Print(command::x2topo& parent, algo::cstring &out) __attribute__((nothrow));
+// Read Regx from string
+// Convert string to field. Return success value
+// func:command.x2topo.topo.ReadStrptrMaybe
+bool                 topo_ReadStrptrMaybe(command::x2topo& parent, algo::strptr in) __attribute__((nothrow));
+
+// Get value of field as enum type
+// func:command.x2topo.f.GetEnum
+inline command_x2topo_f_Enum f_GetEnum(const command::x2topo& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:command.x2topo.f.SetEnum
+inline void          f_SetEnum(command::x2topo& parent, command_x2topo_f_Enum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:command.x2topo.f.ToCstr
+const char*          f_ToCstr(const command::x2topo& parent) __attribute__((nothrow));
+// Convert f to a string. First, attempt conversion to a known string.
+// If no string matches, print f as a numeric value.
+// func:command.x2topo.f.Print
+void                 f_Print(const command::x2topo& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:command.x2topo.f.SetStrptrMaybe
+bool                 f_SetStrptrMaybe(command::x2topo& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:command.x2topo.f.SetStrptr
+void                 f_SetStrptr(command::x2topo& parent, algo::strptr rhs, command_x2topo_f_Enum dflt) __attribute__((nothrow));
+// Convert string to field. Return success value
+// func:command.x2topo.f.ReadStrptrMaybe
+bool                 f_ReadStrptrMaybe(command::x2topo& parent, algo::strptr rhs) __attribute__((nothrow));
+
+// func:command.x2topo..ReadFieldMaybe
+bool                 x2topo_ReadFieldMaybe(command::x2topo& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of command::x2topo from an ascii string.
+// The format of the string is an ssim Tuple
+// func:command.x2topo..ReadStrptrMaybe
+bool                 x2topo_ReadStrptrMaybe(command::x2topo &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:command.x2topo..Init
+void                 x2topo_Init(command::x2topo& parent);
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+// func:command.x2topo..ToCmdline
+tempstr              x2topo_ToCmdline(command::x2topo& row) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:command.x2topo.Argv  printfmt:Tuple
+// func:command.x2topo..PrintArgv
+void                 x2topo_PrintArgv(command::x2topo& row, algo::cstring& str) __attribute__((nothrow));
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:command.x2topo.Argv  printfmt:Tuple
+// func:command.x2topo..ToArgv
+void                 x2topo_ToArgv(command::x2topo& row, algo::StringAry& args) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:command.x2topo.String  printfmt:Tuple
+// func:command.x2topo..Print
+void                 x2topo_Print(command::x2topo& row, algo::cstring& str) __attribute__((nothrow));
+// func:command.x2topo..GetAnon
+algo::strptr         x2topo_GetAnon(command::x2topo &parent, i32 idx) __attribute__((nothrow));
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+// func:command.x2topo..NArgs
+i32                  x2topo_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+// func:command.x2topo..ReadArgv
+bool                 x2topo_ReadArgv(command::x2topo &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
+
+// --- command.x2topo_proc
+struct x2topo_proc { // command.x2topo_proc: Subprocess: X2 Topology Allocation Tool
+    algo::cstring     path;   //   "bin/x2topo"  path for executable
+    command::x2topo   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
+    // func:command.x2topo_proc..Ctor
+    inline               x2topo_proc() __attribute__((nothrow));
+};
+// Start subprocess
+// If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
+// func:command.x2topo_proc.x2topo.Start
+int                  x2topo_Start(command::x2topo_proc& parent) __attribute__((nothrow));
+// Start + Wait
+// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
+// func:command.x2topo_proc.x2topo.Exec
+int                  x2topo_Exec(command::x2topo_proc& parent) __attribute__((nothrow));
+// Start + Wait, throw exception on error
+// Execute subprocess; throw human-readable exception on error
+// func:command.x2topo_proc.x2topo.ExecX
+void                 x2topo_ExecX(command::x2topo_proc& parent);
+// Call execv()
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
+// func:command.x2topo_proc.x2topo.Execv
+int                  x2topo_Execv(command::x2topo_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
+// func:command.x2topo_proc.x2topo.ToCmdline
+algo::tempstr        x2topo_ToCmdline(command::x2topo_proc& parent) __attribute__((nothrow));
+// Form array from the command line
+// func:command.x2topo_proc.x2topo.ToArgv
+void                 x2topo_ToArgv(command::x2topo_proc& parent, algo::StringAry& args) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:command.x2topo_proc..Init
+void                 x2topo_proc_Init(command::x2topo_proc& parent);
+
 // --- command.x2write
 // access: command.x2write_proc.x2write (Exec)
 struct x2write { // command.x2write: X2 - Write client
@@ -10461,6 +11047,15 @@ struct jkv_kv_curs {// cursor
     i64 n_elems;
     i64 index;
     jkv_kv_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct kubex2_app_curs {// cursor
+    typedef algo::cstring ChildType;
+    algo::cstring* elems;
+    i64 n_elems;
+    i64 index;
+    kubex2_app_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

@@ -209,74 +209,6 @@ inline acr::FRec& acr::c_bad_rec_qLast(acr::FCheck& parent) {
     return *parent.c_bad_rec_elems[parent.c_bad_rec_n-1];
 }
 
-// --- acr.FCheck.ary_name.EmptyQ
-// Return true if index is empty
-inline bool acr::ary_name_EmptyQ(acr::FCheck& parent) {
-    return parent.ary_name_n == 0;
-}
-
-// --- acr.FCheck.ary_name.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* acr::ary_name_Find(acr::FCheck& parent, u64 t) {
-    u64 idx = t;
-    u64 lim = parent.ary_name_n;
-    if (idx >= lim) return NULL;
-    return parent.ary_name_elems + idx;
-}
-
-// --- acr.FCheck.ary_name.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> acr::ary_name_Getary(const acr::FCheck& parent) {
-    return algo::aryptr<algo::cstring>(parent.ary_name_elems, parent.ary_name_n);
-}
-
-// --- acr.FCheck.ary_name.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* acr::ary_name_Last(acr::FCheck& parent) {
-    return ary_name_Find(parent, u64(parent.ary_name_n-1));
-}
-
-// --- acr.FCheck.ary_name.Max
-// Return max. number of items in the array
-inline i64 acr::ary_name_Max(acr::FCheck& parent) {
-    (void)parent;
-    return parent.ary_name_max;
-}
-
-// --- acr.FCheck.ary_name.N
-// Return number of items in the array
-inline i64 acr::ary_name_N(const acr::FCheck& parent) {
-    return parent.ary_name_n;
-}
-
-// --- acr.FCheck.ary_name.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void acr::ary_name_Reserve(acr::FCheck& parent, i64 n) {
-    u64 new_n = parent.ary_name_n + n;
-    if (UNLIKELY(new_n > parent.ary_name_max)) {
-        ary_name_AbsReserve(parent, new_n);
-    }
-}
-
-// --- acr.FCheck.ary_name.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& acr::ary_name_qFind(acr::FCheck& parent, u64 t) {
-    return parent.ary_name_elems[t];
-}
-
-// --- acr.FCheck.ary_name.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& acr::ary_name_qLast(acr::FCheck& parent) {
-    return ary_name_qFind(parent, u64(parent.ary_name_n-1));
-}
-
-// --- acr.FCheck.ary_name.rowid_Get
-// Return row id of specified element
-inline u64 acr::ary_name_rowid_Get(acr::FCheck& parent, algo::cstring &elem) {
-    u64 id = &elem - parent.ary_name_elems;
-    return u64(id);
-}
-
 // --- acr.FCheck.c_bad_rec_curs.Reset
 inline void acr::check_c_bad_rec_curs_Reset(check_c_bad_rec_curs &curs, acr::FCheck &parent) {
     curs.elems = parent.c_bad_rec_elems;
@@ -302,40 +234,12 @@ inline acr::FRec& acr::check_c_bad_rec_curs_Access(check_c_bad_rec_curs &curs) {
     return *curs.elems[curs.index];
 }
 
-// --- acr.FCheck.ary_name_curs.Next
-// proceed to next item
-inline void acr::check_ary_name_curs_Next(check_ary_name_curs &curs) {
-    curs.index++;
-}
-
-// --- acr.FCheck.ary_name_curs.Reset
-inline void acr::check_ary_name_curs_Reset(check_ary_name_curs &curs, acr::FCheck &parent) {
-    curs.elems = parent.ary_name_elems;
-    curs.n_elems = parent.ary_name_n;
-    curs.index = 0;
-}
-
-// --- acr.FCheck.ary_name_curs.ValidQ
-// cursor points to valid item
-inline bool acr::check_ary_name_curs_ValidQ(check_ary_name_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- acr.FCheck.ary_name_curs.Access
-// item access
-inline algo::cstring& acr::check_ary_name_curs_Access(check_ary_name_curs &curs) {
-    return curs.elems[curs.index];
-}
-
 // --- acr.FCheck..Init
 // Set all fields to initial values.
 inline void acr::FCheck_Init(acr::FCheck& parent) {
     parent.c_bad_rec_elems = NULL; // (acr.FCheck.c_bad_rec)
     parent.c_bad_rec_n = 0; // (acr.FCheck.c_bad_rec)
     parent.c_bad_rec_max = 0; // (acr.FCheck.c_bad_rec)
-    parent.ary_name_elems 	= 0; // (acr.FCheck.ary_name)
-    parent.ary_name_n     	= 0; // (acr.FCheck.ary_name)
-    parent.ary_name_max   	= 0; // (acr.FCheck.ary_name)
     parent.n_record = u32(0);
     parent.n_err = i32(0);
 }

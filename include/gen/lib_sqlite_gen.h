@@ -76,7 +76,6 @@ namespace lib_sqlite { struct _db_ns_curs; }
 namespace lib_sqlite { struct FIdx_cons_curs; }
 namespace lib_sqlite { struct ns_c_ssimfile_curs; }
 namespace lib_sqlite { struct Vtab_c_curs_curs; }
-namespace lib_sqlite { struct VtabCurs_attrs_curs; }
 namespace lib_sqlite { struct Cons; }
 namespace lib_sqlite { struct FConn; }
 namespace lib_sqlite { struct trace; }
@@ -1779,123 +1778,14 @@ struct VtabCurs { // lib_sqlite.VtabCurs: A cursor for the virtual table
     lib_sqlite::Cons*     c_pkey;               // optional pointer
     lib_sqlite::FIdx*     c_idx;                // optional pointer
     i32                   rowid;                //   0
-    algo::cstring*        attrs_elems;          // pointer to elements
-    u64                   attrs_n;              // number of elements in array
-    u64                   attrs_max;            // max. capacity of array before realloc
+    algo::StringAry       attrs;                //
     bool                  vtab_c_curs_in_ary;   //   false  membership flag
-    // func:lib_sqlite.VtabCurs..AssignOp
-    lib_sqlite::VtabCurs& operator =(const lib_sqlite::VtabCurs &rhs) __attribute__((nothrow));
     // func:lib_sqlite.VtabCurs..Ctor
     inline               VtabCurs() __attribute__((nothrow));
-    // func:lib_sqlite.VtabCurs..Dtor
-    inline               ~VtabCurs() __attribute__((nothrow));
-    // func:lib_sqlite.VtabCurs..CopyCtor
-    VtabCurs(const lib_sqlite::VtabCurs &rhs) __attribute__((nothrow));
 };
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_sqlite.VtabCurs.attrs.Addary
-algo::aryptr<algo::cstring> attrs_Addary(lib_sqlite::VtabCurs& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:lib_sqlite.VtabCurs.attrs.Alloc
-algo::cstring&       attrs_Alloc(lib_sqlite::VtabCurs& parent) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_sqlite.VtabCurs.attrs.AllocAt
-algo::cstring&       attrs_AllocAt(lib_sqlite::VtabCurs& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_sqlite.VtabCurs.attrs.AllocN
-algo::aryptr<algo::cstring> attrs_AllocN(lib_sqlite::VtabCurs& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_sqlite.VtabCurs.attrs.AllocNAt
-algo::aryptr<algo::cstring> attrs_AllocNAt(lib_sqlite::VtabCurs& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:lib_sqlite.VtabCurs.attrs.EmptyQ
-inline bool          attrs_EmptyQ(lib_sqlite::VtabCurs& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:lib_sqlite.VtabCurs.attrs.Find
-inline algo::cstring* attrs_Find(lib_sqlite::VtabCurs& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:lib_sqlite.VtabCurs.attrs.Getary
-inline algo::aryptr<algo::cstring> attrs_Getary(const lib_sqlite::VtabCurs& parent) __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:lib_sqlite.VtabCurs.attrs.Last
-inline algo::cstring* attrs_Last(lib_sqlite::VtabCurs& parent) __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:lib_sqlite.VtabCurs.attrs.Max
-inline i64           attrs_Max(lib_sqlite::VtabCurs& parent) __attribute__((nothrow));
-// Return number of items in the array
-// func:lib_sqlite.VtabCurs.attrs.N
-inline i64           attrs_N(const lib_sqlite::VtabCurs& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:lib_sqlite.VtabCurs.attrs.Remove
-void                 attrs_Remove(lib_sqlite::VtabCurs& parent, u64 i) __attribute__((nothrow));
-// func:lib_sqlite.VtabCurs.attrs.RemoveAll
-void                 attrs_RemoveAll(lib_sqlite::VtabCurs& parent) __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:lib_sqlite.VtabCurs.attrs.RemoveLast
-void                 attrs_RemoveLast(lib_sqlite::VtabCurs& parent) __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:lib_sqlite.VtabCurs.attrs.Reserve
-inline void          attrs_Reserve(lib_sqlite::VtabCurs& parent, i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:lib_sqlite.VtabCurs.attrs.AbsReserve
-void                 attrs_AbsReserve(lib_sqlite::VtabCurs& parent, i64 n) __attribute__((nothrow));
-// Copy contents of RHS to PARENT.
-// func:lib_sqlite.VtabCurs.attrs.Setary
-void                 attrs_Setary(lib_sqlite::VtabCurs& parent, lib_sqlite::VtabCurs &rhs) __attribute__((nothrow));
-// Copy specified array into attrs, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-// func:lib_sqlite.VtabCurs.attrs.Setary2
-void                 attrs_Setary(lib_sqlite::VtabCurs& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:lib_sqlite.VtabCurs.attrs.qFind
-inline algo::cstring& attrs_qFind(lib_sqlite::VtabCurs& parent, u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:lib_sqlite.VtabCurs.attrs.qLast
-inline algo::cstring& attrs_qLast(lib_sqlite::VtabCurs& parent) __attribute__((nothrow));
-// Return row id of specified element
-// func:lib_sqlite.VtabCurs.attrs.rowid_Get
-inline u64           attrs_rowid_Get(lib_sqlite::VtabCurs& parent, algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_sqlite.VtabCurs.attrs.AllocNVal
-algo::aryptr<algo::cstring> attrs_AllocNVal(lib_sqlite::VtabCurs& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:lib_sqlite.VtabCurs.attrs.ReadStrptrMaybe
-bool                 attrs_ReadStrptrMaybe(lib_sqlite::VtabCurs& parent, algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_sqlite.VtabCurs.attrs.Insary
-void                 attrs_Insary(lib_sqlite::VtabCurs& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:lib_sqlite.VtabCurs.attrs.RemRegion
-void                 attrs_RemRegion(lib_sqlite::VtabCurs& parent, i64 beg, i64 n) __attribute__((nothrow));
-
-// proceed to next item
-// func:lib_sqlite.VtabCurs.attrs_curs.Next
-inline void          VtabCurs_attrs_curs_Next(VtabCurs_attrs_curs &curs) __attribute__((nothrow));
-// func:lib_sqlite.VtabCurs.attrs_curs.Reset
-inline void          VtabCurs_attrs_curs_Reset(VtabCurs_attrs_curs &curs, lib_sqlite::VtabCurs &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:lib_sqlite.VtabCurs.attrs_curs.ValidQ
-inline bool          VtabCurs_attrs_curs_ValidQ(VtabCurs_attrs_curs &curs) __attribute__((nothrow));
-// item access
-// func:lib_sqlite.VtabCurs.attrs_curs.Access
-inline algo::cstring& VtabCurs_attrs_curs_Access(VtabCurs_attrs_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:lib_sqlite.VtabCurs..Init
 void                 VtabCurs_Init(lib_sqlite::VtabCurs& parent);
-// func:lib_sqlite.VtabCurs..Uninit
-void                 VtabCurs_Uninit(lib_sqlite::VtabCurs& parent) __attribute__((nothrow));
 } // gen:ns_print_struct
 namespace lib_sqlite { // gen:ns_curstext
 
@@ -2015,15 +1905,6 @@ struct Vtab_c_curs_curs {// fcurs:lib_sqlite.Vtab.c_curs/curs
     u64 n_elems;
     u64 index;
     Vtab_c_curs_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct VtabCurs_attrs_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    VtabCurs_attrs_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 } // gen:ns_curstext

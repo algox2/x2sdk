@@ -109,6 +109,8 @@ enum report_FieldIdEnum {    // report.FieldId.value
     ,report_FieldId_n_unit
     ,report_FieldId_n_record
     ,report_FieldId_n_byte
+    ,report_FieldId_answer_code
+    ,report_FieldId_n_answer_byte
     ,report_FieldId_ok_sec
     ,report_FieldId_span_sec
     ,report_FieldId_lat_p50_ms
@@ -159,6 +161,13 @@ enum report_FieldIdEnum {    // report.FieldId.value
     ,report_FieldId_npub
     ,report_FieldId_nsub
     ,report_FieldId_nworker
+    ,report_FieldId_node
+    ,report_FieldId_state
+    ,report_FieldId_healthy
+    ,report_FieldId_ngw
+    ,report_FieldId_nanswer
+    ,report_FieldId_nnode
+    ,report_FieldId_nup
     ,report_FieldId_id
     ,report_FieldId_stream
     ,report_FieldId_msg_sec
@@ -191,7 +200,7 @@ enum report_FieldIdEnum {    // report.FieldId.value
     ,report_FieldId_value
 };
 
-enum { report_FieldIdEnum_N = 161 };
+enum { report_FieldIdEnum_N = 170 };
 
 namespace report { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -217,6 +226,9 @@ namespace report { struct x2bench; }
 namespace report { struct x2bench_batch; }
 namespace report { struct x2bench_run; }
 namespace report { struct x2bench_test; }
+namespace report { struct x2diag_gw; }
+namespace report { struct x2diag_gwhealth; }
+namespace report { struct x2diag_node; }
 namespace report { struct x2read; }
 namespace report { struct x2read_eof; }
 namespace report { struct x2read_member; }
@@ -608,24 +620,26 @@ void                 llt_seqmsgid_Print(report::llt_seqmsgid row, algo::cstring&
 
 // --- report.otlptraf
 struct otlptraf { // report.otlptraf: Summary of an otlptraf run, printed as it ends
-    algo::cstring   url;          // Endpoint the exports went to
-    double          dur_sec;      //   0.0  Seconds from th_send's first tick to the last answer
-    u64             n_start;      //   0  Exports started
-    u64             n_ok;         //   0  Exports the endpoint took whole (200, no rejected items)
-    u64             n_fail;       //   0  Exports refused, partly rejected, or lost in transport
-    u64             n_reject;     //   0  Items the endpoint's partialSuccess rejected
-    u64             n_defer;      //   0  Exports that came due while -inflight were in flight; never sent
-    u64             n_span;       //   0  Spans of the exports the endpoint took
-    u64             n_log;        //   0  Log records of the exports the endpoint took
-    u64             n_metric;     //   0  Metrics of the exports the endpoint took
-    u64             n_unit;       //   0  Units of -batch the endpoint took (traces, logs, metrics); replay: its items
-    u64             n_record;     //   0  Kafka records of the passed exports
-    u64             n_byte;       //   0  Body bytes, as sent (after gzip), of the exports the endpoint took
-    double          ok_sec;       //   0.0  Exports the endpoint took, a second
-    double          span_sec;     //   0.0  Spans the endpoint took, a second
-    double          lat_p50_ms;   //   0.0  Median ms from start to answer of an answered export
-    double          lat_p99_ms;   //   0.0  99th percentile ms from start to answer of an answered export
-    double          lat_max_ms;   //   0.0  Largest ms from start to answer of an answered export
+    algo::cstring   url;             // Endpoint the exports went to
+    double          dur_sec;         //   0.0  Seconds from th_send's first tick to the last answer
+    u64             n_start;         //   0  Exports started
+    u64             n_ok;            //   0  Exports the endpoint took whole (200, no rejected items)
+    u64             n_fail;          //   0  Exports refused, partly rejected, or lost in transport
+    u64             n_reject;        //   0  Items the endpoint's partialSuccess rejected
+    u64             n_defer;         //   0  Exports that came due while -inflight were in flight; never sent
+    u64             n_span;          //   0  Spans of the exports the endpoint took
+    u64             n_log;           //   0  Log records of the exports the endpoint took
+    u64             n_metric;        //   0  Metrics of the exports the endpoint took; remote_write: series or metadata entries
+    u64             n_unit;          //   0  Units of -batch the endpoint took (traces, logs, metrics); replay: its items
+    u64             n_record;        //   0  Kafka records of the passed exports
+    u64             n_byte;          //   0  Body bytes, as sent (after gzip), of the exports the endpoint took
+    algo::cstring   answer_code;     // Statuses of the answered HTTP exports with their counts: code=count pairs split on ',', in ascending code
+    u64             n_answer_byte;   //   0  Answer body bytes of the HTTP exports the endpoint took
+    double          ok_sec;          //   0.0  Exports the endpoint took, a second
+    double          span_sec;        //   0.0  Spans the endpoint took, a second
+    double          lat_p50_ms;      //   0.0  Median ms from start to answer of an answered export
+    double          lat_p99_ms;      //   0.0  99th percentile ms from start to answer of an answered export
+    double          lat_max_ms;      //   0.0  Largest ms from start to answer of an answered export
     // func:report.otlptraf..Ctor
     inline               otlptraf() __attribute__((nothrow));
 };
@@ -813,6 +827,67 @@ inline void          x2bench_test_Init(report::x2bench_test& parent);
 // cfmt:report.x2bench_test.String  printfmt:Tuple
 // func:report.x2bench_test..Print
 void                 x2bench_test_Print(report::x2bench_test& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- report.x2diag_gw
+struct x2diag_gw { // report.x2diag_gw: One gateway of the topology, as x2diag gateway judges it
+    algo::Smallstr50   gw;      // Gateway process, a key of x2db.proc
+    algo::Smallstr50   node;    // Node the gateway runs on, a key of x2db.x2node
+    algo::Smallstr20   state;   // answers; silent: no answer while x2 records its node up; down: no answer otherwise
+    // func:report.x2diag_gw..Ctor
+    inline               x2diag_gw() __attribute__((nothrow));
+};
+// func:report.x2diag_gw..ReadFieldMaybe
+bool                 x2diag_gw_ReadFieldMaybe(report::x2diag_gw& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of report::x2diag_gw from an ascii string.
+// The format of the string is an ssim Tuple
+// func:report.x2diag_gw..ReadStrptrMaybe
+bool                 x2diag_gw_ReadStrptrMaybe(report::x2diag_gw &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:report.x2diag_gw.String  printfmt:Tuple
+// func:report.x2diag_gw..Print
+void                 x2diag_gw_Print(report::x2diag_gw& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- report.x2diag_gwhealth
+struct x2diag_gwhealth { // report.x2diag_gwhealth: The outcome of x2diag gateway: whether a roll may take the next step
+    bool   healthy;   //   false  Y when a gateway answered, every node reads up and every gateway answers
+    u32    ngw;       //   0  Gateways of the topology
+    u32    nanswer;   //   0  Gateways that answered node -ssim
+    u32    nnode;     //   0  Nodes of the topology
+    u32    nup;       //   0  Nodes x2 records up
+    // func:report.x2diag_gwhealth..Ctor
+    inline               x2diag_gwhealth() __attribute__((nothrow));
+};
+// func:report.x2diag_gwhealth..ReadFieldMaybe
+bool                 x2diag_gwhealth_ReadFieldMaybe(report::x2diag_gwhealth& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of report::x2diag_gwhealth from an ascii string.
+// The format of the string is an ssim Tuple
+// func:report.x2diag_gwhealth..ReadStrptrMaybe
+bool                 x2diag_gwhealth_ReadStrptrMaybe(report::x2diag_gwhealth &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:report.x2diag_gwhealth..Init
+inline void          x2diag_gwhealth_Init(report::x2diag_gwhealth& parent);
+// print string representation of ROW to string STR
+// cfmt:report.x2diag_gwhealth.String  printfmt:Tuple
+// func:report.x2diag_gwhealth..Print
+void                 x2diag_gwhealth_Print(report::x2diag_gwhealth& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- report.x2diag_node
+struct x2diag_node { // report.x2diag_node: One node of the topology, as x2diag gateway reads it
+    algo::Smallstr50   node;    // Node, a key of x2db.x2node
+    algo::Smallstr20   state;   // Worst state x2 records for the node through the first gateway that answered; unknown when none did
+    // func:report.x2diag_node..Ctor
+    inline               x2diag_node() __attribute__((nothrow));
+};
+// func:report.x2diag_node..ReadFieldMaybe
+bool                 x2diag_node_ReadFieldMaybe(report::x2diag_node& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of report::x2diag_node from an ascii string.
+// The format of the string is an ssim Tuple
+// func:report.x2diag_node..ReadStrptrMaybe
+bool                 x2diag_node_ReadStrptrMaybe(report::x2diag_node &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:report.x2diag_node.String  printfmt:Tuple
+// func:report.x2diag_node..Print
+void                 x2diag_node_Print(report::x2diag_node& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- report.x2read
 struct x2read { // report.x2read: final report for x2read - read by x2ps
@@ -1027,6 +1102,9 @@ inline algo::cstring &operator <<(algo::cstring &str, const report::x2bench &row
 inline algo::cstring &operator <<(algo::cstring &str, const report::x2bench_batch &row);// cfmt:report.x2bench_batch.String
 inline algo::cstring &operator <<(algo::cstring &str, const report::x2bench_run &row);// cfmt:report.x2bench_run.String
 inline algo::cstring &operator <<(algo::cstring &str, const report::x2bench_test &row);// cfmt:report.x2bench_test.String
+inline algo::cstring &operator <<(algo::cstring &str, const report::x2diag_gw &row);// cfmt:report.x2diag_gw.String
+inline algo::cstring &operator <<(algo::cstring &str, const report::x2diag_gwhealth &row);// cfmt:report.x2diag_gwhealth.String
+inline algo::cstring &operator <<(algo::cstring &str, const report::x2diag_node &row);// cfmt:report.x2diag_node.String
 inline algo::cstring &operator <<(algo::cstring &str, const report::x2read &row);// cfmt:report.x2read.String
 inline algo::cstring &operator <<(algo::cstring &str, const report::x2read_eof &row);// cfmt:report.x2read_eof.String
 inline algo::cstring &operator <<(algo::cstring &str, const report::x2read_member &row);// cfmt:report.x2read_member.String

@@ -10,15 +10,25 @@
 #    lists: the cluster's hosts and the benchmark's workers and extra hosts.
 #    Every later ssh to a machine, Ansible's own included, only reads the
 #    file, and refuses a key the file lacks or contradicts.
-# 2. On each node's host: the container runtime, the interfaces, the drives and
-#    the huge-page pool, sized by x2tune from the image.
-# 3. Each host gets a copy of the instance directory, and runs its node as one
+# 2. On each node's host: the container runtime, the interfaces and the drives.
+# 3. Each host gets a copy of the instance directory, made once, and on every
+#    run the rows that x2tune reads (x2tune.ssim), and runs its node as one
 #    x2-server container: x2sup, which starts every process of the node.
+#    node.yml stops the old node when the run replaces it, then runs x2tune from
+#    the image, which sizes the huge-page pool and states the TSC rate, and only
+#    then starts the node, so x2tune frees the pages the old node held.  The
+#    hosts whose node does not run start it all at once.  The hosts whose node
+#    runs go one at a time: after each host's run, which restarts the node on
+#    a new image, pod or release, the deploy waits up to roll_timeout seconds
+#    for x2diag gateway, run in that node, to read every node up and every
+#    gateway answering, and stops with x2diag's verdict when they pass.
 # 4. With tls in the cluster file, tls.yml makes the CA and each node's
 #    certificate here, and each host gets its own node's files alone; the
 #    gateways serve their TLS ports with them, and Kafka anon only with
 #    tls.anon:Y.  With users, users.yml makes each user on node 0 and keeps a
-#    token of it here.
+#    token of it here.  With userprocs, userprocs.yml makes each missing one
+#    there.  With apps, which only the kubelet runtime carries, the node's pod
+#    copies each app's image's /app to /opt/apps/<name>.
 #
 # The cluster file's runtime picks the container runtime of the node and UI
 # hosts: kubelet (a static pod, the default), docker or podman.  Give
@@ -26,7 +36,8 @@
 # each sample cluster's UI host has, since the native runtime holds no console.  run-<runtime>.yml runs each container
 # that a play states.
 #
-# Run it again to bring a host back to this state; a running node stays up.
+# Run it again to bring a host back to this state; a running node whose
+# container, pod or release is unchanged stays up.
 # The cluster's UI host is left to its own play.
 
 - name: Make the instance directory
@@ -34,13 +45,6 @@
   connection: local
   gather_facts: false
   vars_files: [vars.yml]
-  vars:
-    # The address ssh dials each machine at: every machine of the OpenTofu
-    # output at its public address, or with no OpenTofu the hosts of the
-    # cluster and bench files at their ctrl address.
-    machine_addrs: >-
-      {{ (tf.machines.value.values() | map(attribute='public_ip') | list) if tf is defined
-         else ((cfg.hosts + (benchcfg.hosts if benchcfg is defined else [])) | map(attribute='ctrl') | list) }}
   tasks:
     - name: Read the deploy's files
       ansible.builtin.include_tasks: inventory.yml
@@ -56,32 +60,6 @@
         chdir: "{{ tree }}"
         creates: "{{ instdir }}/x2fs"
 
-    # A machine just made boots for a minute or two before sshd answers.
-    - name: Wait for each machine's ssh port
-      ansible.builtin.wait_for:
-        host: "{{ item }}"
-        port: 22
-        search_regex: OpenSSH
-        timeout: 600
-      loop: "{{ machine_addrs | unique }}"
-
-    # The key comes from the machine at its address once, here; nothing after
-    # the deploy writes the file, and a run of deploy.yml writes it whole, so
-    # an address that a machine of an earlier apply held keeps no old key.
-    - name: Read each machine's host key
-      ansible.builtin.command:
-        argv: [ssh-keyscan, -t, ed25519, "{{ item }}"]
-      loop: "{{ machine_addrs | unique }}"
-      register: hostkeys
-      changed_when: false
-      failed_when: hostkeys.rc != 0 or hostkeys.stdout is not search(' ssh-ed25519 ')
-
-    - name: Write the cluster's known_hosts
-      ansible.builtin.copy:
-        dest: "{{ known_hosts }}"
-        mode: "0644"
-        content: "{{ hostkeys.results | map(attribute='stdout') | join('\n') }}\n"
-
     # The plays read the topology's rows from the instance: x2tune the nodes
     # and their interfaces, the bench play the gateway's port.  The rows
     # include machine rows (x2rdb) that the SDK has no schema for, so the
@@ -92,38 +70,59 @@
         chdir: "{{ tree }}"
       changed_when: true
 
-    - name: Write the rows that x2tune reads
-      ansible.builtin.shell:
-        cmd: grep -E '^x2db\.(x2node|nodeintf) ' {{ instdir }}/topo.ssim > {{ instdir }}/x2tune.ssim
-      changed_when: true
+    - name: Write the cluster's known_hosts and the rows that x2tune reads
+      ansible.builtin.include_tasks: instance.yml
 
 # With tls in the cluster file: the CA, and each node's key and certificate,
 # kept here outside the instance directory.
 - name: Make the CA and each node's TLS files
   ansible.builtin.import_playbook: tls.yml
 
-- name: Prepare each node's host and start its node
+- name: Prepare each node's host
   hosts: x2node
   become: true
   vars_files: [vars.yml]
-  vars:
+  vars: &nodevars
     cfg: "{{ hostvars['localhost'].cfg }}"
     host_runtime: "{{ x2_host.runtime | default(runtime) }}"
     node: "{{ cluster }}.node-{{ x2_nodeidx }}"
-    # the x2db.tlsconf row whose files are /instance/tls
-    tlsopt: >-
-      {{ '-tlsconf:' ~ ('instanceanon' if cfg.tls.anon | default(false) | bool else 'instance')
-         if cfg.tls is defined else '' }}
+    tlsopt: "{{ '-tlsconf:' ~ tlsconf if tlsconf else '' }}"
     memmb: "{{ lookup('pipe', 'grep \"^x2db.x2node  x2node:' ~ node ~ ' \" ' ~ instdir ~ '/topo.ssim') | regex_search('memmb:([0-9]+)', '\\1') | first | int }}"
     ncore: "{{ lookup('pipe', 'grep -o \"^x2db.proc  proc:' ~ cluster ~ '\\.x2[a-z]*-' ~ x2_nodeidx ~ '-[0-9]* .* core:[^ ]*\" ' ~ instdir ~ '/topo.ssim | grep -o \"core:[^ ]*\" | sort -u | wc -l') | int }}"
     perf: "{{ lookup('pipe', 'grep \"^x2db.topo  topo:' ~ cluster ~ ' \" ' ~ instdir ~ '/topo.ssim') is search(' perf:Y ') }}"
+    # the host's x2rdb.device row names its hwmodel, whose memgb the cluster
+    # file states (x2topo writes both into topo.ssim); a bare host name is
+    # <cluster>.<name>
+    hostdev: "{{ x2_host.name if '.' in x2_host.name else cluster ~ '.' ~ x2_host.name }}"
+    hwmodel: "{{ lookup('pipe', 'grep \"^x2rdb.device  device:' ~ hostdev ~ ' \" ' ~ instdir ~ '/topo.ssim') | regex_search('hwmodel:([^ ]+)', '\\1') | default([''], true) | first }}"
+    memgb: "{{ lookup('pipe', 'grep \"^x2rdb.hwmodel  hwmodel:' ~ hwmodel ~ ' \" ' ~ instdir ~ '/topo.ssim || true') | regex_search('memgb:([0-9]+)', '\\1') | default(['0'], true) | first | int }}"
   tasks:
-    # The topology sizes the node from the file's attributes, and OpenTofu
-    # sizes the host from hostsize, which x2topo skips.  With perf:Y the node
-    # takes dedicated cores and huge-page memory at start, so the host needs a
-    # core more than the node takes, for the OS, and the node's whole memmb.
-    # Without perf the node shares cores and grows its memory as used, so
-    # memmb is a ceiling.
+    # x2topo sizes the node within the RAM the cluster file states for the
+    # host, memgb beside hostsize: the nodes' memmb and shmmb plus a 1024 MB
+    # reserve, or it refuses the file (x2topo.hostmem, x2topo.hostram).  The
+    # figure is typed by hand, so this check holds it to the live host before
+    # a node starts: MemTotal lies between 90% of memgb GiB and memgb GiB,
+    # since the kernel keeps a share of the RAM out of MemTotal (7731 MiB of
+    # an 8 GiB c7a.xlarge, 94%).  A node whose hwlimit bounds its memory has
+    # no memgb to check.
+    - name: Check that the host has the RAM the cluster file states
+      when: memgb | int > 0
+      ansible.builtin.assert:
+        that:
+          - ansible_memtotal_mb | int >= (memgb | int * 1024 * 0.9) | int
+          - ansible_memtotal_mb | int <= memgb | int * 1024
+        fail_msg: >-
+          {{ inventory_hostname }} has MemTotal {{ ansible_memtotal_mb }} MiB, and
+          x2sdk/conf/cluster/{{ cluster }}.yaml states memgb:{{ memgb }} for its hwmodel {{ hwmodel }},
+          which allows {{ (memgb | int * 1024 * 0.9) | int }} to {{ memgb | int * 1024 }} MiB.
+          State the host's RAM in GiB as memgb beside its hostsize.
+        quiet: true
+
+    # With perf:Y the node takes dedicated cores and huge-page memory at
+    # start, so the host needs a core more than the node takes, for the OS,
+    # and the node's whole memmb.  Without perf the node shares cores and
+    # grows its memory as used, so memmb is a ceiling, which x2topo fits in
+    # the host's RAM.
     - name: Check that the host holds the node's cores and memory
       when: perf | bool
       ansible.builtin.assert:
@@ -135,6 +134,13 @@
           {{ node }} takes {{ ncore }} cores and memmb:{{ memmb }}.  Raise hostsize in
           x2sdk/conf/cluster/{{ cluster }}.yaml, or lower the attributes that size the node
           (x2topo -printtmpl lists them).
+        quiet: true
+
+    # kubex2's node pod carries the apps, so only the kubelet runs them
+    - name: Check that the node's runtime carries the cluster file's apps
+      ansible.builtin.assert:
+        that: host_runtime == 'kubelet' or not cfg.apps | default([])
+        fail_msg: "deploy.apps_runtime  host:{{ inventory_hostname }}  runtime:{{ host_runtime }}  comment:'only the node pod of the kubelet runtime carries apps; set runtime: kubelet or drop apps'"
         quiet: true
 
     - name: Prepare the machine
@@ -185,34 +191,15 @@
         mode: preserve
       when: not hostinst.stat.exists
 
-    - name: Size the huge-page pool and the interrupt moderation for the node
-      ansible.builtin.include_tasks: run-{{ host_runtime }}.yml
-      vars:
-        ctr:
-          name: x2tune
-          image: "{{ x2_image }}"
-          user: root
-          privileged: true
-          once: true
-          volumes:
-            - /mnt/huge:/mnt/huge
-            - /etc/x2.d:/etc/x2.d:ro
-            - "{{ hostdir }}:/instance:ro"
-          command: bin/x2tune -in:/instance/x2tune.ssim -x2node:{{ node }}
-
-    # x2tune sizes the pool for the running kernel, and the file keeps that size
-    # for the next boot, so the node finds its huge pages after a reboot.
-    - name: Read the huge-page pool that x2tune sized
-      ansible.builtin.command:
-        cmd: cat /proc/sys/vm/nr_hugepages
-      register: nrhuge
-      changed_when: false
-
-    - name: Keep the pool across a reboot
+    # x2tune sizes the pool from the rows of the release this run deploys, which
+    # instance.yml writes into the local instance on every run.  The copy above
+    # is made once, so every run copies the rows again: without them, a new
+    # release's roll sizes the pool from the genesis release's rows.
+    - name: Copy the rows that x2tune reads to the host
       ansible.builtin.copy:
-        dest: /etc/sysctl.d/60-x2-hugepages.conf
-        mode: "0644"
-        content: "vm.nr_hugepages = {{ nrhuge.stdout }}\n"
+        src: "{{ instdir }}/x2tune.ssim"
+        dest: "{{ hostdir }}/x2tune.ssim"
+        mode: preserve
 
     # A node reads its own key and certificate as /instance/tls, and no other host
     # gets them.  Every run copies them, so a renewed certificate reaches the
@@ -224,11 +211,48 @@
         mode: preserve
       when: cfg.tls is defined
 
-    - name: Run the node
-      ansible.builtin.include_tasks: run-{{ host_runtime }}.yml
+    # The plays below start a node that does not run and restart a running one,
+    # which the roll leaves to one host at a time.
+    - name: Read whether the node runs
+      ansible.builtin.shell:
+        cmd: "{{ x2running[host_runtime] }}"
+      register: noderun
+      changed_when: false
+
+    - name: Put the host in the play that starts or rolls its node
+      ansible.builtin.group_by:
+        key: "{{ 'x2node_roll' if noderun.stdout | trim else 'x2node_start' }}"
+      changed_when: false
+
+# A first deploy starts every node at once, as the nodes of a new cluster come up together.
+- name: Start each node that does not run
+  hosts: x2node_start
+  become: true
+  gather_facts: false
+  vars_files: [vars.yml]
+  vars: *nodevars
+  tasks:
+    - &runnode
+      name: Stop the old node, size the huge-page pool and run the node
+      ansible.builtin.include_tasks: node.yml
       vars:
-        ctr:
+        tunectr:
+          name: x2tune
+          pod: tune
+          image: "{{ x2_image }}"
+          user: root
+          privileged: true
+          once: true
+          volumes:
+            - /mnt/huge:/mnt/huge
+            - /etc/x2.d:/etc/x2.d
+            - "{{ hostdir }}:/instance:ro"
+          command: bin/x2tune -in:/instance/x2tune.ssim -x2node:{{ node }}
+        nodectr:
           name: "x2-{{ cluster }}"
+          pod: node
+          tlsconf: "{{ tlsconf }}"
+          apps: "{{ cfg.apps | default([]) }}"
           image: "{{ x2_image }}"
           user: root
           ipc_host: true
@@ -240,12 +264,67 @@
                        + (x2_host.drives | default([]) | map(attribute='mount') | map('regex_replace', '^(.*)$', '\\1:\\1') | list) }}"
           command: bin/x2sup -initdir:/instance -proc:{{ cluster }}.x2sup-{{ x2_nodeidx }}-0 {{ tlsopt }}
 
+# A restart takes the node's gateways away for a while, so the roll restarts one
+# node and waits for x2diag gateway to read the whole cluster healthy before it
+# goes to the next host.  It waits after a run that left the node alone too, so
+# a deploy run again over an unhealthy cluster restarts no node of it.
+- name: Restart the running nodes one host at a time
+  hosts: x2node_roll
+  become: true
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  vars_files: [vars.yml]
+  vars: *nodevars
+  tasks:
+    - *runnode
+
+    # x2diag gateway exits 0 when a gateway answered, every node reads up and every
+    # gateway answers (txt/exe/x2diag/README.md#the-gateway-diagnostic).  -gw names
+    # this node's own gateways: x2diag reads the topology as root, and x2cli sends
+    # the root token in cleartext only to its own host, so a probe that starts at
+    # another node's gateway reads no topology and the wait never passes.
+    - name: Wait for x2diag to read every node up and every gateway answering
+      ansible.builtin.shell:
+        cmd: "{{ x2exec[host_runtime] }} env X2INITDIR=/instance bin/x2diag gateway -gw:{{ x2_nodeidx }}"
+      register: gwhealth
+      until: gwhealth.rc == 0
+      retries: "{{ (roll_timeout | int / 10) | round(0, 'ceil') | int }}"
+      delay: 10
+      failed_when: false
+      changed_when: false
+
+    - name: Stop the roll with x2diag's verdict
+      when: gwhealth.rc != 0
+      ansible.builtin.fail:
+        msg: >-
+          deploy.roll_unhealthy  host:{{ inventory_hostname }}  comment:'after the run of {{ node }},
+          x2diag gateway read the cluster unhealthy for {{ roll_timeout }} s; the roll stops here,
+          and the hosts after this one keep their running nodes': {{ gwhealth.stdout }} {{ gwhealth.stderr }}
+
+- name: Make the cluster's users and userprocs and tell how x2cli reaches each node
+  hosts: x2node
+  become: true
+  gather_facts: false
+  vars_files: [vars.yml]
+  vars: *nodevars
+  tasks:
     - name: Make the cluster's users
       ansible.builtin.include_tasks: users.yml
       loop: "{{ cfg.users | default([]) }}"
       loop_control:
         loop_var: user
         label: "{{ user.name }}"
+      when: x2_nodeidx | int == 0
+
+    - name: Make the cluster's userprocs
+      ansible.builtin.include_tasks: userprocs.yml
+      vars:
+        x2cli_cmd: "{{ x2exec[host_runtime] }} env X2INITDIR=/instance bin/x2cli -r -gw:first"
+      loop: "{{ cfg.userprocs | default([]) }}"
+      loop_control:
+        loop_var: proc
+        label: "{{ proc.name | default('') }}"
       when: x2_nodeidx | int == 0
 
     # x2cli reaches a node at its public address, on the port of the node's
@@ -310,6 +389,7 @@
       vars:
         ctr:
           name: "x2ui-{{ cluster }}"
+          pod: console
           image: "{{ x2ui_image }}"
           volumes: ["{{ hostdir }}:/instance:ro"]
           command: bin/x2ui -initdir:/instance -port:{{ x2ui_port }}
@@ -330,7 +410,7 @@
           x2cfg -initdir:{{ instdir }} -token -user:ui prints
 
 # The instance holds the cluster's tokens: root, which x2cli -r signs in with,
-# and ui, a read-only one for the console.  The line names the command that
+# and ui, the console's.  The line names the command that
 # prints them, and the log carries no secret.
 - name: Tell where the tokens are
   hosts: localhost

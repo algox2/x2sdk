@@ -37,6 +37,7 @@ dev.target  target:http
 dev.target  target:jkv
 dev.target  target:jlib_x2cli
 dev.target  target:kafka
+dev.target  target:kubex2
 dev.target  target:lib_agg
 dev.target  target:lib_amcdb
 dev.target  target:lib_ams
@@ -117,7 +118,6 @@ dev.target  target:tssamp_rpc
 dev.target  target:tssamp_synth
 dev.target  target:wt
 dev.target  target:x2bench
-dev.target  target:x2benchlaunch
 dev.target  target:x2cdc
 dev.target  target:x2cli
 dev.target  target:x2read

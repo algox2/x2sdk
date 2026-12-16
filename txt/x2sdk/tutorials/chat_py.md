@@ -1,3 +1,7 @@
+---
+order: 13
+---
+
 ## A chat client in Python
 <a href="#a-chat-client-in-python"></a>
 
@@ -141,7 +145,7 @@ if ref is not None and ref.why in (x2_gen.Refusal_why_no_room, x2_gen.Refusal_wh
 ```
 
 A publish that the client refuses returns the refusal at once.  Its `why` is
-one of the constants that `amc` generates into `gen.x2_gen`.  Pubcredit may
+one of the generated constants in `gen.x2_gen`.  Pubcredit may
 take some of the lines only, and the refusal's `seq` names the first one that
 did not go out; a `PubRoom` event publishes the rest.  While the room is not
 open on a connection, no line goes out, and the next `Opened` publishes them.

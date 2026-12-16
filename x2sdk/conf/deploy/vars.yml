@@ -9,8 +9,8 @@ tree: "{{ playbook_dir | dirname | dirname | dirname }}"
 # start the cluster again from its genesis.
 instdir: "{{ tree }}/temp/deploy/{{ cluster }}"
 # The ed25519 host key of each machine the OpenTofu output lists, under the
-# address ssh dials it at.  deploy.yml writes it whole before it logs in
-# anywhere; every ssh to the machines only reads it, and checks strictly.
+# address ssh dials it at.  deploy.yml, or eks-instance.yml on the eks target,
+# writes it whole (instance.yml) before it logs in anywhere; every ssh to the machines only reads it, and checks strictly.
 known_hosts: "{{ instdir }}/known_hosts"
 # The options of every ssh to the machines, Ansible's own logins included.
 ssh_check: "-o UserKnownHostsFile={{ known_hosts }} -o StrictHostKeyChecking=yes"
@@ -23,6 +23,12 @@ cfgfile: "{{ tree }}/x2sdk/conf/cluster/{{ cluster }}.yaml"
 # TLS files by host, both kept here and out of the instance directory (tls.yml).
 tlsca: "{{ instdir }}.ca"
 tlsdir: "{{ instdir }}.tls"
+# The x2db.tlsconf row each node's x2sup takes, whose files are /instance/tls:
+# instance, instanceanon with tls.anon:Y, or empty without tls.  deploy.yml
+# passes it to x2sup, and eks-cluster.yml sets the X2Cluster's spec.node.tlsconf.
+tlsconf: >-
+  {{ ('instanceanon' if cfg.tls.anon | default(false) | bool else 'instance')
+     if cfg.tls is defined else '' }}
 # With users in the cluster file: a token file per user, kept here (users.yml).
 tokendir: "{{ instdir }}.users"
 # The registry of the image, which every host logs in to with registry_user
@@ -63,3 +69,22 @@ x2_caps: [NET_RAW, NET_BIND_SERVICE, IPC_LOCK, NET_ADMIN]
 # the one that runs.
 x2_native: /opt/x2/release
 x2_native_dir: "/opt/x2/{{ x2_tarball | default('') | basename | regex_replace('\\.tar\\.gz$', '') }}"
+# The prefix of a command run in the node of the host's runtime: inside the
+# node's container, or in the release directory under the native runtime.  The
+# command after it starts with env X2INITDIR=/instance, the node's instance.
+x2exec:
+  docker: docker exec -i x2-{{ cluster }}
+  podman: podman exec -i x2-{{ cluster }}
+  kubelet: crictl exec -i $(crictl ps -q --latest --state Running --name '^x2-{{ cluster }}$')
+  native: cd {{ x2_native }} &&
+# A command that prints the id of the node's process when the node runs on the
+# host's runtime, and nothing when it does not.
+x2running:
+  docker: docker ps -q --filter name=^x2-{{ cluster }}$ --filter status=running
+  podman: podman ps -q --filter name=^x2-{{ cluster }}$ --filter status=running
+  kubelet: crictl ps -q --name '^x2-{{ cluster }}$' --state Running
+  native: systemctl show -p MainPID --value x2-{{ cluster }} | grep -v '^0$' || true
+# The seconds that deploy.yml's roll waits, after it runs a host's node, for
+# x2diag gateway to read every node up and every gateway answering; when they
+# pass, the deploy stops with x2diag's verdict.
+roll_timeout: 600

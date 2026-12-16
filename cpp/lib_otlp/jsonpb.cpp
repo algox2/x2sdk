@@ -55,7 +55,7 @@ static bool ReadFieldQ(strptr field, strptr nsset) {
 void lib_otlp::JsonpbInit() {
     tempstr nsset(ReadNsSet());
     ind_beg(_db_fpbuf_curs, fpbuf, _db) if (ReadFieldQ(fpbuf.field, nsset)) {
-        lib_pb::PbkeyAdd(fpbuf.field, fpbuf.field_number, fpbuf.pb_type, fpbuf.packed);
+        lib_pb::PbkeyAdd(fpbuf.field, fpbuf.field_number, fpbuf.pb_type, fpbuf.packed, "");
     }ind_end;
     ind_beg(_db_fpbufjson_curs, fpbufjson, _db) if (fpbufjson.json == "hex" && ReadFieldQ(fpbufjson.field, nsset)) {
         lib_pb::PbkeyHex(fpbufjson.field);

@@ -496,7 +496,9 @@ namespace x2bench { // update-hdr
     // Cmdline for an x2cli invocation targeting the bench's cluster: set the
     // orchestrator's -gw on X2CLI so every helper query lands on the cluster the bench
     // runs against and not whatever GuessGw picks from the local environment, and its
-    // -tlsconf, since the helper sends the bench's token over the same dial.
+    // -tlsconf, since the helper sends the bench's token over the same dial.  The helper
+    // asks for the run's -hbtimeout, as every connection of the run does: it is a
+    // single-threaded client too, and a disk that stalls its writes stops its loop as long.
     tempstr X2cliCmdline(command::x2cli &x2cli);
 
     // Ask the addressed cluster for its name and keep it in _db.clustername.  This is

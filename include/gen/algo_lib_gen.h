@@ -172,8 +172,6 @@ namespace algo_lib { struct _db_bh_timehook_curs; }
 namespace algo_lib { struct _db_imtable_curs; }
 namespace algo_lib { struct _db_watchgroup_curs; }
 namespace algo_lib { struct _db_dispsigcheck_curs; }
-namespace algo_lib { struct _db_exec_args_curs; }
-namespace algo_lib { struct _db_dirstack_curs; }
 namespace algo_lib { struct _db_imdb_curs; }
 namespace algo_lib { struct _db_logcat_curs; }
 namespace algo_lib { struct _db_errns_curs; }
@@ -236,6 +234,7 @@ namespace algo_lib { // gen:ns_gsymbol
     extern const char* dev_envvar_ABT_SELFBUILD; // "ABT_SELFBUILD"
     extern const char* dev_envvar_ACR_COMPL_DEBUG_LOG; // "ACR_COMPL_DEBUG_LOG"
     extern const char* dev_envvar_ALGOFATALDIR; // "ALGOFATALDIR"
+    extern const char* dev_envvar_ALGOFATALPID; // "ALGOFATALPID"
     extern const char* dev_envvar_ALGO_DIE_WITH; // "ALGO_DIE_WITH"
     extern const char* dev_envvar_ALL_PROXY; // "ALL_PROXY"
     extern const char* dev_envvar_ATF_UNIT_TSCFREQKHZ; // "ATF_UNIT_TSCFREQKHZ"
@@ -1426,6 +1425,7 @@ struct FDb { // algo_lib.FDb: In-memory database for algo_lib
     i32                               exit_code;                                     //   0  Unix exit code from main program. 0 = success
     u32                               n_temp;                                        //   0
     u32                               last_signal;                                   //   0  Value of last signal (used by SetupExitSignals)
+    i32                               fatalerr_pid;                                  //   0  getpid() at FatalRecordInit; a fork that did not exec has another pid and writes no record or core. Precedes _db
     algo::SchedTime                   next_loop;                                     //
     algo::SchedTime                   limit;                                         //   0x7fffffffffffffff  Main loop clock limit
     algo::SchedTime                   clock;                                         // Most recent cpu clock value
@@ -1475,12 +1475,7 @@ struct FDb { // algo_lib.FDb: In-memory database for algo_lib
     i32                               ind_logcat_buckets_n;                          // number of elements in bucket array
     i32                               ind_logcat_n;                                  // number of elements in the hash table
     algo::cstring                     tstamp_fmt;                                    //   "%Y/%m/%dT%H:%M:%S.%.6X "
-    algo::cstring*                    exec_args_elems;                               // pointer to elements
-    u64                               exec_args_n;                                   // number of elements in array
-    u64                               exec_args_max;                                 // max. capacity of array before realloc
-    algo::cstring*                    dirstack_elems;                                // pointer to elements
-    u64                               dirstack_n;                                    // number of elements in array
-    u64                               dirstack_max;                                  // max. capacity of array before realloc
+    algo::StringAry                   dirstack;                                      // Directory stack for PushDir/PopDir
     alignas(algo_lib::FImdb) u8       imdb_data[sizeof(algo_lib::FImdb) * 64];       // place for data
     i32                               imdb_n;                                        // number of elems current in existence
     enum { imdb_max = 64 };
@@ -1502,6 +1497,7 @@ struct FDb { // algo_lib.FDb: In-memory database for algo_lib
     algo::ImdbStepFcn                 step_call_idle_elems[64];                      // fixed array
     i64                               wire_alloc;                                    //   0  Bytes of repeated elements the outermost wire decode has allocated
     i64                               wire_alloc_max;                                //   (i64(1) << 28)  Most bytes of repeated elements one outermost wire decode may allocate
+    algo::cstring                     fatalerr_coredir;                              // Directory <ALGOFATALDIR>/<host pid>.core, zero-terminated; the signal handler makes and enters it, so a core lands there
     u64                               step_armed_idle;                               //   0  Armed steps of the idle band, a bit each, that want a call
     u32                               step_armed_idle_credit;                        // algo_lib.FDb.step_armed_idle                                                                                                            Calls the step's rate has earned and not spent
     i32                               exit_signal;                                   //   0  Signal that terminated the last exported child; 0 when it exited
@@ -2127,168 +2123,6 @@ void                 ind_logcat_Reserve(int n) __attribute__((nothrow));
 // func:algo_lib.FDb.ind_logcat.AbsReserve
 void                 ind_logcat_AbsReserve(int n) __attribute__((nothrow));
 
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:algo_lib.FDb.exec_args.Addary
-algo::aryptr<algo::cstring> exec_args_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:algo_lib.FDb.exec_args.Alloc
-algo::cstring&       exec_args_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:algo_lib.FDb.exec_args.AllocAt
-algo::cstring&       exec_args_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:algo_lib.FDb.exec_args.AllocN
-algo::aryptr<algo::cstring> exec_args_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:algo_lib.FDb.exec_args.AllocNAt
-algo::aryptr<algo::cstring> exec_args_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:algo_lib.FDb.exec_args.EmptyQ
-inline bool          exec_args_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:algo_lib.FDb.exec_args.Find
-inline algo::cstring* exec_args_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:algo_lib.FDb.exec_args.Getary
-inline algo::aryptr<algo::cstring> exec_args_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:algo_lib.FDb.exec_args.Last
-inline algo::cstring* exec_args_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:algo_lib.FDb.exec_args.Max
-inline i64           exec_args_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:algo_lib.FDb.exec_args.N
-inline i64           exec_args_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:algo_lib.FDb.exec_args.Remove
-void                 exec_args_Remove(u64 i) __attribute__((nothrow));
-// func:algo_lib.FDb.exec_args.RemoveAll
-void                 exec_args_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:algo_lib.FDb.exec_args.RemoveLast
-void                 exec_args_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:algo_lib.FDb.exec_args.Reserve
-inline void          exec_args_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:algo_lib.FDb.exec_args.AbsReserve
-void                 exec_args_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:algo_lib.FDb.exec_args.qFind
-inline algo::cstring& exec_args_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:algo_lib.FDb.exec_args.qLast
-inline algo::cstring& exec_args_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:algo_lib.FDb.exec_args.rowid_Get
-inline u64           exec_args_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:algo_lib.FDb.exec_args.AllocNVal
-algo::aryptr<algo::cstring> exec_args_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:algo_lib.FDb.exec_args.ReadStrptrMaybe
-bool                 exec_args_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:algo_lib.FDb.exec_args.Insary
-void                 exec_args_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:algo_lib.FDb.exec_args.RemRegion
-void                 exec_args_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
-
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:algo_lib.FDb.dirstack.Addary
-algo::aryptr<algo::cstring> dirstack_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:algo_lib.FDb.dirstack.Alloc
-algo::cstring&       dirstack_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:algo_lib.FDb.dirstack.AllocAt
-algo::cstring&       dirstack_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:algo_lib.FDb.dirstack.AllocN
-algo::aryptr<algo::cstring> dirstack_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:algo_lib.FDb.dirstack.AllocNAt
-algo::aryptr<algo::cstring> dirstack_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:algo_lib.FDb.dirstack.EmptyQ
-inline bool          dirstack_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:algo_lib.FDb.dirstack.Find
-inline algo::cstring* dirstack_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:algo_lib.FDb.dirstack.Getary
-inline algo::aryptr<algo::cstring> dirstack_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:algo_lib.FDb.dirstack.Last
-inline algo::cstring* dirstack_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:algo_lib.FDb.dirstack.Max
-inline i64           dirstack_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:algo_lib.FDb.dirstack.N
-inline i64           dirstack_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:algo_lib.FDb.dirstack.Remove
-void                 dirstack_Remove(u64 i) __attribute__((nothrow));
-// func:algo_lib.FDb.dirstack.RemoveAll
-void                 dirstack_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:algo_lib.FDb.dirstack.RemoveLast
-void                 dirstack_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:algo_lib.FDb.dirstack.Reserve
-inline void          dirstack_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:algo_lib.FDb.dirstack.AbsReserve
-void                 dirstack_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:algo_lib.FDb.dirstack.qFind
-inline algo::cstring& dirstack_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:algo_lib.FDb.dirstack.qLast
-inline algo::cstring& dirstack_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:algo_lib.FDb.dirstack.rowid_Get
-inline u64           dirstack_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:algo_lib.FDb.dirstack.AllocNVal
-algo::aryptr<algo::cstring> dirstack_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:algo_lib.FDb.dirstack.ReadStrptrMaybe
-bool                 dirstack_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:algo_lib.FDb.dirstack.Insary
-void                 dirstack_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:algo_lib.FDb.dirstack.RemRegion
-void                 dirstack_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
-
 // Allocate memory for new default row.
 // If out of memory, process is killed.
 // func:algo_lib.FDb.imdb.Alloc
@@ -2597,28 +2431,6 @@ inline algo_lib::FDispsigcheck& _db_dispsigcheck_curs_Access(_db_dispsigcheck_cu
 // Set all fields to initial values.
 // func:algo_lib.FDb..Init
 void                 FDb_Init();
-// proceed to next item
-// func:algo_lib.FDb.exec_args_curs.Next
-inline void          _db_exec_args_curs_Next(_db_exec_args_curs &curs) __attribute__((nothrow));
-// func:algo_lib.FDb.exec_args_curs.Reset
-inline void          _db_exec_args_curs_Reset(_db_exec_args_curs &curs, algo_lib::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:algo_lib.FDb.exec_args_curs.ValidQ
-inline bool          _db_exec_args_curs_ValidQ(_db_exec_args_curs &curs) __attribute__((nothrow));
-// item access
-// func:algo_lib.FDb.exec_args_curs.Access
-inline algo::cstring& _db_exec_args_curs_Access(_db_exec_args_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:algo_lib.FDb.dirstack_curs.Next
-inline void          _db_dirstack_curs_Next(_db_dirstack_curs &curs) __attribute__((nothrow));
-// func:algo_lib.FDb.dirstack_curs.Reset
-inline void          _db_dirstack_curs_Reset(_db_dirstack_curs &curs, algo_lib::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:algo_lib.FDb.dirstack_curs.ValidQ
-inline bool          _db_dirstack_curs_ValidQ(_db_dirstack_curs &curs) __attribute__((nothrow));
-// item access
-// func:algo_lib.FDb.dirstack_curs.Access
-inline algo::cstring& _db_dirstack_curs_Access(_db_dirstack_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:algo_lib.FDb.imdb_curs.Reset
 inline void          _db_imdb_curs_Reset(_db_imdb_curs &curs, algo_lib::FDb &parent) __attribute__((nothrow));
@@ -2836,6 +2648,8 @@ struct FProc { // algo_lib.FProc
     bool                reaper;         //   false  run child under an init that kills every descendant with it
     i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
     bool                closefd;        //   false  close every descriptor above 2 in the child before exec
+    u32                 corelimitmb;    //   0  optional child core file ceiling MB (10^6): RLIMIT_CORE before exec, soft and hard; 0 = leave inherited
+    algo::cstring       fataldir;       // Directory where the child writes its fatal record and core, for a parent that reaps it; empty: none
     // func:algo_lib.FProc..Ctor
     inline               FProc() __attribute__((nothrow));
     // func:algo_lib.FProc..Dtor
@@ -3747,6 +3561,9 @@ struct Spawn { // algo_lib.Spawn: A child process to start and exec, described i
     i32                 ppid;           //   0  Pid of the parent, for the child's death check
     i32                 errfd;          //   -1  Pipe end the child writes a failed step's errno into; closes at exec
     algo::I32RangeAry   coreaffinity;   // CPUs the child may run on, set before exec; empty = inherit the parent's
+    i64                 corelimitmb;    //   0  RLIMIT_CORE of the child in MB, soft and hard; 0 = inherit the parent's
+    algo::StringAry     env;            // Environment of the child, each entry NAME=VALUE; empty: the parent's
+    algo::cstring       pidenv;         // With env: a variable the child adds, set to its own pid, before the exec; empty: none
     // func:algo_lib.Spawn..Ctor
     inline               Spawn() __attribute__((nothrow));
 };
@@ -4042,24 +3859,6 @@ struct _db_dispsigcheck_curs {// cursor
     algo_lib::FDb *parent;
     i64 index;
     _db_dispsigcheck_curs(){ parent=NULL; index=0; }
-};
-
-
-struct _db_exec_args_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_exec_args_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct _db_dirstack_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_dirstack_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

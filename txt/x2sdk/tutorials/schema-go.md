@@ -1,5 +1,9 @@
-## Tutorial: typed records in Go
-<a href="#tutorial-typed-records-in-go"></a>
+---
+order: 21
+---
+
+## Typed records in Go
+<a href="#typed-records-in-go"></a>
 
 The [schema guide](/txt/x2sdk/guides/schema.md) gives a stream's records a
 schema from the shell, with `x2write` and `x2read`.  This tutorial does the same

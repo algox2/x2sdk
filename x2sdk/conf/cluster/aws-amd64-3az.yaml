@@ -1,0 +1,40 @@
+# Three EC2 r7a.xlarge hosts (x86), one in each of the AZs us-east-2a, 2b and 2c, with
+# three ENIs and one EBS volume each.
+# Every address is private in the VPC.  Each network's cidr is a supernet of its per-AZ
+# subnets: with three AZs each /24 splits into four /26s, and AZ i gets the i-th, so 2a
+# has .0/26, 2b .64/26 and 2c .128/26.  A host lies in the AZ whose subnets hold its
+# addresses.  Each node's zone names its host's AZ, and x2topo keeps a copy of each
+# partition in each zone.
+# r7a.xlarge (4 vCPU, 32 GiB) takes four ENIs: the primary and the three x2 ENIs.
+# The name has no p: perf stays N, so the module processes sleep when idle.
+# Check it with: x2topo -cfg:aws-amd64-3az -check > /dev/null
+name: aws-amd64-3az
+hostsize: r7a.xlarge
+memgb: 32
+devtype: ec2
+cmtpernode: 1
+txnpernode: 1
+gwpernode: 1
+ncmt: 3
+portbase: 21000
+npart: 3
+# Each partition store keeps retmb MB, and x2topo -check refuses a retmb its drives do not
+# hold (each store up to twice retmb with a cut, within 80% of the drive).
+retmb: 4000
+rxcachemb: 1024
+cmtcachemb: 512
+boardmb: 256
+networks:
+  ctrl: {cidr: 10.20.1.0/24}
+  int: {cidr: 10.20.3.0/24}
+  ext: {cidr: 10.20.2.0/24}
+disks:
+  commit: [aws-amd64-3az.x2.data1]
+hosts:
+  - {name: h1, ctrl: 10.20.1.11, int: 10.20.3.11, ext: 10.20.2.11, drives: [{device: sdf, size: 50G, mount: /mnt/data-1, label: x2.data1}]}
+  - {name: h2, ctrl: 10.20.1.75, int: 10.20.3.75, ext: 10.20.2.75, drives: [{device: sdf, size: 50G, mount: /mnt/data-1, label: x2.data1}]}
+  - {name: h3, ctrl: 10.20.1.139, int: 10.20.3.139, ext: 10.20.2.139, drives: [{device: sdf, size: 50G, mount: /mnt/data-1, label: x2.data1}]}
+nodes:
+  - {host: h1, zone: us-east-2a}
+  - {host: h2, zone: us-east-2b}
+  - {host: h3, zone: us-east-2c}

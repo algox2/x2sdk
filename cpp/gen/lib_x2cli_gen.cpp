@@ -39,6 +39,8 @@
 #include "include/gen/lib_avro_gen.inl.h"
 #include "include/gen/x2db_gen.h"
 #include "include/gen/x2db_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"

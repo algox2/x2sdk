@@ -3329,6 +3329,10 @@ void                 comptest_amc_BadPbufOneof();
 // this function is 'extrn' and implemented by user
 void                 comptest_amc_BadPbufPacked();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_amc_BadPbufPresence
+// this function is 'extrn' and implemented by user
+void                 comptest_amc_BadPbufPresence();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_amc_BadPbufStore
 // this function is 'extrn' and implemented by user
 void                 comptest_amc_BadPbufStore();

@@ -12,7 +12,13 @@
 # - hugepages: it maps the host's huge pages;
 # - volumes: host:container[:ro] mounts;
 # - once: it runs to completion, and the play fails when it fails.  Else it
-#   runs for good: the runtime starts it at boot and again when it exits.
+#   runs for good: the runtime starts it at boot and again when it exits;
+# - pod, tlsconf, apps: under the kubelet, the static pod kubex2 prints in place
+#   of the keys above (node, tune or console), the node's x2db.tlsconf row, and
+#   the cluster file's apps, which only the kubelet's node pod carries;
+# - stop: stop the running container that this run would replace, and start
+#   nothing.  node.yml runs the file so in check mode, which reports whether the
+#   run would create, recreate or start the container, before it runs x2tune.
 #
 # podman needs no grant for huge pages.
 
@@ -34,3 +40,11 @@
     state: started
   register: run
   changed_when: run.changed and not ctr.once | default(false)
+
+- name: Stop {{ ctr.name }}, which this run replaces
+  ansible.builtin.command:
+    cmd: podman stop {{ ctr.name }}
+  check_mode: false
+  register: stop
+  failed_when: stop.rc != 0 and 'no such container' not in stop.stderr | lower
+  when: ctr.stop | default(false) and run is changed

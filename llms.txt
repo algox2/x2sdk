@@ -14,6 +14,7 @@ AGENTS.md at the top, and the AGENTS.md of each client other than C++.
 - [Getting started](txt/x2sdk/getting-started.md): tutorials from a local X2 to a program of your own, then the samples
 - [A local X2](txt/x2sdk/tutorials/tut01.md): start a one-node X2 and stop it
 - [Writing and reading a stream](txt/x2sdk/tutorials/tut02.md): streams from the shell
+- [Your first client](txt/x2sdk/tutorials/tut03.md): a TypeScript program that makes a stream, writes a record and reads it back
 
 ## Clients
 
@@ -27,8 +28,11 @@ AGENTS.md at the top, and the AGENTS.md of each client other than C++.
 - [Typed records in Python](txt/x2sdk/tutorials/schema_py.md): the same program with the py/x2 client
 - [Typed records in TypeScript](txt/x2sdk/tutorials/schema-ts.md): the same program with the ts/lib_x2cli client
 - [Typed records in Java](txt/x2sdk/tutorials/schema-java.md): the same program with the java/x2 client
-- [A client in C++](txt/x2sdk/tutorials/tut03.md): lib_x2cli, the client every tool uses
+- [A checkpointing userproc in Rust](txt/x2sdk/tutorials/ckpt-rs.md): a userproc on x2::Ckpt that resumes from its checkpoint
+- [OpenACR: the framework under X2](txt/x2sdk/advanced/openacr.md): optional; what OpenACR is and how to start a program from a sample
+- [A client in C++ with OpenACR](txt/x2sdk/advanced/openacr-client.md): lib_x2cli, the client every tool uses
 - [How X2 clients are built](txt/x2sdk/README.md#apps-on-x2): the x2cli library and the event loop of every client
+- [What each client supports](txt/x2sdk/reference/languages.md): the feature table of the C++, TypeScript, Go, Python, Rust and Java clients
 - [Go client reference](txt/x2sdk/reference/go.md): the event loop, the client's calls, the events and the errors
 - [Rust client reference](txt/x2sdk/reference/rs.md): the event loop, the client's calls, the events and the errors
 - [Python client reference](txt/x2sdk/reference/py.md): the event loop, the client's calls, the events and the errors

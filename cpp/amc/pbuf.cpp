@@ -243,7 +243,37 @@ static bool SharedPmaskQ(amc::FFpbufcase &fpbufcase) {
 
 // -----------------------------------------------------------------------------
 
-// Check that the variants of every oneof share one presence mask.  A oneof is a
+// True if GuardExpr gives singular FIELD of pb_type PBTYPE a guard: a pmask member is
+// guarded by its presence bit, and under IMPLICIT_PRESENCE a scalar by its zero-value
+// test.  A submessage outside a pmask has none, since an empty submessage is still bytes.
+static bool GuardQ(amc::FField &field, amc::FPbtype &pbtype, bool implicit_presence) {
+    return c_pmaskfld_member_N(field) > 0 || (implicit_presence && pbtype.pbtype != "message");
+}
+
+// True if the encoder writes singular FIELD only under a guard: GuardExpr gives it one,
+// and no dmmeta.fpbufalways row declares it always written.
+static bool EncodeGuardQ(amc::FField &field, amc::FPbtype &pbtype, bool implicit_presence) {
+    return !field.c_fpbufalways && GuardQ(field,pbtype,implicit_presence);
+}
+
+// True if FIELD is a singular pb_type:message field of a valid shape that the encoder
+// writes with no guard (GuardQ) and that is no oneof variant (amc.pbuf_oneof reports
+// those) or dmmeta.fpbufalways field, which the encoder writes unguarded on purpose.
+// The encoder writes an unset one as a present zero-length submessage and the peer
+// reads it as set.  GuardQ gets implicit_presence false, which is exact here: it
+// guards a message field only through a pmask member.
+// A field CheckPbufField refuses for its arg or reftype draws only that report.
+static bool UnguardedSubmsgQ(amc::FField &field) {
+    amc::FPbtype *pbtype = field.c_fpbuf ? amc::ind_pbtype_Find(field.c_fpbuf->pb_type) : NULL;
+    bool singular = field.reftype == dmmeta_Reftype_reftype_Val || field.reftype == dmmeta_Reftype_reftype_Bitfld;
+    return pbtype && pbtype->pbtype == "message" && singular && field.p_arg->c_cpbuf
+        && !field.c_fpbufcase
+        && !field.c_fpbufalways
+        && !GuardQ(field,*pbtype,false);
+}
+
+// Check that the codec can tell an unset field from a set one where the wire cannot.
+// The variants of every oneof share one presence mask.  A oneof is a
 // union: at most one variant may be set, and the encoder must write at most one.
 // With variants a and b and no mask, the encoder guards each field with the proto3
 // default test, so a record with both nonzero writes both field numbers and the peer
@@ -251,15 +281,28 @@ static bool SharedPmaskQ(amc::FFpbufcase &fpbufcase) {
 // sibling bits a store clears live on the mask it writes.
 // So the mutual exclusion lives in one mask: a store sets the variant's bit and
 // clears every sibling's bit on that mask, and the encoder's presence guard is true
-// for at most one.  This runs after gen_pmask, which derives the mask's member set
-// (a pmaskfld with no member rows takes every field of the ctype).
-void amc::gen_check_pbufcase() {
+// for at most one.
+// A singular submessage is a pmask member, a oneof variant, or named by
+// dmmeta.fpbufalways, which declares it always written (UnguardedSubmsgQ).
+// This runs after gen_pmask, which derives the mask's member set (a pmaskfld with no
+// member rows takes every field of the ctype); gen_check_pbuf runs before it, so
+// the presence checks live here.
+void amc::gen_check_pbufpresence() {
     ind_beg(amc::_db_fpbufcase_curs,fpbufcase,amc::_db) {
         if (FirstCaseQ(fpbufcase) && !SharedPmaskQ(fpbufcase)) {
             prerr("amc.pbuf_oneof"
                   <<Keyval("fpbufcase",fpbufcase.fpbufcase)
                   <<Keyval("ctype",fpbufcase.p_field->p_ctype->ctype)
                   <<Keyval("comment","every variant of a oneof must be a member of one shared pmask; without it the encoder writes every non-default variant"));
+            algo_lib::_db.exit_code++;
+        }
+    }ind_end;
+    ind_beg(amc::_db_fpbuf_curs,fpbuf,amc::_db) {
+        amc::FField *field = amc::ind_field_Find(fpbuf.field);
+        if (field && UnguardedSubmsgQ(*field)) {
+            prerr("amc.pbuf_presence"
+                  <<Keyval("field",fpbuf.field)
+                  <<Keyval("comment","a singular pb_type:message field needs a pmask member, or a dmmeta.fpbufalways row; without either the encoder writes an unset submessage as a present empty one"));
             algo_lib::_db.exit_code++;
         }
     }ind_end;
@@ -276,7 +319,7 @@ static tempstr GuardExpr(algo_lib::Replscope &R, amc::FField &field, amc::FPbtyp
     tempstr ret;
     if (c_pmaskfld_member_N(field) > 0) {
         ret << PresentQExpr(field,"parent");
-    } else if (implicit_presence && pbtype.pbtype != "message") {
+    } else if (GuardQ(field,pbtype,implicit_presence)) {
         ret << Subst(R,pbtype.nondflt);
     }
     return ret;
@@ -336,20 +379,50 @@ static void EmitDecode(algo_lib::Replscope &R, amc::FFunc &func, amc::FPbtype &p
     }
 }
 
-// Emit the read of one value of FIELD into its record 'parent': from the wire when JSON
-// is false, from the lib_json node $node when it is true.  A repeated field allocates an
-// element and counts the bytes its array reserved for it, which grow by doubling from four
-// elements (algo_lib::WireDecodeAlloc); a singular field with no member of its
-// own, or one whose Set does more than store, is read into a temporary and stored through
-// its Set, a message merging into the value it held; a field with a presence bit is
-// marked present.  R must set $buf or $node, $fldname and $Argtype.
+// Emit the read of one value into $fldval: from the wire when JSON is false, from the
+// lib_json node $node when it is true.  The read clears ok on a failure.
+static void EmitRead(algo_lib::Replscope &R, amc::FFunc &func, amc::FField &field, amc::FPbtype &pbtype, bool json) {
+    if (!json) {
+        EmitDecode(R,func,pbtype);
+    } else if (pbtype.pbtype == "message") {
+        Ins(&R,func.body,"ok = ok && $Argtype_JsonDecode($node,$fldval);");
+    } else {
+        Set(R,"$Form",JsonForm(field,pbtype));
+        Set(R,"$decval",pbtype.decval);
+        Ins(&R,func.body,"ok = ok && lib_pb::JsonRead$Form($node,$decval);");
+    }
+}
+
+// Emit the read of one element of repeated FIELD (EmitRead) into a new last element of
+// its array in record 'parent', removed again when the read fails, so a failed read
+// leaves the array as it was.  The bytes the array reserved for the element count
+// against the decode's allocation bound; the array grows by doubling from four
+// elements (algo_lib::WireDecodeAlloc).  Called with ok true.
+static void EmitAppend(algo_lib::Replscope &R, amc::FFunc &func, amc::FField &field, amc::FPbtype &pbtype, bool json) {
+    Ins(&R,func.body,"u64 $fldname_max0 = parent.$fldname_max;");
+    Ins(&R,func.body,"$Argtype &$fldname_new = $fldname_Alloc(parent);");
+    Set(R,"$fldval","$fldname_new");
+    EmitRead(R,func,field,pbtype,json);
+    Ins(&R,func.body,"ok = ok && algo_lib::WireDecodeAlloc(i64(parent.$fldname_max - $fldname_max0) * i64(sizeof($Argtype)));");
+    Ins(&R,func.body,"if (!ok) {");
+    Ins(&R,func.body,"$fldname_RemoveLast(parent);");
+    Ins(&R,func.body,"}");
+}
+
+// Emit the read of one value of FIELD into its record 'parent' (EmitRead).  A repeated
+// field appends an element (EmitAppend); a singular field with no member of its own, or
+// one whose Set does more than store, is read into a temporary and stored through its
+// Set, a message merging into the value it held; a field with a presence bit is marked
+// present.  The store and the mark happen only after a good read, so a cut message
+// marks no field present that it did not carry whole.  A field read in place keeps
+// what a failed read wrote into it.  R must set $buf or $node, $fldname and $Argtype.
 static void EmitStore(algo_lib::Replscope &R, amc::FFunc &func, amc::FField &field, amc::FPbtype &pbtype, bool json) {
     bool repeated = field.reftype == dmmeta_Reftype_reftype_Tary;
     bool need_set = !repeated && amc::StoreViaSetQ(field);
     bool set_marks_present = need_set && amc::SetMarksPresentQ(field);
+    bool mark_present = c_pmaskfld_member_N(field) > 0 && !set_marks_present;
     if (repeated) {
-        Set(R,"$fldval",tempstr() << name_Get(field) << "_Alloc(parent)");
-        Ins(&R,func.body,"u64 $fldname_max0 = parent.$fldname_max;");
+        EmitAppend(R,func,field,pbtype,json);
     } else if (need_set) {
         tempstr decl;
         decl << Subst(R,"$Argtype $fldname_tmp");
@@ -360,26 +433,20 @@ static void EmitStore(algo_lib::Replscope &R, amc::FFunc &func, amc::FField &fie
         }
         Ins(&R,func.body,tempstr() << decl << ";");
         Set(R,"$fldval","$fldname_tmp");
+        EmitRead(R,func,field,pbtype,json);
     } else {
         Set(R,"$fldval",tempstr() << "parent." << name_Get(field));
+        EmitRead(R,func,field,pbtype,json);
     }
-    if (!json) {
-        EmitDecode(R,func,pbtype);
-    } else if (pbtype.pbtype == "message") {
-        Ins(&R,func.body,"ok = ok && $Argtype_JsonDecode($node,$fldval);");
-    } else {
-        Set(R,"$Form",JsonForm(field,pbtype));
-        Set(R,"$decval",pbtype.decval);
-        Ins(&R,func.body,"ok = ok && lib_pb::JsonRead$Form($node,$decval);");
-    }
-    if (repeated) {
-        Ins(&R,func.body,"ok = ok && algo_lib::WireDecodeAlloc(i64(parent.$fldname_max - $fldname_max0) * i64(sizeof($Argtype)));");
-    }
-    if (need_set) {
-        Ins(&R,func.body,tempstr() << AssignExpr(field,"parent",Subst(R,"$fldname_tmp"),false) << ";");
-    }
-    if (c_pmaskfld_member_N(field) > 0 && !set_marks_present) {
-        SetPresent(func,"parent",field);
+    if (need_set || mark_present) {
+        Ins(&R,func.body,"if (ok) {");
+        if (need_set) {
+            Ins(&R,func.body,tempstr() << AssignExpr(field,"parent",Subst(R,"$fldname_tmp"),false) << ";");
+        }
+        if (mark_present) {
+            SetPresent(func,"parent",field);
+        }
+        Ins(&R,func.body,"}");
     }
 }
 
@@ -420,7 +487,7 @@ static void EmitEncodeField(algo_lib::Replscope &R, amc::FFunc &func, amc::FFiel
         // Singular field: read through FieldvalExpr, which routes bitfld/fbigend/fldfunc
         // fields through their Get accessor
         Set(R,"$fldval",FieldvalExpr(field.p_ctype,field,"parent"));
-        tempstr guard = field.c_fpbufalways ? tempstr() : GuardExpr(R,field,pbtype,implicit_presence);
+        tempstr guard = EncodeGuardQ(field,pbtype,implicit_presence) ? GuardExpr(R,field,pbtype,implicit_presence) : tempstr();
         if (ch_N(guard)) {
             Ins(&R,func.body,tempstr() << "if (" << guard << ") {");
         }
@@ -496,14 +563,13 @@ void amc::PbufCodec(int dir) {
                         Ins(&R,func.body,"ok = ok && lib_pb::DecodeSubmsg($buf,$fldname_packed);");
                         Set(R,"$buf","$fldname_packed");
                         Ins(&R,func.body,"while (ok && elems_N($buf) > 0) {");
-                        Set(R,"$fldval",tempstr() << name_Get(field) << "_Alloc(parent)");
-                        Ins(&R,func.body,"u64 $fldname_max0 = parent.$fldname_max;");
-                        EmitDecode(R,func,*pbtype);
-                        Ins(&R,func.body,"ok = ok && algo_lib::WireDecodeAlloc(i64(parent.$fldname_max - $fldname_max0) * i64(sizeof($Argtype)));");
+                        EmitAppend(R,func,field,*pbtype,false);
                         Ins(&R,func.body,"}");
                         Set(R,"$buf","buf");
                         if (has_pmask) {
+                            Ins(&R,func.body,"if (ok) {");
                             SetPresent(func,"parent",field);
+                            Ins(&R,func.body,"}");
                         }
                         Ins(&R,func.body,"} else if (pb_wire_type == $wiretype) {");
                         EmitStore(R,func,field,*pbtype,false);
@@ -903,5 +969,144 @@ void amc::tfunc_Ns_PbufDecodeTuple() {
                          "    if (ok) {\n"
                          "        $Name_Print(msg, out);\n"
                          "    }");
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// True when NS loads ssimfile amcdb.pbtype by gstatic and can call lib_pb, whose codec functions
+// the generated dispatch by protobuf type calls (Ns.PbtypeDecode, Ns.PbtypeJsonEncode, Ns.PbtypeText).
+static bool PbtypeNsQ(amc::FNs &ns) {
+    bool rows = false;
+    bool codec = ns.ns == "lib_pb";
+    ind_beg(amc::ns_c_gstatic_curs, gstatic, ns) {
+        amc::FCtype *base = amc::GetBaseType(*gstatic.p_field->p_arg, NULL);
+        rows = rows || (base && base->c_ssimfile && base->c_ssimfile->ssimfile == "amcdb.pbtype");
+    }ind_end;
+    if (ns.c_target) {
+        ind_beg(amc::target_c_targdep_curs, targdep, *ns.c_target) {
+            codec = codec || targdep.p_parent->target == "lib_pb";
+        }ind_end;
+    }
+    return rows && codec;
+}
+
+// Return the C++ type a value of PBTYPE reads into: its argtype, or i32 for enum, whose
+// argtype is the field's own enum and whose wire and JSON form are int32's.
+static tempstr PbtypeCpptype(amc::FPbtype &pbtype) {
+    amc::FCtype *ctype = ch_N(pbtype.argtype) > 0 ? amc::ind_ctype_Find(pbtype.argtype) : NULL;
+    return ctype ? tempstr() << ctype->cpp_type : tempstr() << "i32";
+}
+
+// Emit the decoder of one value of any protobuf type, by its descriptor.proto number: a
+// length-delimited type into STR, unread; a real into D; any other scalar into I.
+void amc::tfunc_Ns_PbtypeDecode() {
+    amc::FNs &ns = *amc::_db.genctx.p_ns;
+    if (PbtypeNsQ(ns)) {
+        algo_lib::Replscope R;
+        // the codec functions are lib_pb's hand-written ones, so only the cpp includes their header,
+        // which includes the generated one
+        *ns.cpp << "#include \"include/lib_pb.h\"" << eol;
+        *ns.cpp << "#include \"include/lib_pb.inl.h\"" << eol;
+        amc::FFunc &func = amc::CreateCurFunc();
+        Ins(&R, func.comment, "Decode one value of the protobuf type whose descriptor.proto number is DESCNUM off the front of BUF:");
+        Ins(&R, func.comment, "a string, bytes or message into STR, a float or double into D, any other scalar into I.");
+        Ins(&R, func.comment, "Return false for bytes that do not decode or a number of no type.");
+        Ins(&R, func.proto, "PbtypeDecode()", false);
+        AddRetval(func, "bool", "ok", "false");
+        AddProtoArg(func, "u8", "descnum");
+        AddProtoArg(func, "algo::memptr&", "buf");
+        AddProtoArg(func, "i64&", "i");
+        AddProtoArg(func, "double&", "d");
+        AddProtoArg(func, "algo::memptr&", "str");
+        Ins(&R, func.body, "switch (descnum) {");
+        ind_beg(amc::_db_pbtype_curs, pbtype, amc::_db) {
+            Set(R, "$descnum", tempstr() << pbtype.descnum);
+            Set(R, "$Suffix", pbtype.suffix);
+            Set(R, "$Cpptype", PbtypeCpptype(pbtype));
+            Set(R, "$slot", pbtype.json == "real" ? "d" : "i");
+            Set(R, "$Slottype", pbtype.json == "real" ? "double" : "i64");
+            Set(R, "$pbtype", pbtype.pbtype);
+            Ins(&R, func.body, "case $descnum: { // $pbtype");
+            if (pbtype.wire_type == 2) {
+                Ins(&R, func.body, "    ok = lib_pb::DecodeSubmsg(buf, str);");
+            } else {
+                Ins(&R, func.body, "    $Cpptype value = $Cpptype();");
+                Ins(&R, func.body, "    ok = lib_pb::Decode$Suffix(buf, value);");
+                Ins(&R, func.body, "    $slot = $Slottype(value);");
+            }
+            Ins(&R, func.body, "} break;");
+        }ind_end;
+        Ins(&R, func.body, "default: break;");
+        Ins(&R, func.body, "}");
+    }
+}
+
+// Emit the encoder of the JSON value of any protobuf scalar type, by its descriptor.proto
+// number: the type's JSON form reads the value, and its codec writes it.
+void amc::tfunc_Ns_PbtypeJsonEncode() {
+    amc::FNs &ns = *amc::_db.genctx.p_ns;
+    if (PbtypeNsQ(ns)) {
+        algo_lib::Replscope R;
+        amc::FFunc &func = amc::CreateCurFunc();
+        Ins(&R, func.comment, "Read NODE as the JSON value of the protobuf scalar type whose descriptor.proto number is");
+        Ins(&R, func.comment, "DESCNUM and append its protobuf encoding to OUT.  Return false for a value its JSON form");
+        Ins(&R, func.comment, "refuses or a number of no scalar type: a string, bytes or message is the caller's.");
+        Ins(&R, func.proto, "PbtypeJsonEncode()", false);
+        AddRetval(func, "bool", "ok", "false");
+        AddProtoArg(func, "u8", "descnum");
+        AddProtoArg(func, "lib_json::FNode&", "node");
+        AddProtoArg(func, "algo::ByteAry&", "out");
+        Ins(&R, func.body, "switch (descnum) {");
+        ind_beg(amc::_db_pbtype_curs, pbtype, amc::_db) if (pbtype.wire_type != 2) {
+            Set(R, "$descnum", tempstr() << pbtype.descnum);
+            Set(R, "$pbtype", pbtype.pbtype);
+            Set(R, "$Suffix", pbtype.suffix);
+            Set(R, "$Cpptype", PbtypeCpptype(pbtype));
+            tempstr form;
+            algo::strptr_PrintCamel(pbtype.json, form);
+            Set(R, "$Form", form);
+            Ins(&R, func.body, "case $descnum: { // $pbtype");
+            Ins(&R, func.body, "    $Cpptype value = $Cpptype();");
+            Ins(&R, func.body, "    ok = lib_pb::JsonRead$Form(node, value);");
+            Ins(&R, func.body, "    lib_pb::Encode$Suffix(out, value);");
+            Ins(&R, func.body, "} break;");
+        }ind_end;
+        Ins(&R, func.body, "default: break;");
+        Ins(&R, func.body, "}");
+    }
+}
+
+// Emit the printer of a value of any protobuf scalar type as proto3 JSON, by its
+// descriptor.proto number: the type's JSON form prints I or D as the type's C++ type.
+void amc::tfunc_Ns_PbtypeText() {
+    amc::FNs &ns = *amc::_db.genctx.p_ns;
+    if (PbtypeNsQ(ns)) {
+        algo_lib::Replscope R;
+        amc::FFunc &func = amc::CreateCurFunc();
+        Ins(&R, func.comment, "Append to OUT the proto3 JSON of a value of the protobuf scalar type whose descriptor.proto");
+        Ins(&R, func.comment, "number is DESCNUM, held in D for a float or double and in I otherwise, and return its JSON node");
+        Ins(&R, func.comment, "type; a string, bytes or message is the caller's, and leaves OUT as it was.");
+        Ins(&R, func.proto, "PbtypeText()", false);
+        AddRetval(func, "lib_json_FNode_type_Enum", "ret", "lib_json_FNode_type_null");
+        AddProtoArg(func, "u8", "descnum");
+        AddProtoArg(func, "algo::cstring&", "out");
+        AddProtoArg(func, "i64", "i");
+        AddProtoArg(func, "double", "d");
+        Ins(&R, func.body, "switch (descnum) {");
+        ind_beg(amc::_db_pbtype_curs, pbtype, amc::_db) if (pbtype.wire_type != 2) {
+            Set(R, "$descnum", tempstr() << pbtype.descnum);
+            Set(R, "$pbtype", pbtype.pbtype);
+            Set(R, "$Cpptype", PbtypeCpptype(pbtype));
+            Set(R, "$slot", pbtype.json == "real" ? "d" : "i");
+            tempstr form;
+            algo::strptr_PrintCamel(pbtype.json, form);
+            Set(R, "$Form", form);
+            Ins(&R, func.body, "case $descnum: { // $pbtype");
+            Ins(&R, func.body, "    ret = lib_pb::TreeText$Form(out, $Cpptype($slot));");
+            Ins(&R, func.body, "} break;");
+        }ind_end;
+        Ins(&R, func.body, "default: break;");
+        Ins(&R, func.body, "}");
     }
 }

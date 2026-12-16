@@ -1,3 +1,4 @@
 x2db.otlpframing  otlpframing:grpc  comment:"Each export is one gRPC Export call of the signal's rpc, over HTTP/2"
 x2db.otlpframing  otlpframing:http  comment:"Each export is one POST of its body to the signal's urlpath"
 x2db.otlpframing  otlpframing:kafka  comment:"Each export is Kafka records in the otelcol kafka exporter's layout"
+x2db.otlpframing  otlpframing:promwrite  comment:"Each export is one Prometheus remote_write 1.0 POST of a prompb.WriteRequest in one Snappy block"

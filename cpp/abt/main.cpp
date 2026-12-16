@@ -370,10 +370,12 @@ void abt::DeleteFileV(strptr path) {
 
 // -----------------------------------------------------------------------------
 
-// Delete the object files of the selected targets from the pass BUILDDIR is running
+// Delete the output, the separate debug file and the object files of the selected targets
+// from the pass BUILDDIR is running
 static void Main_Clean(abt::FBuilddir &builddir) {
     ind_beg(abt::_db_zs_sel_target_curs, target,abt::_db) if (abt::InPassQ(builddir, target)) {
         abt::DeleteFileV(GetOutfile(builddir,target));
+        abt::DeleteFileV(algo_lib::GetDebugfile(abt::GetOutfile(builddir,target)));
         ind_beg(abt::target_c_srcfile_curs, src,target) if (Regx_Match(abt::_db.cmdline.srcfile,src.srcfile)) {
             tempstr objpath = GetObjpath(builddir,src);
             if (ch_N(objpath)) {
@@ -582,6 +584,23 @@ static void Main_CreateCmds(abt::FBuilddir &builddir, abt::FSyscmd *start, abt::
                     }
                 } else {
                     cmd.command << "\n"<<abt::EvalLinkCmdline(builddir,target);
+                    // On Linux the DWARF sections of an executable or shared object move to
+                    // $out_dir/.debug/<name>.debug, compressed (about a third the size), and the binary keeps its symbol table and a
+                    // debuglink to that file, which gdb, addr2line, ASan and valgrind follow.  A
+                    // binary ships without its debug info, and a crash report's build id and
+                    // offsets (algo_lib.build) map to the file.  .debug/ beside the binary is a
+                    // directory gdb searches for a debuglink, and a packager that ships the debug
+                    // files or leaves them out reads the same path, so a change here changes it there.
+                    if (strptr(uname_Get(builddir)) == "Linux") {
+                        tempstr debugfile(algo_lib::GetDebugfile(abt::GetOutfile(builddir,target)));
+                        Set(R, "$debugdir", Pathcomp(debugfile, "/RL"));
+                        Set(R, "$debugfile", debugfile);
+                        cmd.command << "\n" << Subst(R, "mkdir -p $debugdir"
+                                                     " && objcopy --only-keep-debug --compress-debug-sections=zlib $outfile $debugfile"
+                                                     " && objcopy --strip-debug --add-gnu-debuglink=$debugfile $outfile"
+                                                     // a line ending in && continues to the mv, so a failed split fails the link
+                                                     " &&");
+                    }
                 }
                 cmd.command << Subst(R,"\nmv -f $outfile $origoutfile");
             }
@@ -616,7 +635,8 @@ static void Main_CreateCmds(abt::FBuilddir &builddir, abt::FSyscmd *start, abt::
 // -----------------------------------------------------------------------------
 
 // Mark the builddirs that match the command line as selected.  CFG defaults to release;
-// UNAME, COMPILER and ARCH default from the soft link build/$cfg.
+// UNAME, COMPILER and ARCH default from the soft link build/$cfg, or from build/release, which
+// the bootstrap makes, when build/$cfg is no link (a cfg never built, or a directory).
 static void Main_GuessParams() {
     // pick a default config (release most of the time)
     if (!ch_N(abt::_db.cmdline.cfg.expr)) {
@@ -627,6 +647,9 @@ static void Main_GuessParams() {
         // example build/release -> Linux-clang++.release-x86_64 yields Linux, clang++ and
         // x86_64 from cfg alone.
         tempstr dflt_builddir(algo::ReadLink(tempstr("build/")<<cfg.cfg));
+        if (dflt_builddir == "") {
+            dflt_builddir = algo::ReadLink(tempstr("build/")<<dev_Cfg_cfg_release);
+        }
         tempstr uname(abt::_db.cmdline.uname);
         tempstr compiler(abt::_db.cmdline.compiler);
         tempstr arch(abt::_db.cmdline.arch);
@@ -785,6 +808,8 @@ static void Main_Dry() {
 
 // -----------------------------------------------------------------------------
 
+// -----------------------------------------------------------------------------
+
 tempstr abt::GetOutfile(abt::FBuilddir &builddir, abt::FTarget &target) {
     tempstr ret;
     tempstr prefix = DirFileJoin(abt::GetPassDir(builddir), target.target);
@@ -842,11 +867,6 @@ void abt::Main() {
     ind_beg(_db_tool_opt_curs,tool_opt,_db) {
         Regx_ReadSql(tool_opt.regx_opt,Pathcomp(tool_opt.tool_opt,"/LL"),true);
         Regx_ReadSql(tool_opt.regx_target,target_Get(tool_opt),true);
-    }ind_end;
-    // Coverage builds need the checkout root: gcc names profile files after the absolute object
-    // path, and -fprofile-prefix-path strips the part that varies.
-    ind_beg(_db_builddir_curs,builddir,_db) {
-        Set(builddir.R,"$curdir",algo::GetCurDir());
     }ind_end;
     Main_SelectTarget();
 

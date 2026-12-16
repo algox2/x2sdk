@@ -19,6 +19,8 @@
 
 
 #pragma once
+#include "include/gen/report_gen.inl.h"
+#include "include/gen/algo_gen.inl.h"
 #include "include/gen/ams_gen.inl.h"
 //#pragma endinclude
 
@@ -103,6 +105,17 @@ inline  lib_x2prot::FieldId::FieldId(i32 in_value)
 // --- lib_x2prot.FieldId..EnumCtor
 inline  lib_x2prot::FieldId::FieldId(lib_x2prot_FieldIdEnum arg) {
     this->value = i32(arg);
+}
+
+// --- lib_x2prot.Gwprobe..Init
+// Set all fields to initial values.
+inline void lib_x2prot::Gwprobe_Init(lib_x2prot::Gwprobe& parent) {
+    parent.status = i32(0);
+}
+
+// --- lib_x2prot.Gwprobe..Ctor
+inline  lib_x2prot::Gwprobe::Gwprobe() {
+    lib_x2prot::Gwprobe_Init(*this);
 }
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_x2prot::trace &row) {// cfmt:lib_x2prot.trace.String

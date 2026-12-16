@@ -356,10 +356,10 @@ void acr_ed::edaction_Create_Field() {
     }
 
     bool is_global = name_Get(*parent) == "FDb";
-    acr_ed::vis_Alloc() << parent->ctype;
-    acr_ed::vis_Alloc() << child->ctype;
+    ary_Alloc(acr_ed::_db.vis) << parent->ctype;
+    ary_Alloc(acr_ed::_db.vis) << child->ctype;
     if (acr_ed::FCtype *glob = acr_ed::ind_ctype_Find(tempstr() << ns_Get(*parent) << ".FDb")) {
-        acr_ed::vis_Alloc() << glob->ctype;
+        ary_Alloc(acr_ed::_db.vis) << glob->ctype;
     }
 
     // xref is implied:

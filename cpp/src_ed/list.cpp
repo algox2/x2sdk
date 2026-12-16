@@ -438,7 +438,7 @@ static void PrintTuple(algo::Tuple &tuple, algo::Tuple &dflt) {
     algo::Tuple out;
     out.head = tuple.head;
     if (field_N(src_ed::_db.cmdline) > 0) {
-        ind_beg(src_ed::_db_printfield_curs,field,src_ed::_db) {
+        ind_beg(algo::StringAry_ary_curs,field,src_ed::_db.printfield) {
             if (algo::Attr *attr = attr_Find(tuple,field)) {
                 attrs_Alloc(out) = *attr;
             }
@@ -545,7 +545,7 @@ void src_ed::Main_Print() {
                     prlog_(src_ed::GetBlockText(block));
                 } else if (src_ed::_db.cmdline.text) {
                     src_ed::GetBlockTuple(block,tuple);
-                    ind_beg(src_ed::_db_printfield_curs,field,src_ed::_db) {
+                    ind_beg(algo::StringAry_ary_curs,field,src_ed::_db.printfield) {
                         strptr value = attr_GetString(tuple,field);
                         prlog_(value);
                         if (ch_N(value) && value[ch_N(value)-1] != '\n') {
@@ -566,7 +566,7 @@ void src_ed::Main_Print() {
 // True when _db.printfield holds field NAME.  The list holds the few fields of one tuple.
 static bool PrintfieldQ(strptr name) {
     bool ret = false;
-    ind_beg(src_ed::_db_printfield_curs,field,src_ed::_db) {
+    ind_beg(algo::StringAry_ary_curs,field,src_ed::_db.printfield) {
         ret = ret || field == name;
     }ind_end;
     return ret;
@@ -660,7 +660,7 @@ void src_ed::ReadWhere() {
             ind_beg(algo::Tuple_attrs_curs,attr,fields) if (Regx_Match(regx,attr.name)) {
                 found = true;
                 if (!PrintfieldQ(attr.name)) {
-                    src_ed::printfield_Alloc() = attr.name;
+                    ary_Alloc(src_ed::_db.printfield) = attr.name;
                 }
             }ind_end;
             vrfy(found

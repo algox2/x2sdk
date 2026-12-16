@@ -462,18 +462,18 @@ static u32 EditKind(lib_rl::Key key) {
 // the group took; any other kill pushes a new entry, the oldest dropped past
 // 32.  An empty cut adds nothing.
 static void AddKill(strptr cut, bool join, bool forward) {
-    bool extend = join && lib_rl::killring_N() > 0 && lib_rl::undo_N() > 0
+    bool extend = join && ary_N(lib_rl::_db.killring) > 0 && lib_rl::undo_N() > 0
         && lib_rl::undo_qLast().text != lib_rl::_db.edit;
     if (ch_N(cut) == 0) {
     } else if (extend && forward) {
-        lib_rl::killring_qLast() << cut;
+        ary_qLast(lib_rl::_db.killring) << cut;
     } else if (extend) {
-        lib_rl::killring_qLast() = tempstr() << cut << lib_rl::killring_qLast();
+        ary_qLast(lib_rl::_db.killring) = tempstr() << cut << ary_qLast(lib_rl::_db.killring);
     } else {
-        if (lib_rl::killring_N() >= 32) {
-            lib_rl::killring_Remove(0);
+        if (ary_N(lib_rl::_db.killring) >= 32) {
+            ary_Remove(lib_rl::_db.killring, 0);
         }
-        lib_rl::killring_Alloc() = cut;
+        ary_Alloc(lib_rl::_db.killring) = cut;
     }
 }
 
@@ -509,7 +509,7 @@ static void Replace(int beg, int end, strptr text, bool kill) {
 // Insert the newest kill at the cursor (C-y), and keep where it went and which
 // entry it was, so M-y can replace it (YankPop).
 static void Yank() {
-    lib_rl::_db.yank_pos = lib_rl::killring_N() - 1;
+    lib_rl::_db.yank_pos = ary_N(lib_rl::_db.killring) - 1;
     lib_rl::_db.yank_beg = lib_rl::_db.point;
     Replace(lib_rl::_db.point, lib_rl::_db.point, lib_rl::LastKill(), false);
 }
@@ -519,9 +519,9 @@ static void Yank() {
 // yank (YankPopQ) the line stays as it is.
 static void YankPop() {
     if (lib_rl::YankPopQ()) {
-        int n = lib_rl::killring_N();
+        int n = ary_N(lib_rl::_db.killring);
         lib_rl::_db.yank_pos = (lib_rl::_db.yank_pos + n - 1) % n;
-        Replace(lib_rl::_db.yank_beg, lib_rl::_db.point, lib_rl::killring_qFind(lib_rl::_db.yank_pos), false);
+        Replace(lib_rl::_db.yank_beg, lib_rl::_db.point, ary_qFind(lib_rl::_db.killring, lib_rl::_db.yank_pos), false);
     }
 }
 
@@ -1276,8 +1276,8 @@ static lib_rl::Key DecodeSeq(strptr arg, char final) {
 // nothing was killed.
 strptr lib_rl::LastKill() {
     strptr ret;
-    if (killring_N() > 0) {
-        ret = killring_qLast();
+    if (ary_N(lib_rl::_db.killring) > 0) {
+        ret = ary_qLast(lib_rl::_db.killring);
     }
     return ret;
 }
@@ -1287,10 +1287,10 @@ strptr lib_rl::LastKill() {
 // (yank_pos) still stands on the line from yank_beg up to the cursor.  An app
 // asks it before it applies M-y, to say why M-y changes nothing.
 bool lib_rl::YankPopQ() {
-    bool ret = _db.undo_kind == lib_rl_Key_ctrl_y && _db.yank_pos >= 0 && _db.yank_pos < killring_N()
+    bool ret = _db.undo_kind == lib_rl_Key_ctrl_y && _db.yank_pos >= 0 && _db.yank_pos < ary_N(lib_rl::_db.killring)
         && _db.yank_beg >= 0 && _db.point <= ch_N(_db.edit);
     if (ret) {
-        strptr text = killring_qFind(_db.yank_pos);
+        strptr text = ary_qFind(lib_rl::_db.killring, _db.yank_pos);
         ret = _db.yank_beg + ch_N(text) == _db.point && ch_GetRegion(_db.edit, _db.yank_beg, ch_N(text)) == text;
     }
     return ret;

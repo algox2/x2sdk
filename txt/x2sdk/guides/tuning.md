@@ -186,12 +186,14 @@ offload.
 
 Coming soon: lat-ack_128_1k with the `ext` kind `kernel` against `xlio`, on hosts with a ConnectX card, three 300 s runs each.
 
-**The host's interrupt moderation.**  `deploy.yml` runs `x2tune` on each node,
-which turns off adaptive rx interrupt
+**The host's interrupt moderation.**  `deploy.yml` runs `x2tune` on each host
+at every run, just before it runs the node, and x2tune turns off adaptive rx interrupt
 moderation on the node's ENA data interfaces and sets the rx delay to 0, so a
 packet interrupts the host as soon as it lands; `x2tune` prints what it found,
 such as adaptive with a 20 us delay.  The setting lasts until the host
-reboots; run `deploy.yml` again after a reboot.
+reboots; run `deploy.yml` again after a reboot.  On the eks target the node
+pod's init container `tune` runs the same x2tune at every start of the pod, a
+reboot's included.
 
 **The host's placement and clock.**  The AWS kit puts every machine of a
 cluster in a cluster placement group inside a precision-time group, so the
@@ -504,8 +506,9 @@ echo 'topo -update -ucdelayus:25 -cmtackus:1000' | x2   # both
 ```
 
 After each `topo -update`, run each column three times, with `tarball` the
-path of the release's `x2sdk-full` tarball; under a container runtime, leave
-out `-e runtime=native -e x2_tarball=$tarball`:
+path of the release's `x2sdk-full` tarball; under a container runtime, and on
+the eks target, whose nodes run as pods, leave out
+`-e runtime=native -e x2_tarball=$tarball`:
 
 ```bash
 (cd x2sdk/conf/deploy && for t in lat-ack_128_1k:300K lat-ack_128_50k:15M; do for level in 1 2; do for run in 1 2 3; do

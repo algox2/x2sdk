@@ -1,3 +1,7 @@
+---
+icon: compass
+---
+
 ## Getting started
 <a href="#getting-started"></a>
 
@@ -10,22 +14,39 @@ design, not yet built.
 ### Tutorials
 <a href="#tutorials"></a>
 
-- [A local X2](/txt/x2sdk/tutorials/tut01.md): start a one-node X2 on your machine, see
-  what runs in it, and stop it.
-- [Writing and reading a stream](/txt/x2sdk/tutorials/tut02.md): create streams, write to
-  them and read them back from the shell.
-- A client in your language: write and read a stream from your own program.
-  - [C++](/txt/x2sdk/tutorials/tut03.md)
-  - A chat room, the same program in each language, that follows a stream and
-    publishes what you type: [Go](/txt/x2sdk/tutorials/chat-go.md),
-    [Rust](/txt/x2sdk/tutorials/chat-rs.md),
-    [Python](/txt/x2sdk/tutorials/chat_py.md),
-    [TypeScript](/txt/x2sdk/tutorials/chat-ts.md) and
-    [Java](/txt/x2sdk/tutorials/chat-java.md)
-- [A reader that survives a restart](/txt/x2sdk/tutorials/tut04.md): run a reader in the
-  cluster, and have it resume from its checkpoint.
-- Typed records in your language: register a schema, publish records that carry
-  it, and read them back as typed values: [Go](/txt/x2sdk/tutorials/schema-go.md),
+Start with these four, in order:
+
+```cards
+- title: "1. A local X2"
+  href: /txt/x2sdk/tutorials/tut01.md
+  icon: terminal
+  text: Start a one-node X2 on your machine, see what runs in it, and stop it.
+- title: "2. Writing and reading a stream"
+  href: /txt/x2sdk/tutorials/tut02.md
+  icon: arrows-opposite-direction-x
+  text: Create streams, write to them and read them back from the shell.
+- title: "3. Your first client"
+  href: /txt/x2sdk/tutorials/tut03.md
+  icon: code
+  text: Write one message and read the stream back from a short TypeScript program.
+- title: "4. A reader that survives a restart"
+  href: /txt/x2sdk/tutorials/tut04.md
+  icon: arrow-rotate-clockwise
+  text: Run a reader in the cluster, and have it resume from its checkpoint.
+```
+
+Then go on in your language:
+
+- A chat room, the same program in each language, that follows a stream and
+  publishes what you type: [Go](/txt/x2sdk/tutorials/chat-go.md),
+  [Rust](/txt/x2sdk/tutorials/chat-rs.md),
+  [Python](/txt/x2sdk/tutorials/chat_py.md),
+  [TypeScript](/txt/x2sdk/tutorials/chat-ts.md) and
+  [Java](/txt/x2sdk/tutorials/chat-java.md)
+- [A checkpointing userproc in Rust](/txt/x2sdk/tutorials/ckpt-rs.md): read the source
+  of a checkpointing reader, about 80 lines, and run it in the cluster.
+- Typed records: register a schema, publish records that carry it, and read
+  them back as typed values: [Go](/txt/x2sdk/tutorials/schema-go.md),
   [Rust](/txt/x2sdk/tutorials/schema-rs.md),
   [Python](/txt/x2sdk/tutorials/schema_py.md),
   [TypeScript](/txt/x2sdk/tutorials/schema-ts.md) and
@@ -34,7 +55,11 @@ design, not yet built.
 ### Samples
 <a href="#samples"></a>
 
-Each sample is a small, complete app that solves a real problem. Pick the one closest to yours, copy it, and make it your own. Each has a walk-through that follows a record through the code and names the X2 feature each part uses.
+The following samples are complete applications that use X2's userprocs to process data.  Most of them are written in C++ with the [OpenACR framework](/txt/x2sdk/advanced/openacr.md).  Today C++ has the best support for the checkpointing that is core to many of these samples.  Support in the other language SDKs is in progress; the [support matrix](/txt/x2sdk/reference/languages.md) has the details.  [A checkpointing userproc in Rust](/txt/x2sdk/tutorials/ckpt-rs.md) is a simple example of writing a userproc with checkpointing.
+
+We know C++ can seem daunting, especially with a framework like OpenACR.  OpenACR is well suited to being written by coding agents, and it has extensive testing tools that take away much of the traditional risk of C++ code.  The [introduction to OpenACR](/txt/x2sdk/advanced/openacr.md#written-by-agents-checked-by-tests) explains how.
+
+Pick the sample closest to your problem, copy it, and make it your own. Each has a walk-through that follows a record through the code and names the X2 feature each part uses.
 
 | sample                                             | what it builds                                                      | state |
 | -------------------------------------------------- | ------------------------------------------------------------------- | ----- |
@@ -82,28 +107,20 @@ Five smaller programs each show one piece: [samp_geo](/txt/exe/samp_geo/README.m
 | a page in the browser over a WebSocket  |     |     |     |       |      |     |         | ✓ |
 | state rebuilt as of an earlier position |     |     |     |       |      |     |         | ✓ |
 
-### Making your own program from a sample
-<a href="#making-your-own-program-from-a-sample"></a>
+### Advanced: OpenACR
+<a href="#advanced-openacr"></a>
 
-A sample is an ordinary openacr target, so your program starts the way any
-target does.  The [first openacr tutorial](/txt/tut/tut01.md) shows each step.
+X2 is built on OpenACR, a framework that describes a program's state as a
+database and generates the C++ around it.  You never need it to use X2.  Read
+these when you want to know how X2 and its samples are written, or to write
+C++ programs the same way.
 
-1. Create the target with `acr_ed -create -target:<name> -write`.
-2. Link the libraries that the sample links.  `acr targdep:samp_agg.%` lists
-   them.  Add a `dev.targdep` row for each with `acr -insert -write`.
-3. Give your command line the options that the sample's has.  `acr
-   field:command.samp_agg.%` lists them.
-4. Copy the sample's state and the messages it formats: its `FDb` fields and
-   its `pnew` rows.  `(acr field:samp_agg.FDb.%; acr pnew:samp_agg/%) | sed
-   's/samp_agg/<name>/g' | acr -merge -write` copies them.
-5. Copy the sample's source file into `cpp/<name>/` and rename its namespace.
-
-A new target reads ssim tuples from the directory that its `-in` names.  A
-reader that names its input stream with `-in`, as the samples do, drops that
-load with `acr floadtuples:command.<name>.in -del -write`.  Then run `amc`,
-and build the program with `abt -target:<name>`.
-
-Each sample's walk-through ends with the changes that turn it into a program of your own.
+- [OpenACR: the framework under X2](/txt/x2sdk/advanced/openacr.md): the model from
+  first principles, the tools, and when it is worth using.
+- [A client in C++ with OpenACR](/txt/x2sdk/advanced/openacr-client.md): the program
+  of Tutorial 3 again, as an OpenACR target.
+- [Making your own program from a sample](/txt/x2sdk/advanced/openacr.md#making-your-own-program-from-a-sample):
+  the commands that copy a sample into a target of your own.
 
 When you have read the tutorials, [Guides](/txt/x2sdk/guides.md) cover single
 jobs, and [How X2 works](/txt/x2sdk/how-x2-works.md) explains the system

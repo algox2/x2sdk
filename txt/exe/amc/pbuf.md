@@ -192,6 +192,11 @@ up front:
 - A `oneof` group's members must all be members of one presence
   mask, the mechanism that makes them mutually exclusive.  See
   "oneof groups" below.
+- A singular `pb_type:message` field needs presence: a member of a
+  presence mask, a `oneof` variant, or a field a `dmmeta.fpbufalways`
+  row declares always written.  An empty submessage is still bytes,
+  so without one the encoder writes an unset submessage as a present
+  empty one, and the peer reads it as set (`amc.pbuf_presence`).
 
 A cpbuf ctype is checked for one thing beyond its own fields: a
 `Base` field whose arg carries wire fields is rejected, because
@@ -231,12 +236,22 @@ with two nonzero members writes both of them.
 
 Source: `cpp/amc/pbuf.cpp`.
 
-| Tfunc              | Generated function                                            | Effect |
-| ------------------ | ------------------------------------------------------------- | ------ |
-| `Ctype.PbufEncode` | `void <T>_PbufEncode(algo::ByteAry& buf, <T>& parent)`        | Append `parent` to `buf` in protobuf wire format. |
-| `Ctype.PbufDecode` | `bool <T>_PbufDecode(algo::memptr& buf, <T>& parent)`         | Read `parent` from `buf`, advancing it past the bytes consumed; returns false on truncation or malformed wire.  An unknown tag is skipped, not an error. |
-| `Ctype.PbufJson`   | `bool <T>_PbufJson(<T>& parent, algo::cstring& out, i64 max)` | Append `parent` to `out` as proto3 JSON; returns false once `out` passes `max` bytes. |
-| `Ctype.JsonDecode` | `bool <T>_JsonDecode(lib_json::FNode& obj, <T>& parent)`      | Read `parent` from a parsed proto3 JSON object; returns false on a value of the wrong JSON type. |
+| Tfunc                 | Generated function                                                                       | Effect |
+| --------------------- | ---------------------------------------------------------------------------------------- | ------ |
+| `Ctype.PbufEncode`    | `void <T>_PbufEncode(algo::ByteAry& buf, <T>& parent)`                                   | Append `parent` to `buf` in protobuf wire format. |
+| `Ctype.PbufDecode`    | `bool <T>_PbufDecode(algo::memptr& buf, <T>& parent)`                                    | Read `parent` from `buf`, advancing it past the bytes consumed; returns false on truncation or malformed wire.  An unknown tag is skipped, not an error. |
+| `Ctype.PbufJson`      | `bool <T>_PbufJson(<T>& parent, algo::cstring& out, i64 max)`                            | Append `parent` to `out` as proto3 JSON; returns false once `out` passes `max` bytes. |
+| `Ctype.JsonDecode`    | `bool <T>_JsonDecode(lib_json::FNode& obj, <T>& parent)`                                 | Read `parent` from a parsed proto3 JSON object; returns false on a value of the wrong JSON type. |
+| `Ns.PbtypeDecode`     | `bool PbtypeDecode(u8 descnum, algo::memptr& buf, i64& i, double& d, algo::memptr& str)` | Read one value of the type whose descriptor.proto number is `descnum`. |
+| `Ns.PbtypeJsonEncode` | `bool PbtypeJsonEncode(u8 descnum, lib_json::FNode& node, algo::ByteAry& out)`           | Encode the JSON value of a scalar type. |
+| `Ns.PbtypeText`       | `lib_json_FNode_type_Enum PbtypeText(u8 descnum, algo::cstring& out, i64 i, double d)`   | Print a scalar value as proto3 JSON. |
+
+The three `Ns.Pbtype` functions serve code that learns a field's type at run time, as
+lib_pb's path read and JSON read do.  amc emits them, one case per `amcdb.pbtype` row,
+into a namespace that loads `amcdb.pbtype` by gstatic and links lib_pb, so a new type
+or a new JSON form is a row edit.  A string, bytes or message is the caller's in the
+JSON and text functions, since its form depends on the field (`hex`) and its value is
+read in place.
 
 Each pb-typed field is encoded with `(tag << 3) | wire_type`
 + the field bytes.  A message field encodes in place in `buf`

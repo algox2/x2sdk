@@ -56,6 +56,9 @@ namespace lib_exec { struct FDb; }
 namespace lib_exec { struct FSyscmddep; }
 namespace lib_exec { struct FieldId; }
 namespace lib_exec { extern struct lib_exec::FDb _db; }
+namespace lib_exec { // hook_fcn_typedef
+    typedef void (*syscmd_h_complete_hook)(void* userctx, lib_exec::FSyscmd& arg); // hook:lib_exec.FSyscmd.h_complete
+} // hook_decl
 namespace lib_exec { // gen:ns_print_struct
 
 // --- lib_exec.Cmdline
@@ -406,44 +409,51 @@ void                 FDb_Uninit() __attribute__((nothrow));
 // global access: ind_running (Thash, hash field pid)
 // global access: bh_syscmd (Bheap, sort field execkey)
 // global access: zd_started (Llist)
+// access: lib_exec.FSyscmd.h_complete (Hook)
 // access: lib_exec.FSyscmddep.p_child (Upptr)
 // access: lib_exec.FSyscmddep.p_parent (Upptr)
 struct FSyscmd { // lib_exec.FSyscmd
-    lib_exec::FSyscmd*       ind_running_next;      // hash next
-    lib_exec::FSyscmd*       zd_started_next;       // zslist link; -1 means not-in-list
-    lib_exec::FSyscmd*       zd_started_prev;       // previous element
-    i64                      syscmd;                //   0  Step number
-    algo::cstring            command;               // Command to execute
-    u32                      ind_running_hashval;   // hash value
-    i32                      bh_syscmd_idx;         // index in heap; -1 means not-in-heap
-    i32                      pid;                   //   0  PID, if running
-    i32                      status;                //   0  Exit status (if command has completed)
-    i32                      nprereq;               //   0  Number of live pre-requisites
-    bool                     fail_prereq;           //   false  Set if one of pre-requisites fails
-    bool                     completed;             //   false  Completed?
-    i32                      maxtime;               //   0  Optional max running time (used to use SIGALRM)
-    lib_exec::FSyscmddep**   c_prior_elems;         // array of pointers
-    u64                      c_prior_n;             // current size
-    u64                      c_prior_max;           // capacity of allocated array
-    lib_exec::FSyscmddep**   c_next_elems;          // array of pointers
-    u64                      c_next_n;              // current size
-    u64                      c_next_max;            // capacity of allocated array
-    algo::cstring            message;               // Message to print when command finishes
-    algo::StringAry          args;                  // Overrides 'command'
-    i32                      rowid;                 //   0
-    algo_lib::FFildes        stdout_fd;             // Temporary file containing stdout of subprocess
-    algo_lib::FFildes        stderr_fd;             // Temporary file containing stderr of subprocess
-    algo_lib::FFildes        pty_fd;                // Pty master held open while the child runs (never read or written)
-    i32                      signal;                //   0  Signal received by process (if any)
-    bool                     redir_out;             //   true  Redirect stdout/stderr to temp file
-    bool                     show_out;              //   true  Print stdout/stderr
-    bool                     pty_in;                //   false  Give the child a pty slave as stdin (for tools that require a tty)
+    lib_exec::FSyscmd*                 ind_running_next;      // hash next
+    lib_exec::FSyscmd*                 zd_started_next;       // zslist link; -1 means not-in-list
+    lib_exec::FSyscmd*                 zd_started_prev;       // previous element
+    i64                                syscmd;                //   0  Step number
+    algo::cstring                      command;               // Command to execute
+    u32                                ind_running_hashval;   // hash value
+    i32                                bh_syscmd_idx;         // index in heap; -1 means not-in-heap
+    i32                                pid;                   //   0  PID, if running
+    i32                                status;                //   0  Exit status (if command has completed)
+    i32                                nprereq;               //   0  Number of live pre-requisites
+    bool                               fail_prereq;           //   false  Set if one of pre-requisites fails
+    bool                               completed;             //   false  Completed?
+    i32                                maxtime;               //   0  Optional max running time (used to use SIGALRM)
+    lib_exec::FSyscmddep**             c_prior_elems;         // array of pointers
+    u64                                c_prior_n;             // current size
+    u64                                c_prior_max;           // capacity of allocated array
+    lib_exec::FSyscmddep**             c_next_elems;          // array of pointers
+    u64                                c_next_n;              // current size
+    u64                                c_next_max;            // capacity of allocated array
+    algo::cstring                      message;               // Message to print when command finishes
+    algo::StringAry                    args;                  // Overrides 'command'
+    lib_exec::syscmd_h_complete_hook   h_complete;            //   NULL  Pointer to a function
+    u64                                h_complete_ctx;        //   0  Callback context
+    i32                                rowid;                 //   0
+    algo_lib::FFildes                  stdout_fd;             // Temporary file containing stdout of subprocess
+    algo_lib::FFildes                  stderr_fd;             // Temporary file containing stderr of subprocess
+    algo_lib::FFildes                  pty_fd;                // Pty master held open while the child runs (never read or written)
+    i32                                signal;                //   0  Signal received by process (if any)
+    bool                               redir_out;             //   true  Redirect stdout/stderr to temp file
+    bool                               show_out;              //   true  Print stdout/stderr
+    bool                               pty_in;                //   false  Give the child a pty slave as stdin (for tools that require a tty)
+    algo::UnTime                       start_time;            // Wall time the command started (StartCmd); empty for one that never started
+    algo::UnDiff                       elapsed;               // Wall time from its start to its reap
     // reftype Ptrary of lib_exec.FSyscmd.c_prior prohibits copy
     // reftype Ptrary of lib_exec.FSyscmd.c_next prohibits copy
+    // reftype Hook of lib_exec.FSyscmd.h_complete prohibits copy
     // func:lib_exec.FSyscmd..AssignOp
     lib_exec::FSyscmd&   operator =(const lib_exec::FSyscmd &rhs) = delete;
     // reftype Ptrary of lib_exec.FSyscmd.c_prior prohibits copy
     // reftype Ptrary of lib_exec.FSyscmd.c_next prohibits copy
+    // reftype Hook of lib_exec.FSyscmd.h_complete prohibits copy
     // func:lib_exec.FSyscmd..CopyCtor
     FSyscmd(const lib_exec::FSyscmd &rhs) = delete;
 private:
@@ -546,6 +556,19 @@ inline bool          syscmd_c_next_InAryQ(lib_exec::FSyscmddep& row) __attribute
 // Reference to last element without bounds checking
 // func:lib_exec.FSyscmd.c_next.qLast
 inline lib_exec::FSyscmddep& c_next_qLast(lib_exec::FSyscmd& parent) __attribute__((nothrow));
+
+// Invoke function by pointer
+// func:lib_exec.FSyscmd.h_complete.Call
+inline void          h_complete_Call(lib_exec::FSyscmd& parent, lib_exec::FSyscmd& arg);
+// Assign 0-argument hook with no context pointer
+// func:lib_exec.FSyscmd.h_complete.Set0
+inline void          h_complete_Set0(lib_exec::FSyscmd& parent, void (*fcn)() ) __attribute__((nothrow));
+// Assign 1-argument hook with context pointer
+// func:lib_exec.FSyscmd.h_complete.Set1
+template<class T> inline void h_complete_Set1(lib_exec::FSyscmd& parent, T& ctx, void (*fcn)(T&) ) __attribute__((nothrow));
+// Assign 2-argument hook with context pointer
+// func:lib_exec.FSyscmd.h_complete.Set2
+template<class T> inline void h_complete_Set2(lib_exec::FSyscmd& parent, T& ctx, void (*fcn)(T&, lib_exec::FSyscmd& arg) ) __attribute__((nothrow));
 
 // Set all fields to initial values.
 // func:lib_exec.FSyscmd..Init

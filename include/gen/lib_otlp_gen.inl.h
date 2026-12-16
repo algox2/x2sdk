@@ -24,6 +24,7 @@
 #include "include/gen/pbapidb_gen.inl.h"
 #include "include/gen/x2db_gen.inl.h"
 #include "include/gen/otlppb_gen.inl.h"
+#include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/ams_gen.inl.h"
 //#pragma endinclude
 

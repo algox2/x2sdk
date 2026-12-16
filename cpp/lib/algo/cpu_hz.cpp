@@ -62,6 +62,57 @@ bool algo_lib::ConstantTscQ(strptr cpuinfo) {
 
 // -----------------------------------------------------------------------------
 
+// The kHz of FIGURE, a MHz figure with at most three decimals followed by " MHz", read
+// exactly (2899.999 is 2899999); 0 when FIGURE is no such figure.
+static u64 KhzFromMhzFigure(strptr figure) {
+    u64 mhz = 0;
+    u64 frac = 0;
+    int nint = 0;
+    int nfrac = 0;
+    int i = 0;
+    for (; i < elems_N(figure) && algo_lib::DigitCharQ(figure[i]) && nint < 9; i++) {
+        mhz = mhz * 10 + u64(figure[i] - '0');
+        nint++;
+    }
+    if (i < elems_N(figure) && figure[i] == '.') {
+        i++;
+        for (; i < elems_N(figure) && algo_lib::DigitCharQ(figure[i]) && nfrac < 3; i++) {
+            frac = frac * 10 + u64(figure[i] - '0');
+            nfrac++;
+        }
+    }
+    for (int k = nfrac; k < 3; k++) {
+        frac *= 10;
+    }
+    bool ok = nint > 0 && StartsWithQ(ch_RestFrom(figure, i), " MHz");
+    return ok ? mhz * 1000 + frac : 0;
+}
+
+// The TSC rate in kHz that the kernel log LOG states, 0 when no line states it.  The kernel
+// logs "tsc: Detected <MHz> MHz processor" early in a boot and, where it refines the figure
+// against another clock, "tsc: Refined TSC clocksource calibration: <MHz> MHz" later; the
+// last such line is the rate the kernel keeps (its tsc_khz).  LOG is /dev/kmsg's records
+// or dmesg's lines: a line matches wherever its "tsc: " stands.
+u64 algo_lib::TscKhzFromKernelLog(strptr log) {
+    u64 khz = 0;
+    strptr refined("tsc: Refined TSC clocksource calibration: ");
+    strptr detected("tsc: Detected ");
+    ind_beg(Line_curs,line,log) {
+        int at_refined = FindStr(line, refined, true);
+        int at_detected = FindStr(line, detected, true);
+        u64 found = 0;
+        if (at_refined >= 0) {
+            found = KhzFromMhzFigure(ch_RestFrom(line, at_refined + elems_N(refined)));
+        } else if (at_detected >= 0) {
+            found = KhzFromMhzFigure(ch_RestFrom(line, at_detected + elems_N(detected)));
+        }
+        khz = found ? found : khz;
+    }ind_end;
+    return khz;
+}
+
+// -----------------------------------------------------------------------------
+
 // The P-state boost ceiling from cpufreq's cpuinfo_max_freq, in Hz
 // (0 when the file is absent, e.g. on aws guests)
 static double GetCpuHzSysdev(void) {

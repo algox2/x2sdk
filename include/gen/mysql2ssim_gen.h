@@ -19,6 +19,7 @@
 
 
 #pragma once
+#include "include/gen/algo_gen.h"
 #include "include/gen/command_gen.h"
 #include "include/gen/algo_lib_gen.h"
 //#pragma endinclude
@@ -37,9 +38,6 @@ namespace mysql2ssim { // gen:ns_pkeytypedef
 namespace mysql2ssim { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
-namespace mysql2ssim { struct _db_table_names_curs; }
-namespace mysql2ssim { struct _db_in_tables_curs; }
-namespace mysql2ssim { struct FTobltin_vals_curs; }
 namespace mysql2ssim { struct trace; }
 namespace mysql2ssim { struct FDb; }
 namespace mysql2ssim { struct FTobltin; }
@@ -62,15 +60,11 @@ void                 trace_Print(mysql2ssim::trace& row, algo::cstring& str) __a
 // --- mysql2ssim.FDb
 // create: mysql2ssim.FDb._db (Global)
 struct FDb { // mysql2ssim.FDb: In-memory database for mysql2ssim
-    algo::cstring*        table_names_elems;   // pointer to elements
-    u64                   table_names_n;       // number of elements in array
-    u64                   table_names_max;     // max. capacity of array before realloc
-    algo::cstring*        in_tables_elems;     // pointer to elements
-    u64                   in_tables_n;         // number of elements in array
-    u64                   in_tables_max;       // max. capacity of array before realloc
-    command::mysql2ssim   cmdline;             //
-    algo_lib::FTempfile   tempfile;            // Temp file where downloaded mysql goes before being handed to acr
-    mysql2ssim::trace     trace;               //
+    algo::StringAry       table_names;   // List of all tables obtained from mysql
+    algo::StringAry       in_tables;     //
+    command::mysql2ssim   cmdline;       //
+    algo_lib::FTempfile   tempfile;      // Temp file where downloaded mysql goes before being handed to acr
+    mysql2ssim::trace     trace;         //
 };
 // Read argc,argv into the fields of mysql2ssim.FDb.cmdline (and any base command line)
 // via mysql2ssim_ReadArgv; then apply the common options and load floadtuples input.
@@ -117,316 +111,23 @@ bool                 RemoveStrptrMaybe(algo::strptr str);
 // func:mysql2ssim.FDb._db.XrefMaybe
 bool                 _db_XrefMaybe();
 
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:mysql2ssim.FDb.table_names.Addary
-algo::aryptr<algo::cstring> table_names_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:mysql2ssim.FDb.table_names.Alloc
-algo::cstring&       table_names_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:mysql2ssim.FDb.table_names.AllocAt
-algo::cstring&       table_names_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:mysql2ssim.FDb.table_names.AllocN
-algo::aryptr<algo::cstring> table_names_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:mysql2ssim.FDb.table_names.AllocNAt
-algo::aryptr<algo::cstring> table_names_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:mysql2ssim.FDb.table_names.EmptyQ
-inline bool          table_names_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:mysql2ssim.FDb.table_names.Find
-inline algo::cstring* table_names_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:mysql2ssim.FDb.table_names.Getary
-inline algo::aryptr<algo::cstring> table_names_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:mysql2ssim.FDb.table_names.Last
-inline algo::cstring* table_names_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:mysql2ssim.FDb.table_names.Max
-inline i64           table_names_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:mysql2ssim.FDb.table_names.N
-inline i64           table_names_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:mysql2ssim.FDb.table_names.Remove
-void                 table_names_Remove(u64 i) __attribute__((nothrow));
-// func:mysql2ssim.FDb.table_names.RemoveAll
-void                 table_names_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:mysql2ssim.FDb.table_names.RemoveLast
-void                 table_names_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:mysql2ssim.FDb.table_names.Reserve
-inline void          table_names_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:mysql2ssim.FDb.table_names.AbsReserve
-void                 table_names_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:mysql2ssim.FDb.table_names.qFind
-inline algo::cstring& table_names_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:mysql2ssim.FDb.table_names.qLast
-inline algo::cstring& table_names_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:mysql2ssim.FDb.table_names.rowid_Get
-inline u64           table_names_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:mysql2ssim.FDb.table_names.AllocNVal
-algo::aryptr<algo::cstring> table_names_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:mysql2ssim.FDb.table_names.ReadStrptrMaybe
-bool                 table_names_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:mysql2ssim.FDb.table_names.Insary
-void                 table_names_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:mysql2ssim.FDb.table_names.RemRegion
-void                 table_names_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
-
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:mysql2ssim.FDb.in_tables.Addary
-algo::aryptr<algo::cstring> in_tables_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:mysql2ssim.FDb.in_tables.Alloc
-algo::cstring&       in_tables_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:mysql2ssim.FDb.in_tables.AllocAt
-algo::cstring&       in_tables_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:mysql2ssim.FDb.in_tables.AllocN
-algo::aryptr<algo::cstring> in_tables_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:mysql2ssim.FDb.in_tables.AllocNAt
-algo::aryptr<algo::cstring> in_tables_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:mysql2ssim.FDb.in_tables.EmptyQ
-inline bool          in_tables_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:mysql2ssim.FDb.in_tables.Find
-inline algo::cstring* in_tables_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:mysql2ssim.FDb.in_tables.Getary
-inline algo::aryptr<algo::cstring> in_tables_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:mysql2ssim.FDb.in_tables.Last
-inline algo::cstring* in_tables_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:mysql2ssim.FDb.in_tables.Max
-inline i64           in_tables_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:mysql2ssim.FDb.in_tables.N
-inline i64           in_tables_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:mysql2ssim.FDb.in_tables.Remove
-void                 in_tables_Remove(u64 i) __attribute__((nothrow));
-// func:mysql2ssim.FDb.in_tables.RemoveAll
-void                 in_tables_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:mysql2ssim.FDb.in_tables.RemoveLast
-void                 in_tables_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:mysql2ssim.FDb.in_tables.Reserve
-inline void          in_tables_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:mysql2ssim.FDb.in_tables.AbsReserve
-void                 in_tables_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:mysql2ssim.FDb.in_tables.qFind
-inline algo::cstring& in_tables_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:mysql2ssim.FDb.in_tables.qLast
-inline algo::cstring& in_tables_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:mysql2ssim.FDb.in_tables.rowid_Get
-inline u64           in_tables_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:mysql2ssim.FDb.in_tables.AllocNVal
-algo::aryptr<algo::cstring> in_tables_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:mysql2ssim.FDb.in_tables.ReadStrptrMaybe
-bool                 in_tables_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:mysql2ssim.FDb.in_tables.Insary
-void                 in_tables_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:mysql2ssim.FDb.in_tables.RemRegion
-void                 in_tables_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
-
-// proceed to next item
-// func:mysql2ssim.FDb.table_names_curs.Next
-inline void          _db_table_names_curs_Next(_db_table_names_curs &curs) __attribute__((nothrow));
-// func:mysql2ssim.FDb.table_names_curs.Reset
-inline void          _db_table_names_curs_Reset(_db_table_names_curs &curs, mysql2ssim::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:mysql2ssim.FDb.table_names_curs.ValidQ
-inline bool          _db_table_names_curs_ValidQ(_db_table_names_curs &curs) __attribute__((nothrow));
-// item access
-// func:mysql2ssim.FDb.table_names_curs.Access
-inline algo::cstring& _db_table_names_curs_Access(_db_table_names_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:mysql2ssim.FDb.in_tables_curs.Next
-inline void          _db_in_tables_curs_Next(_db_in_tables_curs &curs) __attribute__((nothrow));
-// func:mysql2ssim.FDb.in_tables_curs.Reset
-inline void          _db_in_tables_curs_Reset(_db_in_tables_curs &curs, mysql2ssim::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:mysql2ssim.FDb.in_tables_curs.ValidQ
-inline bool          _db_in_tables_curs_ValidQ(_db_in_tables_curs &curs) __attribute__((nothrow));
-// item access
-// func:mysql2ssim.FDb.in_tables_curs.Access
-inline algo::cstring& _db_in_tables_curs_Access(_db_in_tables_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:mysql2ssim.FDb..Init
 void                 FDb_Init();
 // func:mysql2ssim.FDb..Uninit
-void                 FDb_Uninit() __attribute__((nothrow));
+inline void          FDb_Uninit() __attribute__((nothrow));
 
 // --- mysql2ssim.FTobltin
 struct FTobltin { // mysql2ssim.FTobltin
-    bool             warn;         //   false  Conversion warning
-    algo::cstring*   vals_elems;   // pointer to elements
-    u64              vals_n;       // number of elements in array
-    u64              vals_max;     // max. capacity of array before realloc
-    bool             err;          //   false  Conversion error
-    // func:mysql2ssim.FTobltin..AssignOp
-    mysql2ssim::FTobltin& operator =(const mysql2ssim::FTobltin &rhs) __attribute__((nothrow));
+    bool              warn;   //   false  Conversion warning
+    algo::StringAry   vals;   // Used during schema extraction
+    bool              err;    //   false  Conversion error
     // func:mysql2ssim.FTobltin..Ctor
     inline               FTobltin() __attribute__((nothrow));
-    // func:mysql2ssim.FTobltin..Dtor
-    inline               ~FTobltin() __attribute__((nothrow));
-    // func:mysql2ssim.FTobltin..CopyCtor
-    FTobltin(const mysql2ssim::FTobltin &rhs) __attribute__((nothrow));
 };
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:mysql2ssim.FTobltin.vals.Addary
-algo::aryptr<algo::cstring> vals_Addary(mysql2ssim::FTobltin& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:mysql2ssim.FTobltin.vals.Alloc
-algo::cstring&       vals_Alloc(mysql2ssim::FTobltin& parent) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:mysql2ssim.FTobltin.vals.AllocAt
-algo::cstring&       vals_AllocAt(mysql2ssim::FTobltin& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:mysql2ssim.FTobltin.vals.AllocN
-algo::aryptr<algo::cstring> vals_AllocN(mysql2ssim::FTobltin& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:mysql2ssim.FTobltin.vals.AllocNAt
-algo::aryptr<algo::cstring> vals_AllocNAt(mysql2ssim::FTobltin& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:mysql2ssim.FTobltin.vals.EmptyQ
-inline bool          vals_EmptyQ(mysql2ssim::FTobltin& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:mysql2ssim.FTobltin.vals.Find
-inline algo::cstring* vals_Find(mysql2ssim::FTobltin& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:mysql2ssim.FTobltin.vals.Getary
-inline algo::aryptr<algo::cstring> vals_Getary(const mysql2ssim::FTobltin& parent) __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:mysql2ssim.FTobltin.vals.Last
-inline algo::cstring* vals_Last(mysql2ssim::FTobltin& parent) __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:mysql2ssim.FTobltin.vals.Max
-inline i64           vals_Max(mysql2ssim::FTobltin& parent) __attribute__((nothrow));
-// Return number of items in the array
-// func:mysql2ssim.FTobltin.vals.N
-inline i64           vals_N(const mysql2ssim::FTobltin& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:mysql2ssim.FTobltin.vals.Remove
-void                 vals_Remove(mysql2ssim::FTobltin& parent, u64 i) __attribute__((nothrow));
-// func:mysql2ssim.FTobltin.vals.RemoveAll
-void                 vals_RemoveAll(mysql2ssim::FTobltin& parent) __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:mysql2ssim.FTobltin.vals.RemoveLast
-void                 vals_RemoveLast(mysql2ssim::FTobltin& parent) __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:mysql2ssim.FTobltin.vals.Reserve
-inline void          vals_Reserve(mysql2ssim::FTobltin& parent, i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:mysql2ssim.FTobltin.vals.AbsReserve
-void                 vals_AbsReserve(mysql2ssim::FTobltin& parent, i64 n) __attribute__((nothrow));
-// Copy contents of RHS to PARENT.
-// func:mysql2ssim.FTobltin.vals.Setary
-void                 vals_Setary(mysql2ssim::FTobltin& parent, mysql2ssim::FTobltin &rhs) __attribute__((nothrow));
-// Copy specified array into vals, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-// func:mysql2ssim.FTobltin.vals.Setary2
-void                 vals_Setary(mysql2ssim::FTobltin& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:mysql2ssim.FTobltin.vals.qFind
-inline algo::cstring& vals_qFind(mysql2ssim::FTobltin& parent, u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:mysql2ssim.FTobltin.vals.qLast
-inline algo::cstring& vals_qLast(mysql2ssim::FTobltin& parent) __attribute__((nothrow));
-// Return row id of specified element
-// func:mysql2ssim.FTobltin.vals.rowid_Get
-inline u64           vals_rowid_Get(mysql2ssim::FTobltin& parent, algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:mysql2ssim.FTobltin.vals.AllocNVal
-algo::aryptr<algo::cstring> vals_AllocNVal(mysql2ssim::FTobltin& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:mysql2ssim.FTobltin.vals.ReadStrptrMaybe
-bool                 vals_ReadStrptrMaybe(mysql2ssim::FTobltin& parent, algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:mysql2ssim.FTobltin.vals.Insary
-void                 vals_Insary(mysql2ssim::FTobltin& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:mysql2ssim.FTobltin.vals.RemRegion
-void                 vals_RemRegion(mysql2ssim::FTobltin& parent, i64 beg, i64 n) __attribute__((nothrow));
-
-// proceed to next item
-// func:mysql2ssim.FTobltin.vals_curs.Next
-inline void          FTobltin_vals_curs_Next(FTobltin_vals_curs &curs) __attribute__((nothrow));
-// func:mysql2ssim.FTobltin.vals_curs.Reset
-inline void          FTobltin_vals_curs_Reset(FTobltin_vals_curs &curs, mysql2ssim::FTobltin &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:mysql2ssim.FTobltin.vals_curs.ValidQ
-inline bool          FTobltin_vals_curs_ValidQ(FTobltin_vals_curs &curs) __attribute__((nothrow));
-// item access
-// func:mysql2ssim.FTobltin.vals_curs.Access
-inline algo::cstring& FTobltin_vals_curs_Access(FTobltin_vals_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:mysql2ssim.FTobltin..Init
 inline void          FTobltin_Init(mysql2ssim::FTobltin& parent);
-// func:mysql2ssim.FTobltin..Uninit
-void                 FTobltin_Uninit(mysql2ssim::FTobltin& parent) __attribute__((nothrow));
 
 // --- mysql2ssim.FieldId
 #pragma pack(push,1)
@@ -481,35 +182,6 @@ inline void          FieldId_Init(mysql2ssim::FieldId& parent);
 // func:mysql2ssim.FieldId..Print
 void                 FieldId_Print(mysql2ssim::FieldId row, algo::cstring& str) __attribute__((nothrow));
 } // gen:ns_print_struct
-namespace mysql2ssim { // gen:ns_curstext
-
-struct _db_table_names_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_table_names_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct _db_in_tables_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_in_tables_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct FTobltin_vals_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    FTobltin_vals_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-} // gen:ns_curstext
 namespace mysql2ssim { // gen:ns_func
 // func:mysql2ssim...StaticCheck
 void                 StaticCheck();

@@ -302,4 +302,30 @@ namespace tracker { // update-hdr
     tempstr GetRepoNotes(algo::strptr notes, algo::strptr from_repo, algo::strptr to_repo, algo::strptr from_ghcr, algo::strptr to_ghcr);
 }
 
+namespace lib_prot { // update-hdr
+    // Dear human:
+    //     Text from here to the closing curly brace was produced by scanning
+    //     source files. Editing this text is futile.
+    //     To refresh the contents of this section, run 'update-hdr'.
+    //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+
+    // -------------------------------------------------------------------
+    // cpp/lib_prot/protoset.cpp
+    //
+
+    // Replace OUT with the FileDescriptorSet of MSG and every message it reaches: one proto3 file
+    // whose package is the longest prefix of MSG's name that names no stated message.  A message
+    // nests in the message its name continues, which the write holds too.  A reached message of
+    // another package is a named error, since the file holds one package.
+    void PbmsgProtoset(lib_pb::FPbmsg &msg, algo::ByteAry &out);
+
+    // State the messages of the FileDescriptorSet SET that MSGNAME, a full name such as
+    // otlppb.Span, reaches, under SCOPE, each named <scope>:<full name>, and return MSGNAME's.
+    // Every check runs before the first statement, so a refused set states nothing: a set the
+    // decode refuses, a message defined twice, no MSGNAME, and a field FieldCheck refuses are each
+    // a named error that names the message and the field.  A scope holds one set (FDb.protoscope):
+    // the same bytes read again state only the messages not stated yet, and other bytes are a named error.
+    lib_pb::FPbmsg &ProtosetPbmsg(algo::memptr set, algo::strptr scope, algo::strptr msgname);
+}
+
 #include "include/x2.inl.h"

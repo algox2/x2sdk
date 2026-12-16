@@ -1,4 +1,5 @@
 dmmeta.fdelay  fstep:atf_amc.FDb.bh_time_entry_recur  delay:1.000000000  scale:N  comment:""
+dmmeta.fdelay  fstep:kubex2.FDb.resync  delay:5.000000000  scale:N  comment:"-resync sets it"
 dmmeta.fdelay  fstep:lib_x2cli.FDb.cd_conn_hb  delay:1.000000000  scale:Y  comment:""
 dmmeta.fdelay  fstep:lib_x2cli.FDb.zd_schema_asked  delay:1.000000000  scale:N  comment:""
 dmmeta.fdelay  fstep:samp_pcapgen.FDb.pcapgen_write  delay:0.001000000  scale:N  comment:""

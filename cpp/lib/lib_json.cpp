@@ -650,6 +650,29 @@ void lib_json::JsonSerializeStringBody(algo::strptr str, algo::cstring &out) {
 
 // -----------------------------------------------------------------------------
 
+// Append the ssim tuple TUPLE to OUT as one JSON object with no whitespace: key "@type"
+// holds the head, then each attribute in order, its name the key.  A nonzero byte i of
+// BARE says attribute i's value is JSON text already (a number, true, false or an object)
+// and goes out as it is; every other value, and each one past BARE's end, is a JSON string.
+// The caller that knows the schema decides BARE; a caller that does not passes it empty.
+void lib_json::TupleToJson(algo::Tuple &tuple, algo::aryptr<u8> bare, algo::cstring &out) {
+    out << "{\"@type\":";
+    lib_json::JsonSerializeString(tuple.head.value, out);
+    ind_beg(algo::Tuple_attrs_curs, attr, tuple) {
+        out << ",";
+        lib_json::JsonSerializeString(attr.name, out);
+        out << ":";
+        if (ind_curs(attr).index < elems_N(bare) && bare[ind_curs(attr).index]) {
+            out << attr.value;
+        } else {
+            lib_json::JsonSerializeString(attr.value, out);
+        }
+    }ind_end;
+    out << "}";
+}
+
+// -----------------------------------------------------------------------------
+
 // The JSON forms of a scalar: each row of dmmeta.jsonform is one way to print a scalar as
 // JSON, and JsonForm<Form> prints a typed value in form <form>.  Code amc generates calls
 // it for a protobuf field; the row's hook (jsonform_<form>_print) calls it for a value

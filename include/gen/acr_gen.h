@@ -135,7 +135,6 @@ namespace acr { struct FField; }
 namespace dmmeta { struct Ssimsort; }
 namespace dmmeta { struct Substr; }
 namespace acr { struct check_c_bad_rec_curs; }
-namespace acr { struct check_ary_name_curs; }
 namespace acr { struct ctype_c_field_curs; }
 namespace acr { struct ctype_zd_rec_curs; }
 namespace acr { struct ctype_ind_ctype_rec_curs; }
@@ -387,24 +386,16 @@ void                 FCdflt_Uninit(acr::FCdflt& parent) __attribute__((nothrow))
 // --- acr.FCheck
 // create: acr.FDb.check (Cppstack)
 struct FCheck { // acr.FCheck: Function to check for consistency
-    acr::FRec**      c_bad_rec_elems;   // array of pointers
-    u64              c_bad_rec_n;       // current size
-    u64              c_bad_rec_max;     // capacity of allocated array
-    algo::cstring*   ary_name_elems;    // pointer to elements
-    u64              ary_name_n;        // number of elements in array
-    u64              ary_name_max;      // max. capacity of array before realloc
-    u32              n_record;          //   0
-    i32              n_err;             //   0
-    // reftype Ptrary of acr.FCheck.c_bad_rec prohibits copy
-    // func:acr.FCheck..AssignOp
-    acr::FCheck&         operator =(const acr::FCheck &rhs) = delete;
+    acr::FRec**       c_bad_rec_elems;   // array of pointers
+    u64               c_bad_rec_n;       // current size
+    u64               c_bad_rec_max;     // capacity of allocated array
+    algo::StringAry   ary_name;          //
+    u32               n_record;          //   0
+    i32               n_err;             //   0
     // func:acr.FCheck..Ctor
     inline               FCheck() __attribute__((nothrow));
     // func:acr.FCheck..Dtor
     inline               ~FCheck() __attribute__((nothrow));
-    // reftype Ptrary of acr.FCheck.c_bad_rec prohibits copy
-    // func:acr.FCheck..CopyCtor
-    FCheck(const acr::FCheck &rhs) = delete;
 };
 // Return true if index is empty
 // func:acr.FCheck.c_bad_rec.EmptyQ
@@ -444,94 +435,6 @@ inline acr::FRec&    c_bad_rec_qFind(acr::FCheck& parent, u64 idx) __attribute__
 // func:acr.FCheck.c_bad_rec.qLast
 inline acr::FRec&    c_bad_rec_qLast(acr::FCheck& parent) __attribute__((nothrow));
 
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:acr.FCheck.ary_name.Addary
-algo::aryptr<algo::cstring> ary_name_Addary(acr::FCheck& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:acr.FCheck.ary_name.Alloc
-algo::cstring&       ary_name_Alloc(acr::FCheck& parent) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:acr.FCheck.ary_name.AllocAt
-algo::cstring&       ary_name_AllocAt(acr::FCheck& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:acr.FCheck.ary_name.AllocN
-algo::aryptr<algo::cstring> ary_name_AllocN(acr::FCheck& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:acr.FCheck.ary_name.AllocNAt
-algo::aryptr<algo::cstring> ary_name_AllocNAt(acr::FCheck& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:acr.FCheck.ary_name.EmptyQ
-inline bool          ary_name_EmptyQ(acr::FCheck& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:acr.FCheck.ary_name.Find
-inline algo::cstring* ary_name_Find(acr::FCheck& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:acr.FCheck.ary_name.Getary
-inline algo::aryptr<algo::cstring> ary_name_Getary(const acr::FCheck& parent) __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:acr.FCheck.ary_name.Last
-inline algo::cstring* ary_name_Last(acr::FCheck& parent) __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:acr.FCheck.ary_name.Max
-inline i64           ary_name_Max(acr::FCheck& parent) __attribute__((nothrow));
-// Return number of items in the array
-// func:acr.FCheck.ary_name.N
-inline i64           ary_name_N(const acr::FCheck& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:acr.FCheck.ary_name.Remove
-void                 ary_name_Remove(acr::FCheck& parent, u64 i) __attribute__((nothrow));
-// func:acr.FCheck.ary_name.RemoveAll
-void                 ary_name_RemoveAll(acr::FCheck& parent) __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:acr.FCheck.ary_name.RemoveLast
-void                 ary_name_RemoveLast(acr::FCheck& parent) __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:acr.FCheck.ary_name.Reserve
-inline void          ary_name_Reserve(acr::FCheck& parent, i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:acr.FCheck.ary_name.AbsReserve
-void                 ary_name_AbsReserve(acr::FCheck& parent, i64 n) __attribute__((nothrow));
-// Copy contents of RHS to PARENT.
-// func:acr.FCheck.ary_name.Setary
-void                 ary_name_Setary(acr::FCheck& parent, acr::FCheck &rhs) __attribute__((nothrow));
-// Copy specified array into ary_name, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-// func:acr.FCheck.ary_name.Setary2
-void                 ary_name_Setary(acr::FCheck& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:acr.FCheck.ary_name.qFind
-inline algo::cstring& ary_name_qFind(acr::FCheck& parent, u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:acr.FCheck.ary_name.qLast
-inline algo::cstring& ary_name_qLast(acr::FCheck& parent) __attribute__((nothrow));
-// Return row id of specified element
-// func:acr.FCheck.ary_name.rowid_Get
-inline u64           ary_name_rowid_Get(acr::FCheck& parent, algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:acr.FCheck.ary_name.AllocNVal
-algo::aryptr<algo::cstring> ary_name_AllocNVal(acr::FCheck& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:acr.FCheck.ary_name.ReadStrptrMaybe
-bool                 ary_name_ReadStrptrMaybe(acr::FCheck& parent, algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:acr.FCheck.ary_name.Insary
-void                 ary_name_Insary(acr::FCheck& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:acr.FCheck.ary_name.RemRegion
-void                 ary_name_RemRegion(acr::FCheck& parent, i64 beg, i64 n) __attribute__((nothrow));
-
 // func:acr.FCheck.c_bad_rec_curs.Reset
 inline void          check_c_bad_rec_curs_Reset(check_c_bad_rec_curs &curs, acr::FCheck &parent) __attribute__((nothrow));
 // cursor points to valid item
@@ -543,17 +446,6 @@ inline void          check_c_bad_rec_curs_Next(check_c_bad_rec_curs &curs) __att
 // item access
 // func:acr.FCheck.c_bad_rec_curs.Access
 inline acr::FRec&    check_c_bad_rec_curs_Access(check_c_bad_rec_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:acr.FCheck.ary_name_curs.Next
-inline void          check_ary_name_curs_Next(check_ary_name_curs &curs) __attribute__((nothrow));
-// func:acr.FCheck.ary_name_curs.Reset
-inline void          check_ary_name_curs_Reset(check_ary_name_curs &curs, acr::FCheck &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:acr.FCheck.ary_name_curs.ValidQ
-inline bool          check_ary_name_curs_ValidQ(check_ary_name_curs &curs) __attribute__((nothrow));
-// item access
-// func:acr.FCheck.ary_name_curs.Access
-inline algo::cstring& check_ary_name_curs_Access(check_ary_name_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:acr.FCheck..Init
 inline void          FCheck_Init(acr::FCheck& parent);
@@ -4531,15 +4423,6 @@ struct check_c_bad_rec_curs {// fcurs:acr.FCheck.c_bad_rec/curs
     u64 n_elems;
     u64 index;
     check_c_bad_rec_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct check_ary_name_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    check_ary_name_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

@@ -21,6 +21,7 @@
 #pragma once
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/lib_json_gen.inl.h"
+#include "include/gen/amcdb_gen.inl.h"
 //#pragma endinclude
 
 // --- lib_pb.trace..Ctor
@@ -123,6 +124,169 @@ inline lib_pb::FPbkey& lib_pb::pbkey_qFind(u64 t) {
     return _db.pbkey_lary[bsr][index];
 }
 
+// --- lib_pb.FDb.seek.EmptyQ
+// Return true if index is empty
+inline bool lib_pb::seek_EmptyQ() {
+    return _db.seek_n == 0;
+}
+
+// --- lib_pb.FDb.seek.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_pb::Pbseek* lib_pb::seek_Find(u64 t) {
+    u64 idx = t;
+    u64 lim = _db.seek_n;
+    if (idx >= lim) return NULL;
+    return _db.seek_elems + idx;
+}
+
+// --- lib_pb.FDb.seek.Getary
+// Return array pointer by value
+inline algo::aryptr<lib_pb::Pbseek> lib_pb::seek_Getary() {
+    return algo::aryptr<lib_pb::Pbseek>(_db.seek_elems, _db.seek_n);
+}
+
+// --- lib_pb.FDb.seek.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_pb::Pbseek* lib_pb::seek_Last() {
+    return seek_Find(u64(_db.seek_n-1));
+}
+
+// --- lib_pb.FDb.seek.Max
+// Return max. number of items in the array
+inline i64 lib_pb::seek_Max() {
+    return _db.seek_max;
+}
+
+// --- lib_pb.FDb.seek.N
+// Return number of items in the array
+inline i64 lib_pb::seek_N() {
+    return _db.seek_n;
+}
+
+// --- lib_pb.FDb.seek.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void lib_pb::seek_Reserve(i64 n) {
+    u64 new_n = _db.seek_n + n;
+    if (UNLIKELY(new_n > _db.seek_max)) {
+        seek_AbsReserve(new_n);
+    }
+}
+
+// --- lib_pb.FDb.seek.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_pb::Pbseek& lib_pb::seek_qFind(u64 t) {
+    return _db.seek_elems[t];
+}
+
+// --- lib_pb.FDb.seek.qLast
+// Return reference to last element of array. No bounds checking
+inline lib_pb::Pbseek& lib_pb::seek_qLast() {
+    return seek_qFind(u64(_db.seek_n-1));
+}
+
+// --- lib_pb.FDb.seek.rowid_Get
+// Return row id of specified element
+inline u64 lib_pb::seek_rowid_Get(lib_pb::Pbseek &elem) {
+    u64 id = &elem - _db.seek_elems;
+    return u64(id);
+}
+
+// --- lib_pb.FDb.pbtype.EmptyQ
+// Return true if index is empty
+inline bool lib_pb::pbtype_EmptyQ() {
+    return _db.pbtype_n == 0;
+}
+
+// --- lib_pb.FDb.pbtype.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_pb::FPbtype* lib_pb::pbtype_Find(u64 t) {
+    lib_pb::FPbtype *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.pbtype_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.pbtype_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_pb.FDb.pbtype.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_pb::FPbtype* lib_pb::pbtype_Last() {
+    return pbtype_Find(u64(_db.pbtype_n-1));
+}
+
+// --- lib_pb.FDb.pbtype.N
+// Return number of items in the pool
+inline i64 lib_pb::pbtype_N() {
+    return _db.pbtype_n;
+}
+
+// --- lib_pb.FDb.pbtype.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_pb::FPbtype& lib_pb::pbtype_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.pbtype_lary[bsr][index];
+}
+
+// --- lib_pb.FDb.ind_pbtype.EmptyQ
+// Return true if hash is empty
+inline bool lib_pb::ind_pbtype_EmptyQ() {
+    return _db.ind_pbtype_n == 0;
+}
+
+// --- lib_pb.FDb.ind_pbtype.N
+// Return number of items in the hash
+inline i32 lib_pb::ind_pbtype_N() {
+    return _db.ind_pbtype_n;
+}
+
+// --- lib_pb.FDb.merge.EmptyQ
+// Return true if index is empty
+inline bool lib_pb::merge_EmptyQ() {
+    return _db.merge_n == 0;
+}
+
+// --- lib_pb.FDb.merge.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_pb::FMerge* lib_pb::merge_Find(u64 t) {
+    lib_pb::FMerge *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.merge_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.merge_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_pb.FDb.merge.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_pb::FMerge* lib_pb::merge_Last() {
+    return merge_Find(u64(_db.merge_n-1));
+}
+
+// --- lib_pb.FDb.merge.N
+// Return number of items in the pool
+inline i64 lib_pb::merge_N() {
+    return _db.merge_n;
+}
+
+// --- lib_pb.FDb.merge.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_pb::FMerge& lib_pb::merge_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.merge_lary[bsr][index];
+}
+
 // --- lib_pb.FDb.pbmsg_curs.Reset
 // cursor points to valid item
 inline void lib_pb::_db_pbmsg_curs_Reset(_db_pbmsg_curs &curs, lib_pb::FDb &parent) {
@@ -173,16 +337,83 @@ inline lib_pb::FPbkey& lib_pb::_db_pbkey_curs_Access(_db_pbkey_curs &curs) {
     return pbkey_qFind(u64(curs.index));
 }
 
-// --- lib_pb.FPbkey.kind.GetEnum
-// Get value of field as enum type
-inline lib_pb_FPbkey_kind_Enum lib_pb::kind_GetEnum(const lib_pb::FPbkey& parent) {
-    return lib_pb_FPbkey_kind_Enum(parent.kind);
+// --- lib_pb.FDb.seek_curs.Next
+// proceed to next item
+inline void lib_pb::_db_seek_curs_Next(_db_seek_curs &curs) {
+    curs.index++;
 }
 
-// --- lib_pb.FPbkey.kind.SetEnum
-// Set value of field from enum type.
-inline void lib_pb::kind_SetEnum(lib_pb::FPbkey& parent, lib_pb_FPbkey_kind_Enum rhs) {
-    parent.kind = u8(rhs);
+// --- lib_pb.FDb.seek_curs.Reset
+inline void lib_pb::_db_seek_curs_Reset(_db_seek_curs &curs, lib_pb::FDb &parent) {
+    curs.elems = parent.seek_elems;
+    curs.n_elems = parent.seek_n;
+    curs.index = 0;
+}
+
+// --- lib_pb.FDb.seek_curs.ValidQ
+// cursor points to valid item
+inline bool lib_pb::_db_seek_curs_ValidQ(_db_seek_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_pb.FDb.seek_curs.Access
+// item access
+inline lib_pb::Pbseek& lib_pb::_db_seek_curs_Access(_db_seek_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- lib_pb.FDb.pbtype_curs.Reset
+// cursor points to valid item
+inline void lib_pb::_db_pbtype_curs_Reset(_db_pbtype_curs &curs, lib_pb::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_pb.FDb.pbtype_curs.ValidQ
+// cursor points to valid item
+inline bool lib_pb::_db_pbtype_curs_ValidQ(_db_pbtype_curs &curs) {
+    return curs.index < _db.pbtype_n;
+}
+
+// --- lib_pb.FDb.pbtype_curs.Next
+// proceed to next item
+inline void lib_pb::_db_pbtype_curs_Next(_db_pbtype_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_pb.FDb.pbtype_curs.Access
+// item access
+inline lib_pb::FPbtype& lib_pb::_db_pbtype_curs_Access(_db_pbtype_curs &curs) {
+    return pbtype_qFind(u64(curs.index));
+}
+
+// --- lib_pb.FDb.merge_curs.Reset
+// cursor points to valid item
+inline void lib_pb::_db_merge_curs_Reset(_db_merge_curs &curs, lib_pb::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_pb.FDb.merge_curs.ValidQ
+// cursor points to valid item
+inline bool lib_pb::_db_merge_curs_ValidQ(_db_merge_curs &curs) {
+    return curs.index < _db.merge_n;
+}
+
+// --- lib_pb.FDb.merge_curs.Next
+// proceed to next item
+inline void lib_pb::_db_merge_curs_Next(_db_merge_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_pb.FDb.merge_curs.Access
+// item access
+inline lib_pb::FMerge& lib_pb::_db_merge_curs_Access(_db_merge_curs &curs) {
+    return merge_qFind(u64(curs.index));
+}
+
+// --- lib_pb.FMerge..Ctor
+inline  lib_pb::FMerge::FMerge() {
 }
 
 // --- lib_pb.FPbkey..Ctor
@@ -265,6 +496,30 @@ inline lib_pb::FPbkey& lib_pb::c_pbkey_qLast(lib_pb::FPbmsg& parent) {
     return *parent.c_pbkey_elems[parent.c_pbkey_n-1];
 }
 
+// --- lib_pb.FPbmsg.ind_pbname.EmptyQ
+// Return true if hash is empty
+inline bool lib_pb::ind_pbname_EmptyQ(lib_pb::FPbmsg& parent) {
+    return parent.ind_pbname_n == 0;
+}
+
+// --- lib_pb.FPbmsg.ind_pbname.N
+// Return number of items in the hash
+inline i32 lib_pb::ind_pbname_N(const lib_pb::FPbmsg& parent) {
+    return parent.ind_pbname_n;
+}
+
+// --- lib_pb.FPbmsg.ind_pbnum.EmptyQ
+// Return true if hash is empty
+inline bool lib_pb::ind_pbnum_EmptyQ(lib_pb::FPbmsg& parent) {
+    return parent.ind_pbnum_n == 0;
+}
+
+// --- lib_pb.FPbmsg.ind_pbnum.N
+// Return number of items in the hash
+inline i32 lib_pb::ind_pbnum_N(const lib_pb::FPbmsg& parent) {
+    return parent.ind_pbnum_n;
+}
+
 // --- lib_pb.FPbmsg.c_pbkey_curs.Reset
 inline void lib_pb::pbmsg_c_pbkey_curs_Reset(pbmsg_c_pbkey_curs &curs, lib_pb::FPbmsg &parent) {
     curs.elems = parent.c_pbkey_elems;
@@ -298,6 +553,28 @@ inline  lib_pb::FPbmsg::FPbmsg() {
 // --- lib_pb.FPbmsg..Dtor
 inline  lib_pb::FPbmsg::~FPbmsg() {
     lib_pb::FPbmsg_Uninit(*this);
+}
+
+// --- lib_pb.FPbtype..Ctor
+inline  lib_pb::FPbtype::FPbtype() {
+    lib_pb::FPbtype_Init(*this);
+}
+
+// --- lib_pb.FPbtype..Dtor
+inline  lib_pb::FPbtype::~FPbtype() {
+    lib_pb::FPbtype_Uninit(*this);
+}
+
+// --- lib_pb.Field..Init
+// Set all fields to initial values.
+inline void lib_pb::Field_Init(lib_pb::Field& parent) {
+    parent.fld = u32(0);
+    parent.wt = u8(0);
+}
+
+// --- lib_pb.Field..Ctor
+inline  lib_pb::Field::Field() {
+    lib_pb::Field_Init(*this);
 }
 
 // --- lib_pb.FieldId.value.GetEnum
@@ -339,6 +616,244 @@ inline  lib_pb::FieldId::FieldId(lib_pb_FieldIdEnum arg) {
     this->value = i32(arg);
 }
 
+// --- lib_pb.Fields..Init
+// Set all fields to initial values.
+inline void lib_pb::Fields_Init(lib_pb::Fields& parent) {
+    parent.listfld = u64(0);
+    parent.nlist = i64(0);
+    parent.bad = i64(0);
+}
+
+// --- lib_pb.Fields..Ctor
+inline  lib_pb::Fields::Fields() {
+    lib_pb::Fields_Init(*this);
+}
+
+// --- lib_pb.Find.value.GetEnum
+// Get value of field as enum type
+inline lib_pb_FindEnum lib_pb::value_GetEnum(const lib_pb::Find& parent) {
+    return lib_pb_FindEnum(parent.value);
+}
+
+// --- lib_pb.Find.value.SetEnum
+// Set value of field from enum type.
+inline void lib_pb::value_SetEnum(lib_pb::Find& parent, lib_pb_FindEnum rhs) {
+    parent.value = u8(rhs);
+}
+
+// --- lib_pb.Find..EqOp
+inline bool lib_pb::Find::operator ==(const lib_pb::Find &rhs) const {
+    return lib_pb::Find_Eq(const_cast<lib_pb::Find&>(*this),const_cast<lib_pb::Find&>(rhs));
+}
+
+// --- lib_pb.Find..NeOp
+inline bool lib_pb::Find::operator !=(const lib_pb::Find &rhs) const {
+    return !lib_pb::Find_Eq(const_cast<lib_pb::Find&>(*this),const_cast<lib_pb::Find&>(rhs));
+}
+
+// --- lib_pb.Find..Cmp
+inline i32 lib_pb::Find_Cmp(lib_pb::Find lhs, lib_pb::Find rhs) {
+    i32 retval = 0;
+    retval = u8_Cmp(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_pb.Find..Init
+// Set all fields to initial values.
+inline void lib_pb::Find_Init(lib_pb::Find& parent) {
+    parent.value = u8(0);
+}
+
+// --- lib_pb.Find..Eq
+inline bool lib_pb::Find_Eq(lib_pb::Find lhs, lib_pb::Find rhs) {
+    bool retval = true;
+    retval = u8_Eq(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_pb.Find..EqEnum
+// define enum comparison operator to avoid ambiguity
+inline bool lib_pb::Find::operator ==(lib_pb_FindEnum rhs) const {
+    return lib_pb_FindEnum(value) == rhs;
+}
+
+// --- lib_pb.Find..Ctor
+inline  lib_pb::Find::Find() {
+    lib_pb::Find_Init(*this);
+}
+
+// --- lib_pb.Find..FieldwiseCtor
+inline  lib_pb::Find::Find(u8 in_value)
+    : value(in_value)
+ {
+}
+
+// --- lib_pb.Find..EnumCtor
+inline  lib_pb::Find::Find(lib_pb_FindEnum arg) {
+    this->value = u8(arg);
+}
+
+// --- lib_pb.Value..Init
+// Set all fields to initial values.
+inline void lib_pb::Value_Init(lib_pb::Value& parent) {
+    parent.p_key = NULL;
+    parent.list = bool(false);
+    parent.i = i64(0);
+    parent.d = double(0.0);
+}
+
+// --- lib_pb.Value..Ctor
+inline  lib_pb::Value::Value() {
+    lib_pb::Value_Init(*this);
+}
+
+// --- lib_pb.Pbread.step.EmptyQ
+// Return true if index is empty
+inline bool lib_pb::step_EmptyQ(lib_pb::Pbread& parent) {
+    return parent.step_n == 0;
+}
+
+// --- lib_pb.Pbread.step.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_pb::Pbstep* lib_pb::step_Find(lib_pb::Pbread& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.step_n;
+    if (idx >= lim) return NULL;
+    return parent.step_elems + idx;
+}
+
+// --- lib_pb.Pbread.step.Getary
+// Return array pointer by value
+inline algo::aryptr<lib_pb::Pbstep> lib_pb::step_Getary(const lib_pb::Pbread& parent) {
+    return algo::aryptr<lib_pb::Pbstep>(parent.step_elems, parent.step_n);
+}
+
+// --- lib_pb.Pbread.step.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_pb::Pbstep* lib_pb::step_Last(lib_pb::Pbread& parent) {
+    return step_Find(parent, u64(parent.step_n-1));
+}
+
+// --- lib_pb.Pbread.step.Max
+// Return max. number of items in the array
+inline i64 lib_pb::step_Max(lib_pb::Pbread& parent) {
+    (void)parent;
+    return parent.step_max;
+}
+
+// --- lib_pb.Pbread.step.N
+// Return number of items in the array
+inline i64 lib_pb::step_N(const lib_pb::Pbread& parent) {
+    return parent.step_n;
+}
+
+// --- lib_pb.Pbread.step.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void lib_pb::step_Reserve(lib_pb::Pbread& parent, i64 n) {
+    u64 new_n = parent.step_n + n;
+    if (UNLIKELY(new_n > parent.step_max)) {
+        step_AbsReserve(parent, new_n);
+    }
+}
+
+// --- lib_pb.Pbread.step.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_pb::Pbstep& lib_pb::step_qFind(lib_pb::Pbread& parent, u64 t) {
+    return parent.step_elems[t];
+}
+
+// --- lib_pb.Pbread.step.qLast
+// Return reference to last element of array. No bounds checking
+inline lib_pb::Pbstep& lib_pb::step_qLast(lib_pb::Pbread& parent) {
+    return step_qFind(parent, u64(parent.step_n-1));
+}
+
+// --- lib_pb.Pbread.step.rowid_Get
+// Return row id of specified element
+inline u64 lib_pb::step_rowid_Get(lib_pb::Pbread& parent, lib_pb::Pbstep &elem) {
+    u64 id = &elem - parent.step_elems;
+    return u64(id);
+}
+
+// --- lib_pb.Pbread.step_curs.Next
+// proceed to next item
+inline void lib_pb::Pbread_step_curs_Next(Pbread_step_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_pb.Pbread.step_curs.Reset
+inline void lib_pb::Pbread_step_curs_Reset(Pbread_step_curs &curs, lib_pb::Pbread &parent) {
+    curs.elems = parent.step_elems;
+    curs.n_elems = parent.step_n;
+    curs.index = 0;
+}
+
+// --- lib_pb.Pbread.step_curs.ValidQ
+// cursor points to valid item
+inline bool lib_pb::Pbread_step_curs_ValidQ(Pbread_step_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_pb.Pbread.step_curs.Access
+// item access
+inline lib_pb::Pbstep& lib_pb::Pbread_step_curs_Access(Pbread_step_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- lib_pb.Pbread..Init
+// Set all fields to initial values.
+inline void lib_pb::Pbread_Init(lib_pb::Pbread& parent) {
+    parent.pre = bool(false);
+    parent.open = bool(false);
+    parent.step_elems 	= 0; // (lib_pb.Pbread.step)
+    parent.step_n     	= 0; // (lib_pb.Pbread.step)
+    parent.step_max   	= 0; // (lib_pb.Pbread.step)
+    parent.list = bool(false);
+    parent.istep = i32(0);
+}
+
+// --- lib_pb.Pbread..Ctor
+inline  lib_pb::Pbread::Pbread() {
+    lib_pb::Pbread_Init(*this);
+}
+
+// --- lib_pb.Pbread..Dtor
+inline  lib_pb::Pbread::~Pbread() {
+    lib_pb::Pbread_Uninit(*this);
+}
+
+// --- lib_pb.Pbseek..Init
+// Set all fields to initial values.
+inline void lib_pb::Pbseek_Init(lib_pb::Pbseek& parent) {
+    parent.p_step = NULL;
+    parent.i_read = i32(0);
+    parent.nseen = i64(0);
+    parent.hit = bool(false);
+    parent.p_merge = NULL;
+    parent.bad = bool(false);
+}
+
+// --- lib_pb.Pbseek..Ctor
+inline  lib_pb::Pbseek::Pbseek() {
+    lib_pb::Pbseek_Init(*this);
+}
+
+// --- lib_pb.Pbstep..Init
+// Set all fields to initial values.
+inline void lib_pb::Pbstep_Init(lib_pb::Pbstep& parent) {
+    parent.number = u32(0);
+    parent.p_pbtype = NULL;
+    parent.rep = bool(false);
+    parent.idx = i64(-1);
+    parent.p_key = NULL;
+    parent.p_msg = NULL;
+}
+
+// --- lib_pb.Pbstep..Ctor
+inline  lib_pb::Pbstep::Pbstep() {
+    lib_pb::Pbstep_Init(*this);
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_pb::trace &row) {// cfmt:lib_pb.trace.String
     lib_pb::trace_Print(const_cast<lib_pb::trace&>(row), str);
     return str;
@@ -346,5 +861,10 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_pb::trace 
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_pb::FieldId &row) {// cfmt:lib_pb.FieldId.String
     lib_pb::FieldId_Print(const_cast<lib_pb::FieldId&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_pb::Find &row) {// cfmt:lib_pb.Find.String
+    lib_pb::Find_Print(const_cast<lib_pb::Find&>(row), str);
     return str;
 }

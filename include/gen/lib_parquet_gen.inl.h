@@ -53,74 +53,6 @@ inline  lib_parquet::Cmpctx::Cmpctx() {
     lib_parquet::Cmpctx_Init(*this);
 }
 
-// --- lib_parquet.Col.path.EmptyQ
-// Return true if index is empty
-inline bool lib_parquet::path_EmptyQ(lib_parquet::Col& parent) {
-    return parent.path_n == 0;
-}
-
-// --- lib_parquet.Col.path.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* lib_parquet::path_Find(lib_parquet::Col& parent, u64 t) {
-    u64 idx = t;
-    u64 lim = parent.path_n;
-    if (idx >= lim) return NULL;
-    return parent.path_elems + idx;
-}
-
-// --- lib_parquet.Col.path.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> lib_parquet::path_Getary(const lib_parquet::Col& parent) {
-    return algo::aryptr<algo::cstring>(parent.path_elems, parent.path_n);
-}
-
-// --- lib_parquet.Col.path.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* lib_parquet::path_Last(lib_parquet::Col& parent) {
-    return path_Find(parent, u64(parent.path_n-1));
-}
-
-// --- lib_parquet.Col.path.Max
-// Return max. number of items in the array
-inline i64 lib_parquet::path_Max(lib_parquet::Col& parent) {
-    (void)parent;
-    return parent.path_max;
-}
-
-// --- lib_parquet.Col.path.N
-// Return number of items in the array
-inline i64 lib_parquet::path_N(const lib_parquet::Col& parent) {
-    return parent.path_n;
-}
-
-// --- lib_parquet.Col.path.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void lib_parquet::path_Reserve(lib_parquet::Col& parent, i64 n) {
-    u64 new_n = parent.path_n + n;
-    if (UNLIKELY(new_n > parent.path_max)) {
-        path_AbsReserve(parent, new_n);
-    }
-}
-
-// --- lib_parquet.Col.path.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& lib_parquet::path_qFind(lib_parquet::Col& parent, u64 t) {
-    return parent.path_elems[t];
-}
-
-// --- lib_parquet.Col.path.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& lib_parquet::path_qLast(lib_parquet::Col& parent) {
-    return path_qFind(parent, u64(parent.path_n-1));
-}
-
-// --- lib_parquet.Col.path.rowid_Get
-// Return row id of specified element
-inline u64 lib_parquet::path_rowid_Get(lib_parquet::Col& parent, algo::cstring &elem) {
-    u64 id = &elem - parent.path_elems;
-    return u64(id);
-}
-
 // --- lib_parquet.Col.dictoff.EmptyQ
 // Return true if index is empty
 inline bool lib_parquet::dictoff_EmptyQ(lib_parquet::Col& parent) {
@@ -484,31 +416,6 @@ inline i64& lib_parquet::defhist_qLast(lib_parquet::Col& parent) {
 inline u64 lib_parquet::defhist_rowid_Get(lib_parquet::Col& parent, i64 &elem) {
     u64 id = &elem - parent.defhist_elems;
     return u64(id);
-}
-
-// --- lib_parquet.Col.path_curs.Next
-// proceed to next item
-inline void lib_parquet::Col_path_curs_Next(Col_path_curs &curs) {
-    curs.index++;
-}
-
-// --- lib_parquet.Col.path_curs.Reset
-inline void lib_parquet::Col_path_curs_Reset(Col_path_curs &curs, lib_parquet::Col &parent) {
-    curs.elems = parent.path_elems;
-    curs.n_elems = parent.path_n;
-    curs.index = 0;
-}
-
-// --- lib_parquet.Col.path_curs.ValidQ
-// cursor points to valid item
-inline bool lib_parquet::Col_path_curs_ValidQ(Col_path_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- lib_parquet.Col.path_curs.Access
-// item access
-inline algo::cstring& lib_parquet::Col_path_curs_Access(Col_path_curs &curs) {
-    return curs.elems[curs.index];
 }
 
 // --- lib_parquet.Col.dictoff_curs.Next

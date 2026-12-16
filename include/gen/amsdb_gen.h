@@ -162,7 +162,7 @@ struct Proctype { // amsdb.Proctype
     u32                id;           //   0
     algo::cstring      ns;           // dmmeta.ns can be missing if the module is external, don't set it as xref
     u32                overheadmb;   //   0  Base memory overhead MB (10^6) beyond topo budgets, measured per proctype, or a fit figure that a topo attribute overrides; 0=no derived proc limit
-    u32                hugemb;       //   0  Huge-page heap ceiling MB (10^6); 0 = maps none, as a forking supervisor must
+    u32                hugemb;       //   0  Huge-page heap ceiling MB (10^6) in a perf:Y topology; 0 = maps none, as a forking supervisor must
     i32                hbtimeout;    //   30  Heartbeat timeout sec: the supervisor marks a module silent this long offline, then sends it SIGCONT and SIGQUIT
     i32                stoprank;     //   0  Shutdown order among a node's modules, lowest asked first, following the data path from the client inward; 0 = not on it, so stop first
     u32                dmamb;        //   0  DMA pool MB (10^6) the process maps for SPDK beside its heap; 0 = none

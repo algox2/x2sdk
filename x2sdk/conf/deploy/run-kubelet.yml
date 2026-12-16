@@ -1,33 +1,44 @@
 # Run the container that ctr states, as a static pod of the kubelet.
-# run-podman.yml lists the keys of ctr.  The pod is named after the container,
-# and the kubelet names it <name>-<host>.
+# run-podman.yml lists the keys of ctr.  The kubelet names the pod <name>-<host>.
 #
-# - The pod uses the host's network.  An unconfined container runs without a
+# - kubex2 -staticpod:<ctr.pod> prints the pod where Ansible runs, as deploy.yml
+#   runs x2fs there: the node's pod and the console's are the ones kubex2 runs on
+#   Kubernetes, with the host's network and its instance directory.  The pod names
+#   its container ctr.name, which the waits below read; the play fails when it
+#   names another.  Each app of ctr.apps goes to kubex2 as -app:<name>=<image>,
+#   and the node's pod copies it to /opt/apps/<name>.  The node runs without a
 #   seccomp profile (a nested x2 supervisor makes a user namespace, which the
-#   default profile refuses), and every other container takes the runtime's
-#   default profile, which the kubelet leaves off unless the pod names it.  The kubelet pulls its image with the registry
-#   login that host-kubelet.yml wrote.
+#   default profile refuses), the console under the runtime's default, and
+#   x2tune privileged.  The kubelet pulls the image with the registry login that
+#   host-kubelet.yml wrote.
 # - A container of a pod maps no huge page beyond what it asks for, and the
-#   kubelet grants what the host's pool held when the kubelet started.  So a
-#   container that maps huge pages asks for the whole pool, and the kubelet
-#   restarts first when the pool differs from the one it started with, which
-#   /var/lib/kubelet/x2-poolkb records.
+#   kubelet grants what the host's pool held when the kubelet started.  So the
+#   node's pod asks for exactly the pages its x2 node maps, which x2tune reserved
+#   in the pool, and kubex2 refuses a pool short of them (-poolkb,
+#   kubex2.pool_short).  The kubelet restarts first when the pool differs from
+#   the one it started with, which /var/lib/kubelet/x2-poolkb records.
 # - A once container runs in a pod that is never restarted.  The play waits for
 #   it to exit, removes the pod, and fails when its exit code is not 0.
 # - Else the play waits for the container to run.  When the pod file changed, the
 #   old container runs on through the kubelet's grace period under the same
 #   name, so the play waits for a running container that was not there before.
+# - With ctr.stop, node.yml runs this file in check mode: the reads run, the pod
+#   file reports whether the run would change it, and the play removes the old pod
+#   and waits for the kubelet to stop it, so x2tune runs before the new pod starts.
+#   The pod is printed then with -poolkb:0, since x2tune has not sized the pool yet.
 
 - name: Read the host's huge-page pool
   ansible.builtin.shell:
     cmd: awk '/^HugePages_Total:/ {n=$2} /^Hugepagesize:/ {kb=$2} END {print n * kb}' /proc/meminfo
   register: poolkb
+  check_mode: false
   changed_when: false
 
 - name: Read the pool that the kubelet started with
   ansible.builtin.command:
     cmd: cat /var/lib/kubelet/x2-poolkb
   register: kubeletpool
+  check_mode: false
   failed_when: false
   changed_when: false
   when: ctr.hugepages | default(false)
@@ -55,6 +66,7 @@
   ansible.builtin.command:
     cmd: crictl pods --name '^{{ ctr.name }}-' -q
   register: oldpod
+  check_mode: false
   until: oldpod.stdout == ''
   retries: 30
   delay: 2
@@ -65,13 +77,44 @@
   ansible.builtin.command:
     cmd: crictl ps --name '^{{ ctr.name }}$' --state Running -q
   register: oldrun
+  check_mode: false
   changed_when: false
   when: not ctr.once | default(false)
 
+# kubex2 plans the cluster file with x2topo in a directory of its own per host, so
+# the hosts' runs in parallel share no file.
+- name: Print the pod of {{ ctr.name }}
+  ansible.builtin.command:
+    argv: "{{ args + (apps | map(attribute='name') | zip(apps | map(attribute='image')) | map('join', '=') | map('regex_replace', '^', '-app:') | list) }}"
+    chdir: "{{ tree }}"
+  vars:
+    apps: "{{ ctr.apps | default([]) }}"
+    args:
+      - bin/kubex2
+      - -staticpod:{{ ctr.pod }}
+      - -cfg:{{ cfgfile }}
+      - -host:{{ inventory_hostname }}
+      - -image:{{ ctr.image }}
+      - -tlsconf:{{ ctr.tlsconf | default('') }}
+      - -port:{{ x2ui_port }}
+      - -poolkb:{{ poolkb.stdout if ctr.hugepages | default(false) and not ctr.stop | default(false) else 0 }}
+      - -workdir:{{ instdir }}.kubex2
+  delegate_to: localhost
+  become: false
+  register: pod
+  check_mode: false
+  changed_when: false
+
+- name: Check that the pod names its container {{ ctr.name }}
+  ansible.builtin.assert:
+    that: (pod.stdout | from_yaml).spec.containers[0].name == ctr.name
+    fail_msg: "kubex2 -staticpod:{{ ctr.pod }} names its container {{ (pod.stdout | from_yaml).spec.containers[0].name }}, and the play waits for {{ ctr.name }}"
+    quiet: true
+
 - name: Write the pod of {{ ctr.name }}
   register: podfile
-  ansible.builtin.template:
-    src: pod.yaml.j2
+  ansible.builtin.copy:
+    content: "{{ pod.stdout }}\n"
     dest: /etc/kubernetes/manifests/{{ ctr.name }}.yaml
     mode: "0644"
 
@@ -112,7 +155,7 @@
         state: absent
 
 - name: Wait for {{ ctr.name }} to run
-  when: not ctr.once | default(false)
+  when: not ctr.once | default(false) and not ctr.stop | default(false)
   block:
     - name: Wait for {{ ctr.name }} to run
       ansible.builtin.command:
@@ -132,3 +175,21 @@
     - name: Fail with the reason
       ansible.builtin.fail:
         msg: "{{ ctr.name }} does not run under the kubelet: {{ why.stdout }}"
+
+- name: Stop {{ ctr.name }}, which this run replaces
+  when: ctr.stop | default(false) and podfile is changed
+  check_mode: false
+  block:
+    - name: Remove the old pod of {{ ctr.name }}
+      ansible.builtin.file:
+        path: /etc/kubernetes/manifests/{{ ctr.name }}.yaml
+        state: absent
+
+    - name: Wait for the kubelet to stop the old pod of {{ ctr.name }}
+      ansible.builtin.command:
+        cmd: crictl pods --name '^{{ ctr.name }}-' -q
+      register: stoppod
+      until: stoppod.stdout == ''
+      retries: 150
+      delay: 2
+      changed_when: false

@@ -251,73 +251,6 @@ inline algo::cstring& lib_rl::cand_qFind(u64 t) {
     return _db.cand_lary[bsr][index];
 }
 
-// --- lib_rl.FDb.killring.EmptyQ
-// Return true if index is empty
-inline bool lib_rl::killring_EmptyQ() {
-    return _db.killring_n == 0;
-}
-
-// --- lib_rl.FDb.killring.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* lib_rl::killring_Find(u64 t) {
-    u64 idx = t;
-    u64 lim = _db.killring_n;
-    if (idx >= lim) return NULL;
-    return _db.killring_elems + idx;
-}
-
-// --- lib_rl.FDb.killring.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> lib_rl::killring_Getary() {
-    return algo::aryptr<algo::cstring>(_db.killring_elems, _db.killring_n);
-}
-
-// --- lib_rl.FDb.killring.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* lib_rl::killring_Last() {
-    return killring_Find(u64(_db.killring_n-1));
-}
-
-// --- lib_rl.FDb.killring.Max
-// Return max. number of items in the array
-inline i64 lib_rl::killring_Max() {
-    return _db.killring_max;
-}
-
-// --- lib_rl.FDb.killring.N
-// Return number of items in the array
-inline i64 lib_rl::killring_N() {
-    return _db.killring_n;
-}
-
-// --- lib_rl.FDb.killring.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void lib_rl::killring_Reserve(i64 n) {
-    u64 new_n = _db.killring_n + n;
-    if (UNLIKELY(new_n > _db.killring_max)) {
-        killring_AbsReserve(new_n);
-    }
-}
-
-// --- lib_rl.FDb.killring.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& lib_rl::killring_qFind(u64 t) {
-    return _db.killring_elems[t];
-}
-
-// --- lib_rl.FDb.killring.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& lib_rl::killring_qLast() {
-    return killring_qFind(u64(_db.killring_n-1));
-}
-
-// --- lib_rl.FDb.killring.rowid_Get
-// Return row id of specified element
-inline u64 lib_rl::killring_rowid_Get(algo::cstring &elem) {
-    u64 id = &elem - _db.killring_elems;
-    return u64(id);
-}
-
 // --- lib_rl.FDb.undo.EmptyQ
 // Return true if index is empty
 inline bool lib_rl::undo_EmptyQ() {
@@ -450,31 +383,6 @@ inline void lib_rl::_db_cand_curs_Next(_db_cand_curs &curs) {
 // item access
 inline algo::cstring& lib_rl::_db_cand_curs_Access(_db_cand_curs &curs) {
     return cand_qFind(u64(curs.index));
-}
-
-// --- lib_rl.FDb.killring_curs.Next
-// proceed to next item
-inline void lib_rl::_db_killring_curs_Next(_db_killring_curs &curs) {
-    curs.index++;
-}
-
-// --- lib_rl.FDb.killring_curs.Reset
-inline void lib_rl::_db_killring_curs_Reset(_db_killring_curs &curs, lib_rl::FDb &parent) {
-    curs.elems = parent.killring_elems;
-    curs.n_elems = parent.killring_n;
-    curs.index = 0;
-}
-
-// --- lib_rl.FDb.killring_curs.ValidQ
-// cursor points to valid item
-inline bool lib_rl::_db_killring_curs_ValidQ(_db_killring_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- lib_rl.FDb.killring_curs.Access
-// item access
-inline algo::cstring& lib_rl::_db_killring_curs_Access(_db_killring_curs &curs) {
-    return curs.elems[curs.index];
 }
 
 // --- lib_rl.FDb.undo_curs.Next

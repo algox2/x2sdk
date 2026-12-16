@@ -49,7 +49,12 @@ request as protobuf or OTLP JSON, under its key and event time.
   splits trace by trace, each request keyed by its trace id as hex; every other request carries
   no key.  A metric that alone passes the limit splits by its data
   points, an item (data point) that alone passes the limit is counted, and a split whose
-  requests together pass 16 MiB is refused.
+  requests together pass 16 MiB is refused (`lib_otlp.batch_max` in `Split.error`).
+- `SplitRequest` refuses, with `lib_otlp.bad_export` and its offset in `Split.error`, an export
+  whose request, resources, scopes, metrics or metric data do not decode at the wire level, or
+  whose resources, scopes, items, metric data or data points are not length-delimited, whatever
+  a metric's size, so the same bytes refuse at any limit.  It reads each of these levels once,
+  through `lib_pb::SplitFields`, and walks into no item but a metric.
 - `GetHeader` returns one header of a record's canonical header block.
 
 A reader of an OTLP stream, such as otelch of app-otelch, reads every record through
@@ -57,4 +62,4 @@ A reader of an OTLP stream, such as otelch of app-otelch, reads every record thr
 `FindToken`).
 
 x2gw reads a JSON export through `JsonToPbuf` and splits every export with `SplitRequest`, which
-copies the items as they are.
+copies each item, and each data point of a metric it splits, as sent.

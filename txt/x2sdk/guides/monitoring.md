@@ -268,6 +268,7 @@ request was refused, and what to collect for support.
 | `pool`                         | gauge   |         | `x2_pool`                              | ns, pool, proc, x2node |
 | `pps_allowance_exceeded`       | counter |         | `x2_intf_pps_allowance_exceeded`       | intf, x2node |
 | `read_fly`                     | gauge   |         | `x2_read_fly`                          | part, proc, x2node |
+| `records_lost`                 | gauge   |         | `x2_records_lost`                      | part, proc, stream, x2node |
 | `ret_forfeit`                  | gauge   |         | `x2_ret_forfeit`                       | part, proc, x2node |
 | `ret_hold`                     | gauge   |         | `x2_ret_hold`                          | part, proc, x2node |
 | `rx_buff_alloc_err`            | counter |         | `x2_intf_rx_buff_alloc_err`            | intf, x2node |
@@ -351,6 +352,7 @@ request was refused, and what to collect for support.
 - `pool`: Records live in one FDb pool, with allocations as its count; lib_ams registers it from the alloc/del trace fields
 - `pps_allowance_exceeded`: AWS ENA packets/sec cap exceeded; NIC counter via ethtool ioctl
 - `read_fly`: Store reads in flight on the committer's ring, sampled each flush tick
+- `records_lost`: Positions of a stream that every committer of its partition told a reader it lacks, above the stream's retention floor; 0 once they read again
 - `ret_forfeit`: 1 while the partition floor passes a live committer that lagged past cmtfloormb
 - `ret_hold`: 1 while a referenced cut's hold keeps the partition's store over its retention budget
 - `rx_buff_alloc_err`: rx buffer allocation failures (mlx5); NIC counter via ethtool ioctl

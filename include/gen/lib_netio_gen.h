@@ -39,6 +39,8 @@ namespace lib_netio { // gen:ns_tclass_field
 // gen:ns_fwddecl2
 namespace lib_netio { struct _db_hostsock_curs; }
 namespace lib_netio { struct Netlink_link_curs; }
+namespace lib_netio { struct Netlink_addr_curs; }
+namespace lib_netio { struct Addrstate; }
 namespace lib_netio { struct trace; }
 namespace lib_netio { struct FDb; }
 namespace lib_netio { struct FHostsock; }
@@ -47,6 +49,18 @@ namespace lib_netio { struct Linkstate; }
 namespace lib_netio { struct Netlink; }
 namespace lib_netio { extern struct lib_netio::FDb _db; }
 namespace lib_netio { // gen:ns_print_struct
+
+// --- lib_netio.Addrstate
+// create: lib_netio.Netlink.addr (Tary)
+struct Addrstate { // lib_netio.Addrstate: One IPv4 address's presence, as one netlink address message reports it
+    ietf::Ipv4   ipv4;      // The address, from the message's IFA_LOCAL
+    bool         present;   //   false  The host holds the address (RTM_NEWADDR) or dropped it (RTM_DELADDR)
+    // func:lib_netio.Addrstate..Ctor
+    inline               Addrstate() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_netio.Addrstate..Init
+inline void          Addrstate_Init(lib_netio::Addrstate& parent);
 
 // --- lib_netio.trace
 #pragma pack(push,1)
@@ -195,6 +209,9 @@ void                 FDb_Uninit() __attribute__((nothrow));
 // create: lib_netio.FDb.hostsock (Tary)
 struct FHostsock { // lib_netio.FHostsock: A socket on this host and the local port it holds
     u16          port;        //   0  Local port the socket holds
+    u32          txqueue;     //   0  Bytes in the send queue: for tcp, sent but not acked by the peer
+    u32          rxqueue;     //   0  Bytes in the receive queue that the owner has not read
+    u16          remport;     //   0  Remote port of a connected socket; 0 for a listener or an unconnected udp socket
     bool         tcp;         //   false  Y for a tcp socket, N for udp
     bool         listen;      //   false  Y for a tcp socket in LISTEN
     bool         time_wait;   //   false  Y for a tcp socket in TIME_WAIT
@@ -206,7 +223,7 @@ struct FHostsock { // lib_netio.FHostsock: A socket on this host and the local p
 };
 // Set all fields to initial values.
 // func:lib_netio.FHostsock..Init
-inline void          FHostsock_Init(lib_netio::FHostsock& parent);
+void                 FHostsock_Init(lib_netio::FHostsock& parent);
 
 // --- lib_netio.FieldId
 #pragma pack(push,1)
@@ -280,6 +297,9 @@ struct Netlink { // lib_netio.Netlink: A route socket that follows link state, a
     lib_netio::Linkstate*   link_elems;      // pointer to elements
     u64                     link_n;          // number of elements in array
     u64                     link_max;        // max. capacity of array before realloc
+    lib_netio::Addrstate*   addr_elems;      // pointer to elements
+    u64                     addr_n;          // number of elements in array
+    u64                     addr_max;        // max. capacity of array before realloc
     // func:lib_netio.Netlink..AssignOp
     lib_netio::Netlink&  operator =(const lib_netio::Netlink &rhs) __attribute__((nothrow));
     // func:lib_netio.Netlink..Ctor
@@ -372,6 +392,89 @@ void                 link_Insary(lib_netio::Netlink& parent, algo::aryptr<lib_ne
 // func:lib_netio.Netlink.link.RemRegion
 void                 link_RemRegion(lib_netio::Netlink& parent, i64 beg, i64 n) __attribute__((nothrow));
 
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:lib_netio.Netlink.addr.Addary
+algo::aryptr<lib_netio::Addrstate> addr_Addary(lib_netio::Netlink& parent, algo::aryptr<lib_netio::Addrstate> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:lib_netio.Netlink.addr.Alloc
+lib_netio::Addrstate& addr_Alloc(lib_netio::Netlink& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:lib_netio.Netlink.addr.AllocAt
+lib_netio::Addrstate& addr_AllocAt(lib_netio::Netlink& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:lib_netio.Netlink.addr.AllocN
+algo::aryptr<lib_netio::Addrstate> addr_AllocN(lib_netio::Netlink& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:lib_netio.Netlink.addr.AllocNAt
+algo::aryptr<lib_netio::Addrstate> addr_AllocNAt(lib_netio::Netlink& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_netio.Netlink.addr.EmptyQ
+inline bool          addr_EmptyQ(lib_netio::Netlink& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:lib_netio.Netlink.addr.Find
+inline lib_netio::Addrstate* addr_Find(lib_netio::Netlink& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:lib_netio.Netlink.addr.Getary
+inline algo::aryptr<lib_netio::Addrstate> addr_Getary(const lib_netio::Netlink& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_netio.Netlink.addr.Last
+inline lib_netio::Addrstate* addr_Last(lib_netio::Netlink& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:lib_netio.Netlink.addr.Max
+inline i64           addr_Max(lib_netio::Netlink& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:lib_netio.Netlink.addr.N
+inline i64           addr_N(const lib_netio::Netlink& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:lib_netio.Netlink.addr.Remove
+void                 addr_Remove(lib_netio::Netlink& parent, u64 i) __attribute__((nothrow));
+// func:lib_netio.Netlink.addr.RemoveAll
+inline void          addr_RemoveAll(lib_netio::Netlink& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_netio.Netlink.addr.RemoveLast
+void                 addr_RemoveLast(lib_netio::Netlink& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:lib_netio.Netlink.addr.Reserve
+inline void          addr_Reserve(lib_netio::Netlink& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:lib_netio.Netlink.addr.AbsReserve
+void                 addr_AbsReserve(lib_netio::Netlink& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:lib_netio.Netlink.addr.Setary
+void                 addr_Setary(lib_netio::Netlink& parent, lib_netio::Netlink &rhs) __attribute__((nothrow));
+// Copy specified array into addr, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:lib_netio.Netlink.addr.Setary2
+void                 addr_Setary(lib_netio::Netlink& parent, const algo::aryptr<lib_netio::Addrstate> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_netio.Netlink.addr.qFind
+inline lib_netio::Addrstate& addr_qFind(lib_netio::Netlink& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:lib_netio.Netlink.addr.qLast
+inline lib_netio::Addrstate& addr_qLast(lib_netio::Netlink& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:lib_netio.Netlink.addr.rowid_Get
+inline u64           addr_rowid_Get(lib_netio::Netlink& parent, lib_netio::Addrstate &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:lib_netio.Netlink.addr.AllocNVal
+algo::aryptr<lib_netio::Addrstate> addr_AllocNVal(lib_netio::Netlink& parent, i64 n_elems, const lib_netio::Addrstate& val) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:lib_netio.Netlink.addr.Insary
+void                 addr_Insary(lib_netio::Netlink& parent, algo::aryptr<lib_netio::Addrstate> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:lib_netio.Netlink.addr.RemRegion
+void                 addr_RemRegion(lib_netio::Netlink& parent, i64 beg, i64 n) __attribute__((nothrow));
+
 // proceed to next item
 // func:lib_netio.Netlink.link_curs.Next
 inline void          Netlink_link_curs_Next(Netlink_link_curs &curs) __attribute__((nothrow));
@@ -383,6 +486,17 @@ inline bool          Netlink_link_curs_ValidQ(Netlink_link_curs &curs) __attribu
 // item access
 // func:lib_netio.Netlink.link_curs.Access
 inline lib_netio::Linkstate& Netlink_link_curs_Access(Netlink_link_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_netio.Netlink.addr_curs.Next
+inline void          Netlink_addr_curs_Next(Netlink_addr_curs &curs) __attribute__((nothrow));
+// func:lib_netio.Netlink.addr_curs.Reset
+inline void          Netlink_addr_curs_Reset(Netlink_addr_curs &curs, lib_netio::Netlink &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_netio.Netlink.addr_curs.ValidQ
+inline bool          Netlink_addr_curs_ValidQ(Netlink_addr_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_netio.Netlink.addr_curs.Access
+inline lib_netio::Addrstate& Netlink_addr_curs_Access(Netlink_addr_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:lib_netio.Netlink..Init
 inline void          Netlink_Init(lib_netio::Netlink& parent);
@@ -406,6 +520,15 @@ struct Netlink_link_curs {// cursor
     i64 n_elems;
     i64 index;
     Netlink_link_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct Netlink_addr_curs {// cursor
+    typedef lib_netio::Addrstate ChildType;
+    lib_netio::Addrstate* elems;
+    i64 n_elems;
+    i64 index;
+    Netlink_addr_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 } // gen:ns_curstext

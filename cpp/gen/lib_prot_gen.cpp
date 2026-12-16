@@ -23,18 +23,31 @@
 #include "include/gen/lib_prot_gen.inl.h"
 #include "include/gen/algo_gen.h"
 #include "include/gen/algo_gen.inl.h"
+#include "include/gen/pbdesc_gen.h"
+#include "include/gen/pbdesc_gen.inl.h"
+#include "include/gen/lib_pb_gen.h"
+#include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/ams_gen.h"
 #include "include/gen/ams_gen.inl.h"
 #include "include/gen/x2_gen.h"
 #include "include/gen/x2_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
-#include "include/gen/lib_pb_gen.h"
-#include "include/gen/lib_pb_gen.inl.h"
 //#pragma endinclude
 namespace lib_prot { // gen:ns_print_proto
+    // Load statically available data into tables, register tables and database.
+    // func:lib_prot.FDb._db.InitReflection
+    static void          InitReflection();
+    // find trace by row id (used to implement reflection)
+    // func:lib_prot.FDb.trace.RowidFind
+    static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
+    // Function return 1
+    // func:lib_prot.FDb.trace.N
+    inline static i32    trace_N() __attribute__((__warn_unused_result__, nothrow, pure));
     // func:lib_prot...SizeCheck
     inline static void   SizeCheck();
 } // gen:ns_print_proto
@@ -288,6 +301,1256 @@ bool lib_prot::Client_ReadStrptrMaybe(lib_prot::Client &parent, algo::strptr in_
     return retval;
 }
 
+// --- lib_prot.trace..Print
+// print string representation of ROW to string STR
+// cfmt:lib_prot.trace.String  printfmt:Tuple
+void lib_prot::trace_Print(lib_prot::trace& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "lib_prot.trace";
+    (void)row;//only to avoid -Wunused-parameter
+}
+
+// --- lib_prot.FDb._db.InitReflection
+// Load statically available data into tables, register tables and database.
+static void lib_prot::InitReflection() {
+    algo_lib::FImdb &row = algo_lib::imdb_Alloc();
+    row.imdb               = "lib_prot";
+    row.InsertStrptrMaybe  = NULL;
+    row.RemoveStrptrMaybe  = NULL;
+    row.Step               = NULL;
+    row.MainLoop           = NULL;
+    algo_lib::imdb_XrefMaybe(row);
+
+    algo::Imtable t_trace;
+    t_trace.imtable         = "lib_prot.trace";
+    t_trace.ssimfile        = "";
+    t_trace.size            = sizeof(lib_prot::trace);
+    t_trace.comment.value   = "";
+    t_trace.c_RowidFind     = trace_RowidFind;
+    t_trace.NItems          = trace_N;
+    t_trace.Print           = (algo::ImrowPrintFcn)lib_prot::trace_Print;
+    algo_lib::imtable_InsertMaybe(t_trace);
+
+
+    // -- load signatures of existing dispatches --
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_prot.Client'  signature:'ea305e1b568c271bb740b0a3ef4e930fe1c48a42'");
+}
+
+// --- lib_prot.FDb._db.InsertStrptrMaybe
+// Parse strptr into known type and add to database.
+// Return value is true unless an error occurs. If return value is false, algo_lib::_db.errtext has error text
+bool lib_prot::InsertStrptrMaybe(algo::strptr str) {
+    bool retval = true;
+    (void)str;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- lib_prot.FDb._db.LoadTuplesMaybe
+// Load all finputs from given directory.
+bool lib_prot::LoadTuplesMaybe(algo::strptr root, bool recursive) {
+    bool retval = true;
+    if (FileQ(root)) {
+        retval = lib_prot::LoadTuplesFile(root, recursive);
+    } else if (root == "-") {
+        retval = lib_prot::LoadTuplesFd(algo::Fildes(0),"(stdin)",recursive);
+    } else if (DirectoryQ(root)) {
+        retval = retval && lib_prot::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispsigcheck"),recursive);
+    } else {
+        algo_lib::AppendErrtext("path", root);
+        algo_lib::AppendErrtext("comment", "Wrong working directory?");
+        retval = false;
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb._db.LoadTuplesFile
+// Load all finputs from given file.
+// Read tuples from file FNAME into this namespace's in-memory database.
+// If RECURSIVE is TRUE, then also load these tuples into any parent namespaces
+// It a file referred to by FNAME is missing, no error is reported (it's considered an empty set).
+// Function returns TRUE if all records were parsed and inserted without error.
+// If the function returns FALSE, use algo_lib::DetachBadTags() for error description
+bool lib_prot::LoadTuplesFile(algo::strptr fname, bool recursive) {
+    bool retval = true;
+    algo_lib::FFildes fildes;
+    // missing files are not an error
+    fildes.fd = OpenRead(fname,algo::FileFlags());
+    if (ValidQ(fildes.fd)) {
+        retval = LoadTuplesFd(fildes.fd, fname, recursive);
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb._db.LoadTuplesFd
+// Load all finputs from given file descriptor.
+bool lib_prot::LoadTuplesFd(algo::Fildes fd, algo::strptr fname, bool recursive) {
+    bool retval = true;
+    ind_beg(algo::FileLine_curs,line,fd) {
+        if (recursive) {
+            retval = retval && algo_lib::InsertStrptrMaybe(line);
+        }
+        if (!retval) {
+            algo_lib::_db.errtext << eol
+            << fname << ":"
+            << (ind_curs(line).i+1)
+            << ": " << line << eol;
+            break;
+        }
+    }ind_end;
+    return retval;
+}
+
+// --- lib_prot.FDb._db.LoadSsimfileMaybe
+// Load specified ssimfile.
+bool lib_prot::LoadSsimfileMaybe(algo::strptr fname, bool recursive) {
+    bool retval = true;
+    if (FileQ(fname)) {
+        retval = lib_prot::LoadTuplesFile(fname, recursive);
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb._db.RemoveStrptrMaybe
+// Parse strptr into known type and remove matching record from database.
+// Return value is true if the record was found and removed, false otherwise.
+bool lib_prot::RemoveStrptrMaybe(algo::strptr str) {
+    bool retval = true;
+    (void)str;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- lib_prot.FDb._db.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_prot::_db_XrefMaybe() {
+    bool retval = true;
+    return retval;
+}
+
+// --- lib_prot.FDb.protomsg.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_prot::FProtomsg& lib_prot::protomsg_Alloc() {
+    lib_prot::FProtomsg* row = protomsg_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_prot.out_of_mem  field:lib_prot.FDb.protomsg  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_prot.FDb.protomsg.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_prot::FProtomsg* lib_prot::protomsg_AllocMaybe() {
+    lib_prot::FProtomsg *row = (lib_prot::FProtomsg*)protomsg_AllocMem();
+    if (row) {
+        new (row) lib_prot::FProtomsg; // call constructor
+    }
+    return row;
+}
+
+// --- lib_prot.FDb.protomsg.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_prot::protomsg_AllocMem() {
+    u64 new_nelems     = _db.protomsg_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_prot::FProtomsg*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.protomsg_lary[bsr];
+        if (!lev) {
+            lev=(lib_prot::FProtomsg*)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtomsg) * (u64(1)<<bsr));
+            _db.protomsg_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.protomsg_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.protomsg.RemoveAll
+// Remove all elements from Lary
+void lib_prot::protomsg_RemoveAll() {
+    for (u64 n = _db.protomsg_n; n>0; ) {
+        n--;
+        protomsg_qFind(u64(n)).~FProtomsg(); // destroy last element
+        _db.protomsg_n = i64(n);
+    }
+}
+
+// --- lib_prot.FDb.protomsg.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_prot::protomsg_RemoveLast() {
+    u64 n = _db.protomsg_n;
+    if (n > 0) {
+        n -= 1;
+        protomsg_qFind(u64(n)).~FProtomsg();
+        _db.protomsg_n = i64(n);
+    }
+}
+
+// --- lib_prot.FDb.protomsg.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_prot::protomsg_XrefMaybe(lib_prot::FProtomsg &row) {
+    bool retval = true;
+    (void)row;
+    // insert protomsg into index ind_protomsg
+    if (true) { // user-defined insert condition
+        bool success = ind_protomsg_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_prot.duplicate_key  xref:lib_prot.FDb.ind_protomsg"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.ind_protomsg.Find
+// Find row by key. Return NULL if not found.
+lib_prot::FProtomsg* lib_prot::ind_protomsg_Find(const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (_db.ind_protomsg_buckets_n - 1);
+    lib_prot::FProtomsg *ret = _db.ind_protomsg_buckets_elems[index];
+    for (; ret && !((*ret).protomsg == key); ret = ret->ind_protomsg_next) {
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.ind_protomsg.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_prot::FProtomsg& lib_prot::ind_protomsg_GetOrCreate(const algo::strptr& key) {
+    lib_prot::FProtomsg* ret = ind_protomsg_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &protomsg_Alloc();
+        (*ret).protomsg = key;
+        bool good = protomsg_XrefMaybe(*ret);
+        if (!good) {
+            protomsg_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_prot.create_error  table:ind_protomsg  key:'"<<key<<"'  comment:'bad xref'");
+    return *ret;
+}
+
+// --- lib_prot.FDb.ind_protomsg.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_prot::ind_protomsg_InsertMaybe(lib_prot::FProtomsg& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_protomsg_next == (lib_prot::FProtomsg*)-1)) {// check if in hash already
+        row.ind_protomsg_hashval = algo::cstring_Hash(0, row.protomsg);
+        ind_protomsg_Reserve(1);
+        u32 index = row.ind_protomsg_hashval & (_db.ind_protomsg_buckets_n - 1);
+        lib_prot::FProtomsg* *prev = &_db.ind_protomsg_buckets_elems[index];
+        do {
+            lib_prot::FProtomsg* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).protomsg == row.protomsg) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_protomsg_next;
+        } while (true);
+        if (retval) {
+            row.ind_protomsg_next = *prev;
+            _db.ind_protomsg_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.ind_protomsg.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_prot::ind_protomsg_Remove(lib_prot::FProtomsg& row) {
+    if (LIKELY(row.ind_protomsg_next != (lib_prot::FProtomsg*)-1)) {// check if in hash already
+        u32 index = row.ind_protomsg_hashval & (_db.ind_protomsg_buckets_n - 1);
+        lib_prot::FProtomsg* *prev = &_db.ind_protomsg_buckets_elems[index]; // addr of pointer to current element
+        while (lib_prot::FProtomsg *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_protomsg_next; // unlink (singly linked list)
+                _db.ind_protomsg_n--;
+                row.ind_protomsg_next = (lib_prot::FProtomsg*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_protomsg_next;
+        }
+    }
+}
+
+// --- lib_prot.FDb.ind_protomsg.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_prot::ind_protomsg_Reserve(int n) {
+    ind_protomsg_AbsReserve(_db.ind_protomsg_n + n);
+}
+
+// --- lib_prot.FDb.ind_protomsg.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_prot::ind_protomsg_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_protomsg_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_prot::FProtomsg*);
+        u32 new_size = new_nbuckets * sizeof(lib_prot::FProtomsg*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_prot::FProtomsg* *new_buckets = (lib_prot::FProtomsg**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_prot.out_of_memory  field:lib_prot.FDb.ind_protomsg");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_protomsg_buckets_n; i++) {
+            lib_prot::FProtomsg* elem = _db.ind_protomsg_buckets_elems[i];
+            while (elem) {
+                lib_prot::FProtomsg &row        = *elem;
+                lib_prot::FProtomsg* next       = row.ind_protomsg_next;
+                u32 index          = row.ind_protomsg_hashval & (new_nbuckets-1);
+                row.ind_protomsg_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_protomsg_buckets_elems, old_size);
+        _db.ind_protomsg_buckets_elems = new_buckets;
+        _db.ind_protomsg_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_prot.FDb.c_reach.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void lib_prot::c_reach_Insert(lib_prot::FProtomsg& row) {
+    if (!row.c_reach_in_ary) {
+        c_reach_Reserve(1);
+        u64 n  = _db.c_reach_n++;
+        _db.c_reach_elems[n] = &row;
+        row.c_reach_in_ary = true;
+    }
+}
+
+// --- lib_prot.FDb.c_reach.InsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+bool lib_prot::c_reach_InsertMaybe(lib_prot::FProtomsg& row) {
+    bool retval = !c_reach_InAryQ(row);
+    c_reach_Insert(row); // check is performed in _Insert again
+    return retval;
+}
+
+// --- lib_prot.FDb.c_reach.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void lib_prot::c_reach_Remove(lib_prot::FProtomsg& row) {
+    i64 n = _db.c_reach_n;
+    if (bool_Update(row.c_reach_in_ary,false)) {
+        lib_prot::FProtomsg* *elems = _db.c_reach_elems;
+        // search backward, so that most recently added element is found first.
+        // if found, shift array.
+        for (i64 i = n-1; i>=0; i--) {
+            lib_prot::FProtomsg* elem = elems[i]; // fetch element
+            if (elem == &row) {
+                i64 j = i + 1;
+                size_t nbytes = sizeof(lib_prot::FProtomsg*) * (n - j);
+                memmove(elems + i, elems + j, nbytes);
+                _db.c_reach_n = n - 1;
+                break;
+            }
+        }
+    }
+}
+
+// --- lib_prot.FDb.c_reach.Reserve
+// Reserve space in index for N more elements;
+void lib_prot::c_reach_Reserve(u64 n) {
+    u64 old_max = _db.c_reach_max;
+    if (UNLIKELY(_db.c_reach_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, _db.c_reach_n + n), 4);
+        u64 old_size = old_max * sizeof(lib_prot::FProtomsg*);
+        u64 new_size = new_max * sizeof(lib_prot::FProtomsg*);
+        void *new_mem = algo_lib::malloc_ReallocMem(_db.c_reach_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_prot.out_of_memory  field:lib_prot.FDb.c_reach");
+        }
+        _db.c_reach_elems = (lib_prot::FProtomsg**)new_mem;
+        _db.c_reach_max = new_max;
+    }
+}
+
+// --- lib_prot.FDb.protofld.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_prot::FProtofld& lib_prot::protofld_Alloc() {
+    lib_prot::FProtofld* row = protofld_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_prot.out_of_mem  field:lib_prot.FDb.protofld  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_prot.FDb.protofld.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_prot::FProtofld* lib_prot::protofld_AllocMaybe() {
+    lib_prot::FProtofld *row = (lib_prot::FProtofld*)protofld_AllocMem();
+    if (row) {
+        new (row) lib_prot::FProtofld; // call constructor
+    }
+    return row;
+}
+
+// --- lib_prot.FDb.protofld.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_prot::protofld_AllocMem() {
+    u64 new_nelems     = _db.protofld_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_prot::FProtofld*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.protofld_lary[bsr];
+        if (!lev) {
+            lev=(lib_prot::FProtofld*)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtofld) * (u64(1)<<bsr));
+            _db.protofld_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.protofld_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.protofld.RemoveAll
+// Remove all elements from Lary
+void lib_prot::protofld_RemoveAll() {
+    for (u64 n = _db.protofld_n; n>0; ) {
+        n--;
+        protofld_qFind(u64(n)).~FProtofld(); // destroy last element
+        _db.protofld_n = i64(n);
+    }
+}
+
+// --- lib_prot.FDb.protofld.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_prot::protofld_RemoveLast() {
+    u64 n = _db.protofld_n;
+    if (n > 0) {
+        n -= 1;
+        protofld_qFind(u64(n)).~FProtofld();
+        _db.protofld_n = i64(n);
+    }
+}
+
+// --- lib_prot.FDb.protofld.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_prot::protofld_XrefMaybe(lib_prot::FProtofld &row) {
+    bool retval = true;
+    (void)row;
+    // insert protofld into index ind_protofld
+    if (true) { // user-defined insert condition
+        bool success = ind_protofld_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_prot.duplicate_key  xref:lib_prot.FDb.ind_protofld"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert protofld into index ind_protojson
+    if (true) { // user-defined insert condition
+        bool success = ind_protojson_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_prot.duplicate_key  xref:lib_prot.FDb.ind_protojson"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert protofld into index ind_protonum
+    if (true) { // user-defined insert condition
+        bool success = ind_protonum_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_prot.duplicate_key  xref:lib_prot.FDb.ind_protonum"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.ind_protofld.Find
+// Find row by key. Return NULL if not found.
+lib_prot::FProtofld* lib_prot::ind_protofld_Find(const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (_db.ind_protofld_buckets_n - 1);
+    lib_prot::FProtofld *ret = _db.ind_protofld_buckets_elems[index];
+    for (; ret && !((*ret).protofld == key); ret = ret->ind_protofld_next) {
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.ind_protofld.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_prot::FProtofld* lib_prot::ind_protofld_GetOrCreate(const algo::strptr& key) {
+    lib_prot::FProtofld* ret = ind_protofld_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &protofld_Alloc();
+        (*ret).protofld = key;
+        bool good = protofld_XrefMaybe(*ret);
+        if (!good) {
+            protofld_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.ind_protofld.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_prot::ind_protofld_InsertMaybe(lib_prot::FProtofld& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_protofld_next == (lib_prot::FProtofld*)-1)) {// check if in hash already
+        row.ind_protofld_hashval = algo::cstring_Hash(0, row.protofld);
+        ind_protofld_Reserve(1);
+        u32 index = row.ind_protofld_hashval & (_db.ind_protofld_buckets_n - 1);
+        lib_prot::FProtofld* *prev = &_db.ind_protofld_buckets_elems[index];
+        do {
+            lib_prot::FProtofld* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).protofld == row.protofld) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_protofld_next;
+        } while (true);
+        if (retval) {
+            row.ind_protofld_next = *prev;
+            _db.ind_protofld_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.ind_protofld.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_prot::ind_protofld_Remove(lib_prot::FProtofld& row) {
+    if (LIKELY(row.ind_protofld_next != (lib_prot::FProtofld*)-1)) {// check if in hash already
+        u32 index = row.ind_protofld_hashval & (_db.ind_protofld_buckets_n - 1);
+        lib_prot::FProtofld* *prev = &_db.ind_protofld_buckets_elems[index]; // addr of pointer to current element
+        while (lib_prot::FProtofld *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_protofld_next; // unlink (singly linked list)
+                _db.ind_protofld_n--;
+                row.ind_protofld_next = (lib_prot::FProtofld*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_protofld_next;
+        }
+    }
+}
+
+// --- lib_prot.FDb.ind_protofld.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_prot::ind_protofld_Reserve(int n) {
+    ind_protofld_AbsReserve(_db.ind_protofld_n + n);
+}
+
+// --- lib_prot.FDb.ind_protofld.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_prot::ind_protofld_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_protofld_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_prot::FProtofld*);
+        u32 new_size = new_nbuckets * sizeof(lib_prot::FProtofld*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_prot::FProtofld* *new_buckets = (lib_prot::FProtofld**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_prot.out_of_memory  field:lib_prot.FDb.ind_protofld");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_protofld_buckets_n; i++) {
+            lib_prot::FProtofld* elem = _db.ind_protofld_buckets_elems[i];
+            while (elem) {
+                lib_prot::FProtofld &row        = *elem;
+                lib_prot::FProtofld* next       = row.ind_protofld_next;
+                u32 index          = row.ind_protofld_hashval & (new_nbuckets-1);
+                row.ind_protofld_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_protofld_buckets_elems, old_size);
+        _db.ind_protofld_buckets_elems = new_buckets;
+        _db.ind_protofld_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_prot.FDb.ind_protojson.Find
+// Find row by key. Return NULL if not found.
+lib_prot::FProtofld* lib_prot::ind_protojson_Find(const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (_db.ind_protojson_buckets_n - 1);
+    lib_prot::FProtofld *ret = _db.ind_protojson_buckets_elems[index];
+    for (; ret && !((*ret).json == key); ret = ret->ind_protojson_next) {
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.ind_protojson.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_prot::FProtofld* lib_prot::ind_protojson_GetOrCreate(const algo::strptr& key) {
+    lib_prot::FProtofld* ret = ind_protojson_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &protofld_Alloc();
+        (*ret).json = key;
+        bool good = protofld_XrefMaybe(*ret);
+        if (!good) {
+            protofld_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.ind_protojson.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_prot::ind_protojson_InsertMaybe(lib_prot::FProtofld& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_protojson_next == (lib_prot::FProtofld*)-1)) {// check if in hash already
+        row.ind_protojson_hashval = algo::cstring_Hash(0, row.json);
+        ind_protojson_Reserve(1);
+        u32 index = row.ind_protojson_hashval & (_db.ind_protojson_buckets_n - 1);
+        lib_prot::FProtofld* *prev = &_db.ind_protojson_buckets_elems[index];
+        do {
+            lib_prot::FProtofld* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).json == row.json) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_protojson_next;
+        } while (true);
+        if (retval) {
+            row.ind_protojson_next = *prev;
+            _db.ind_protojson_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.ind_protojson.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_prot::ind_protojson_Remove(lib_prot::FProtofld& row) {
+    if (LIKELY(row.ind_protojson_next != (lib_prot::FProtofld*)-1)) {// check if in hash already
+        u32 index = row.ind_protojson_hashval & (_db.ind_protojson_buckets_n - 1);
+        lib_prot::FProtofld* *prev = &_db.ind_protojson_buckets_elems[index]; // addr of pointer to current element
+        while (lib_prot::FProtofld *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_protojson_next; // unlink (singly linked list)
+                _db.ind_protojson_n--;
+                row.ind_protojson_next = (lib_prot::FProtofld*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_protojson_next;
+        }
+    }
+}
+
+// --- lib_prot.FDb.ind_protojson.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_prot::ind_protojson_Reserve(int n) {
+    ind_protojson_AbsReserve(_db.ind_protojson_n + n);
+}
+
+// --- lib_prot.FDb.ind_protojson.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_prot::ind_protojson_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_protojson_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_prot::FProtofld*);
+        u32 new_size = new_nbuckets * sizeof(lib_prot::FProtofld*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_prot::FProtofld* *new_buckets = (lib_prot::FProtofld**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_prot.out_of_memory  field:lib_prot.FDb.ind_protojson");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_protojson_buckets_n; i++) {
+            lib_prot::FProtofld* elem = _db.ind_protojson_buckets_elems[i];
+            while (elem) {
+                lib_prot::FProtofld &row        = *elem;
+                lib_prot::FProtofld* next       = row.ind_protojson_next;
+                u32 index          = row.ind_protojson_hashval & (new_nbuckets-1);
+                row.ind_protojson_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_protojson_buckets_elems, old_size);
+        _db.ind_protojson_buckets_elems = new_buckets;
+        _db.ind_protojson_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_prot.FDb.protoscope.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_prot::FProtoscope& lib_prot::protoscope_Alloc() {
+    lib_prot::FProtoscope* row = protoscope_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_prot.out_of_mem  field:lib_prot.FDb.protoscope  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_prot.FDb.protoscope.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_prot::FProtoscope* lib_prot::protoscope_AllocMaybe() {
+    lib_prot::FProtoscope *row = (lib_prot::FProtoscope*)protoscope_AllocMem();
+    if (row) {
+        new (row) lib_prot::FProtoscope; // call constructor
+    }
+    return row;
+}
+
+// --- lib_prot.FDb.protoscope.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_prot::protoscope_AllocMem() {
+    u64 new_nelems     = _db.protoscope_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_prot::FProtoscope*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.protoscope_lary[bsr];
+        if (!lev) {
+            lev=(lib_prot::FProtoscope*)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtoscope) * (u64(1)<<bsr));
+            _db.protoscope_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.protoscope_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.protoscope.RemoveAll
+// Remove all elements from Lary
+void lib_prot::protoscope_RemoveAll() {
+    for (u64 n = _db.protoscope_n; n>0; ) {
+        n--;
+        protoscope_qFind(u64(n)).~FProtoscope(); // destroy last element
+        _db.protoscope_n = i64(n);
+    }
+}
+
+// --- lib_prot.FDb.protoscope.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_prot::protoscope_RemoveLast() {
+    u64 n = _db.protoscope_n;
+    if (n > 0) {
+        n -= 1;
+        protoscope_qFind(u64(n)).~FProtoscope();
+        _db.protoscope_n = i64(n);
+    }
+}
+
+// --- lib_prot.FDb.protoscope.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_prot::protoscope_XrefMaybe(lib_prot::FProtoscope &row) {
+    bool retval = true;
+    (void)row;
+    // insert protoscope into index ind_protoscope
+    if (true) { // user-defined insert condition
+        bool success = ind_protoscope_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_prot.duplicate_key  xref:lib_prot.FDb.ind_protoscope"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.ind_protoscope.Find
+// Find row by key. Return NULL if not found.
+lib_prot::FProtoscope* lib_prot::ind_protoscope_Find(const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (_db.ind_protoscope_buckets_n - 1);
+    lib_prot::FProtoscope *ret = _db.ind_protoscope_buckets_elems[index];
+    for (; ret && !((*ret).protoscope == key); ret = ret->ind_protoscope_next) {
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.ind_protoscope.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_prot::FProtoscope& lib_prot::ind_protoscope_GetOrCreate(const algo::strptr& key) {
+    lib_prot::FProtoscope* ret = ind_protoscope_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &protoscope_Alloc();
+        (*ret).protoscope = key;
+        bool good = protoscope_XrefMaybe(*ret);
+        if (!good) {
+            protoscope_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_prot.create_error  table:ind_protoscope  key:'"<<key<<"'  comment:'bad xref'");
+    return *ret;
+}
+
+// --- lib_prot.FDb.ind_protoscope.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_prot::ind_protoscope_InsertMaybe(lib_prot::FProtoscope& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_protoscope_next == (lib_prot::FProtoscope*)-1)) {// check if in hash already
+        row.ind_protoscope_hashval = algo::cstring_Hash(0, row.protoscope);
+        ind_protoscope_Reserve(1);
+        u32 index = row.ind_protoscope_hashval & (_db.ind_protoscope_buckets_n - 1);
+        lib_prot::FProtoscope* *prev = &_db.ind_protoscope_buckets_elems[index];
+        do {
+            lib_prot::FProtoscope* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).protoscope == row.protoscope) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_protoscope_next;
+        } while (true);
+        if (retval) {
+            row.ind_protoscope_next = *prev;
+            _db.ind_protoscope_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.ind_protoscope.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_prot::ind_protoscope_Remove(lib_prot::FProtoscope& row) {
+    if (LIKELY(row.ind_protoscope_next != (lib_prot::FProtoscope*)-1)) {// check if in hash already
+        u32 index = row.ind_protoscope_hashval & (_db.ind_protoscope_buckets_n - 1);
+        lib_prot::FProtoscope* *prev = &_db.ind_protoscope_buckets_elems[index]; // addr of pointer to current element
+        while (lib_prot::FProtoscope *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_protoscope_next; // unlink (singly linked list)
+                _db.ind_protoscope_n--;
+                row.ind_protoscope_next = (lib_prot::FProtoscope*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_protoscope_next;
+        }
+    }
+}
+
+// --- lib_prot.FDb.ind_protoscope.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_prot::ind_protoscope_Reserve(int n) {
+    ind_protoscope_AbsReserve(_db.ind_protoscope_n + n);
+}
+
+// --- lib_prot.FDb.ind_protoscope.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_prot::ind_protoscope_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_protoscope_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_prot::FProtoscope*);
+        u32 new_size = new_nbuckets * sizeof(lib_prot::FProtoscope*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_prot::FProtoscope* *new_buckets = (lib_prot::FProtoscope**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_prot.out_of_memory  field:lib_prot.FDb.ind_protoscope");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_protoscope_buckets_n; i++) {
+            lib_prot::FProtoscope* elem = _db.ind_protoscope_buckets_elems[i];
+            while (elem) {
+                lib_prot::FProtoscope &row        = *elem;
+                lib_prot::FProtoscope* next       = row.ind_protoscope_next;
+                u32 index          = row.ind_protoscope_hashval & (new_nbuckets-1);
+                row.ind_protoscope_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_protoscope_buckets_elems, old_size);
+        _db.ind_protoscope_buckets_elems = new_buckets;
+        _db.ind_protoscope_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_prot.FDb.ind_protonum.Find
+// Find row by key. Return NULL if not found.
+lib_prot::FProtofld* lib_prot::ind_protonum_Find(u32 key) {
+    u32 index = ::u32_Hash(0, key) & (_db.ind_protonum_buckets_n - 1);
+    lib_prot::FProtofld *ret = _db.ind_protonum_buckets_elems[index];
+    for (; ret && !((*ret).number == key); ret = ret->ind_protonum_next) {
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.ind_protonum.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_prot::FProtofld* lib_prot::ind_protonum_GetOrCreate(u32 key) {
+    lib_prot::FProtofld* ret = ind_protonum_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &protofld_Alloc();
+        (*ret).number = key;
+        bool good = protofld_XrefMaybe(*ret);
+        if (!good) {
+            protofld_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_prot.FDb.ind_protonum.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_prot::ind_protonum_InsertMaybe(lib_prot::FProtofld& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_protonum_next == (lib_prot::FProtofld*)-1)) {// check if in hash already
+        row.ind_protonum_hashval = ::u32_Hash(0, row.number);
+        ind_protonum_Reserve(1);
+        u32 index = row.ind_protonum_hashval & (_db.ind_protonum_buckets_n - 1);
+        lib_prot::FProtofld* *prev = &_db.ind_protonum_buckets_elems[index];
+        do {
+            lib_prot::FProtofld* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).number == row.number) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_protonum_next;
+        } while (true);
+        if (retval) {
+            row.ind_protonum_next = *prev;
+            _db.ind_protonum_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.ind_protonum.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_prot::ind_protonum_Remove(lib_prot::FProtofld& row) {
+    if (LIKELY(row.ind_protonum_next != (lib_prot::FProtofld*)-1)) {// check if in hash already
+        u32 index = row.ind_protonum_hashval & (_db.ind_protonum_buckets_n - 1);
+        lib_prot::FProtofld* *prev = &_db.ind_protonum_buckets_elems[index]; // addr of pointer to current element
+        while (lib_prot::FProtofld *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_protonum_next; // unlink (singly linked list)
+                _db.ind_protonum_n--;
+                row.ind_protonum_next = (lib_prot::FProtofld*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_protonum_next;
+        }
+    }
+}
+
+// --- lib_prot.FDb.ind_protonum.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_prot::ind_protonum_Reserve(int n) {
+    ind_protonum_AbsReserve(_db.ind_protonum_n + n);
+}
+
+// --- lib_prot.FDb.ind_protonum.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_prot::ind_protonum_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_protonum_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_prot::FProtofld*);
+        u32 new_size = new_nbuckets * sizeof(lib_prot::FProtofld*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_prot::FProtofld* *new_buckets = (lib_prot::FProtofld**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_prot.out_of_memory  field:lib_prot.FDb.ind_protonum");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_protonum_buckets_n; i++) {
+            lib_prot::FProtofld* elem = _db.ind_protonum_buckets_elems[i];
+            while (elem) {
+                lib_prot::FProtofld &row        = *elem;
+                lib_prot::FProtofld* next       = row.ind_protonum_next;
+                u32 index          = row.ind_protonum_hashval & (new_nbuckets-1);
+                row.ind_protonum_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_protonum_buckets_elems, old_size);
+        _db.ind_protonum_buckets_elems = new_buckets;
+        _db.ind_protonum_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_prot.FDb.trace.RowidFind
+// find trace by row id (used to implement reflection)
+static algo::ImrowPtr lib_prot::trace_RowidFind(int t) {
+    return algo::ImrowPtr(t==0 ? u64(&_db.trace) : u64(0));
+}
+
+// --- lib_prot.FDb.trace.N
+// Function return 1
+inline static i32 lib_prot::trace_N() {
+    return 1;
+}
+
+// --- lib_prot.FDb..Init
+// Set all fields to initial values.
+void lib_prot::FDb_Init() {
+    // initialize LAry protomsg (lib_prot.FDb.protomsg)
+    _db.protomsg_n = 0;
+    memset(_db.protomsg_lary, 0, sizeof(_db.protomsg_lary)); // zero out all level pointers
+    lib_prot::FProtomsg* protomsg_first = (lib_prot::FProtomsg*)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtomsg) * (u64(1)<<4));
+    if (!protomsg_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.protomsg_lary[i]  = protomsg_first;
+        protomsg_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_prot::FProtomsg;
+    _db.ind_protomsg_n             	= 0; // (lib_prot.FDb.ind_protomsg)
+    _db.ind_protomsg_buckets_n     	= 4; // (lib_prot.FDb.ind_protomsg)
+    _db.ind_protomsg_buckets_elems 	= (lib_prot::FProtomsg**)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtomsg*)*_db.ind_protomsg_buckets_n); // initial buckets (lib_prot.FDb.ind_protomsg)
+    if (!_db.ind_protomsg_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_prot.FDb.ind_protomsg)
+    }
+    memset(_db.ind_protomsg_buckets_elems, 0, sizeof(lib_prot::FProtomsg*)*_db.ind_protomsg_buckets_n); // (lib_prot.FDb.ind_protomsg)
+    _db.c_reach_elems = NULL; // (lib_prot.FDb.c_reach)
+    _db.c_reach_n = 0; // (lib_prot.FDb.c_reach)
+    _db.c_reach_max = 0; // (lib_prot.FDb.c_reach)
+    // initialize LAry protofld (lib_prot.FDb.protofld)
+    _db.protofld_n = 0;
+    memset(_db.protofld_lary, 0, sizeof(_db.protofld_lary)); // zero out all level pointers
+    lib_prot::FProtofld* protofld_first = (lib_prot::FProtofld*)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtofld) * (u64(1)<<4));
+    if (!protofld_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.protofld_lary[i]  = protofld_first;
+        protofld_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_prot::FProtofld;
+    _db.ind_protofld_n             	= 0; // (lib_prot.FDb.ind_protofld)
+    _db.ind_protofld_buckets_n     	= 4; // (lib_prot.FDb.ind_protofld)
+    _db.ind_protofld_buckets_elems 	= (lib_prot::FProtofld**)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtofld*)*_db.ind_protofld_buckets_n); // initial buckets (lib_prot.FDb.ind_protofld)
+    if (!_db.ind_protofld_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_prot.FDb.ind_protofld)
+    }
+    memset(_db.ind_protofld_buckets_elems, 0, sizeof(lib_prot::FProtofld*)*_db.ind_protofld_buckets_n); // (lib_prot.FDb.ind_protofld)
+    // initialize hash table for lib_prot::FProtofld;
+    _db.ind_protojson_n             	= 0; // (lib_prot.FDb.ind_protojson)
+    _db.ind_protojson_buckets_n     	= 4; // (lib_prot.FDb.ind_protojson)
+    _db.ind_protojson_buckets_elems 	= (lib_prot::FProtofld**)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtofld*)*_db.ind_protojson_buckets_n); // initial buckets (lib_prot.FDb.ind_protojson)
+    if (!_db.ind_protojson_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_prot.FDb.ind_protojson)
+    }
+    memset(_db.ind_protojson_buckets_elems, 0, sizeof(lib_prot::FProtofld*)*_db.ind_protojson_buckets_n); // (lib_prot.FDb.ind_protojson)
+    // initialize LAry protoscope (lib_prot.FDb.protoscope)
+    _db.protoscope_n = 0;
+    memset(_db.protoscope_lary, 0, sizeof(_db.protoscope_lary)); // zero out all level pointers
+    lib_prot::FProtoscope* protoscope_first = (lib_prot::FProtoscope*)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtoscope) * (u64(1)<<4));
+    if (!protoscope_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.protoscope_lary[i]  = protoscope_first;
+        protoscope_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_prot::FProtoscope;
+    _db.ind_protoscope_n             	= 0; // (lib_prot.FDb.ind_protoscope)
+    _db.ind_protoscope_buckets_n     	= 4; // (lib_prot.FDb.ind_protoscope)
+    _db.ind_protoscope_buckets_elems 	= (lib_prot::FProtoscope**)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtoscope*)*_db.ind_protoscope_buckets_n); // initial buckets (lib_prot.FDb.ind_protoscope)
+    if (!_db.ind_protoscope_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_prot.FDb.ind_protoscope)
+    }
+    memset(_db.ind_protoscope_buckets_elems, 0, sizeof(lib_prot::FProtoscope*)*_db.ind_protoscope_buckets_n); // (lib_prot.FDb.ind_protoscope)
+    // initialize hash table for lib_prot::FProtofld;
+    _db.ind_protonum_n             	= 0; // (lib_prot.FDb.ind_protonum)
+    _db.ind_protonum_buckets_n     	= 4; // (lib_prot.FDb.ind_protonum)
+    _db.ind_protonum_buckets_elems 	= (lib_prot::FProtofld**)algo_lib::malloc_AllocMem(sizeof(lib_prot::FProtofld*)*_db.ind_protonum_buckets_n); // initial buckets (lib_prot.FDb.ind_protonum)
+    if (!_db.ind_protonum_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_prot.FDb.ind_protonum)
+    }
+    memset(_db.ind_protonum_buckets_elems, 0, sizeof(lib_prot::FProtofld*)*_db.ind_protonum_buckets_n); // (lib_prot.FDb.ind_protonum)
+
+    lib_prot::InitReflection();
+}
+
+// --- lib_prot.FDb..Uninit
+void lib_prot::FDb_Uninit() {
+
+    // lib_prot.FDb.ind_protonum.Uninit (Thash)  //
+    // skip destruction of ind_protonum in global scope
+
+    // lib_prot.FDb.ind_protoscope.Uninit (Thash)  //
+    // skip destruction of ind_protoscope in global scope
+
+    // lib_prot.FDb.protoscope.Uninit (Lary)  //Scopes stated, each with its set, which another set under the scope meets
+    // skip destruction in global scope
+
+    // lib_prot.FDb.ind_protojson.Uninit (Thash)  //
+    // skip destruction of ind_protojson in global scope
+
+    // lib_prot.FDb.ind_protofld.Uninit (Thash)  //
+    // skip destruction of ind_protofld in global scope
+
+    // lib_prot.FDb.protofld.Uninit (Lary)  //Fields of one message, which a second field of one name or JSON key meets
+    // skip destruction in global scope
+
+    // lib_prot.FDb.c_reach.Uninit (Ptrary)  //Messages the named message reaches, itself first, in the order the walk meets them
+    algo_lib::malloc_FreeMem(_db.c_reach_elems, sizeof(lib_prot::FProtomsg*)*_db.c_reach_max); // (lib_prot.FDb.c_reach)
+
+    // lib_prot.FDb.ind_protomsg.Uninit (Thash)  //
+    // skip destruction of ind_protomsg in global scope
+
+    // lib_prot.FDb.protomsg.Uninit (Lary)  //Messages of the set ProtosetPbmsg reads
+    // skip destruction in global scope
+}
+
+// --- lib_prot.FProtofld..Uninit
+void lib_prot::FProtofld_Uninit(lib_prot::FProtofld& parent) {
+    ind_protofld_Remove(parent); // remove protofld from index ind_protofld
+    ind_protojson_Remove(parent); // remove protofld from index ind_protojson
+    ind_protonum_Remove(parent); // remove protofld from index ind_protonum
+}
+
+// --- lib_prot.FProtomsg.c_nested.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void lib_prot::c_nested_Insert(lib_prot::FProtomsg& parent, lib_prot::FProtomsg& row) {
+    if (!row.protomsg_c_nested_in_ary) {
+        c_nested_Reserve(parent, 1);
+        u64 n  = parent.c_nested_n++;
+        parent.c_nested_elems[n] = &row;
+        row.protomsg_c_nested_in_ary = true;
+    }
+}
+
+// --- lib_prot.FProtomsg.c_nested.InsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+bool lib_prot::c_nested_InsertMaybe(lib_prot::FProtomsg& parent, lib_prot::FProtomsg& row) {
+    bool retval = !protomsg_c_nested_InAryQ(row);
+    c_nested_Insert(parent,row); // check is performed in _Insert again
+    return retval;
+}
+
+// --- lib_prot.FProtomsg.c_nested.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void lib_prot::c_nested_Remove(lib_prot::FProtomsg& parent, lib_prot::FProtomsg& row) {
+    i64 n = parent.c_nested_n;
+    if (bool_Update(row.protomsg_c_nested_in_ary,false)) {
+        lib_prot::FProtomsg* *elems = parent.c_nested_elems;
+        // search backward, so that most recently added element is found first.
+        // if found, shift array.
+        for (i64 i = n-1; i>=0; i--) {
+            lib_prot::FProtomsg* elem = elems[i]; // fetch element
+            if (elem == &row) {
+                i64 j = i + 1;
+                size_t nbytes = sizeof(lib_prot::FProtomsg*) * (n - j);
+                memmove(elems + i, elems + j, nbytes);
+                parent.c_nested_n = n - 1;
+                break;
+            }
+        }
+    }
+}
+
+// --- lib_prot.FProtomsg.c_nested.Reserve
+// Reserve space in index for N more elements;
+void lib_prot::c_nested_Reserve(lib_prot::FProtomsg& parent, u64 n) {
+    u64 old_max = parent.c_nested_max;
+    if (UNLIKELY(parent.c_nested_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_nested_n + n), 4);
+        u64 old_size = old_max * sizeof(lib_prot::FProtomsg*);
+        u64 new_size = new_max * sizeof(lib_prot::FProtomsg*);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.c_nested_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_prot.out_of_memory  field:lib_prot.FProtomsg.c_nested");
+        }
+        parent.c_nested_elems = (lib_prot::FProtomsg**)new_mem;
+        parent.c_nested_max = new_max;
+    }
+}
+
+// --- lib_prot.FProtomsg..Uninit
+void lib_prot::FProtomsg_Uninit(lib_prot::FProtomsg& parent) {
+    ind_protomsg_Remove(parent); // remove protomsg from index ind_protomsg
+    c_reach_Remove(parent); // remove protomsg from index c_reach
+    lib_prot::FProtomsg* p_parent = lib_prot::ind_protomsg_Find(parent.parent);
+    if (p_parent)  {
+        c_nested_Remove(*p_parent, parent);// remove protomsg from index c_nested
+    }
+
+    // lib_prot.FProtomsg.c_nested.Uninit (Ptrary)  //Messages PbmsgProtoset writes nested in this one
+    algo_lib::malloc_FreeMem(parent.c_nested_elems, sizeof(lib_prot::FProtomsg*)*parent.c_nested_max); // (lib_prot.FProtomsg.c_nested)
+}
+
+// --- lib_prot.FProtoscope..Uninit
+void lib_prot::FProtoscope_Uninit(lib_prot::FProtoscope& parent) {
+    ind_protoscope_Remove(parent); // remove protoscope from index ind_protoscope
+}
+
 // --- lib_prot.FieldId.value.ToCstr
 // Convert numeric value of field to one of predefined string constants.
 // If string is found, return a static C string. Otherwise, return NULL.
@@ -384,4 +1647,9 @@ void lib_prot::FieldId_Print(lib_prot::FieldId row, algo::cstring& str) {
 
 // --- lib_prot...SizeCheck
 inline static void lib_prot::SizeCheck() {
+}
+
+// --- lib_prot...StaticCheck
+void lib_prot::StaticCheck() {
+    algo_assert(_offset_of(lib_prot::FieldId, value) + sizeof(((lib_prot::FieldId*)0)->value) == sizeof(lib_prot::FieldId));
 }

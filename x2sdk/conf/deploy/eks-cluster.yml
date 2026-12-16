@@ -1,0 +1,153 @@
+# Run a cluster file's nodes on EKS: write the X2Cluster that kubex2 runs, and
+# with tls in the cluster file, each node's TLS files as a Secret.
+#
+#   ansible-playbook eks-cluster.yml -e cluster=aws-amd64-4p -e x2_image=<registry>/x2-server:<tag>
+#
+# kubectl reaches the EKS cluster with the kubeconfig that the EKS root's
+# kubeconfig_command wrote, and kubex2 runs there already.  The OpenTofu output
+# of the EKS root, written with
+#   tofu -chdir=x2sdk/conf/tofu/eks output -json > temp/deploy/<cluster>.tf.json
+# gives each machine's public address and the X2Cluster's spec.network.
+#
+# 1. With tls in the cluster file, tls.yml makes the CA and each node's
+#    certificate here, as deploy.yml does on the ssh target, and the Secret
+#    <cluster>-tls-<host> of the namespace x2 gets the host's x2.key, x2.crt
+#    and ca.crt.  kubex2's node pod mounts it at /instance/tls.  Each run
+#    writes every Secret again, so a certificate that tls.yml issued again
+#    reaches the Secret.
+# 2. The X2Cluster <cluster> holds the cluster file's text, the images, the
+#    network and spec.node.tlsconf (vars.yml).  This play is the one place that
+#    maps the cluster file's apps and users onto the fields kubex2 reads them
+#    from: apps to spec.node.apps, users to spec.users, whose step Users makes
+#    each user and keeps its token in the Secret <cluster>-user-<name>.  The
+#    X2Cluster is written to temp/deploy/<cluster>.x2cluster.json.  The play
+#    waits up to 10 minutes for each host of the cluster file to be a Ready
+#    node of EKS, and fails as eks-cluster.join_timeout naming each host that is
+#    not, with its instance id, whose boot log aws ec2 get-console-output reads.
+#    Then it applies the X2Cluster and waits up to 30 minutes for kubex2 to
+#    report the phase Ready.
+# 3. userprocs.yml makes each userproc of the cluster file that is missing,
+#    with x2cli as root in node 0's pod, <cluster>-n0-0, as deploy.yml does on
+#    node 0's host.
+
+- name: Read the deploy's files
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars.yml]
+  tasks:
+    - name: Read the deploy's files
+      ansible.builtin.include_tasks: inventory.yml
+
+    - name: Check that the EKS root's output is here
+      ansible.builtin.assert:
+        that: tf is defined and tf.x2cluster_network is defined
+        fail_msg: "eks-cluster.no_tfout  tfout:{{ tfout }}  comment:'write the output of the EKS root there with tofu output -json'"
+
+# With tls in the cluster file: the CA, and each node's key and certificate,
+# kept here outside the instance directory.
+- name: Make the CA and each node's TLS files
+  ansible.builtin.import_playbook: tls.yml
+
+- name: Write the X2Cluster and each node's TLS Secret
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars.yml]
+  tasks:
+    - name: Make the namespace x2
+      ansible.builtin.shell:
+        cmd: set -o pipefail; kubectl create namespace x2 --dry-run=client -o yaml | kubectl apply -f -
+        executable: /bin/bash
+      changed_when: true
+
+    # kubectl reads each key from its file, so no key crosses a command line
+    # or a log; the Secret's YAML goes through a pipe.
+    - name: Store each node's TLS files in the Secret <cluster>-tls-<host>
+      when: cfg.tls is defined
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail;
+          kubectl -n x2 create secret generic {{ (cluster ~ '-tls-' ~ item) | quote }}
+          --from-file=x2.key={{ (tlsdir ~ '/' ~ item ~ '/x2.key') | quote }}
+          --from-file=x2.crt={{ (tlsdir ~ '/' ~ item ~ '/x2.crt') | quote }}
+          --from-file=ca.crt={{ (tlsdir ~ '/' ~ item ~ '/ca.crt') | quote }}
+          --dry-run=client -o yaml | kubectl apply -f -
+        executable: /bin/bash
+      loop: "{{ cfg.nodes }}"
+      changed_when: true
+
+    - name: Write the X2Cluster
+      ansible.builtin.copy:
+        dest: "{{ instdir }}.x2cluster.json"
+        mode: "0644"
+        content: "{{ x2cluster | to_nice_json }}\n"
+      vars:
+        x2cluster:
+          apiVersion: x2.algox2.com/v1alpha1
+          kind: X2Cluster
+          metadata:
+            name: "{{ cluster }}"
+            namespace: x2
+          spec:
+            image:
+              server: "{{ x2_image }}"
+              ui: "{{ x2ui_image }}"
+            cluster: "{{ lookup('file', cfgfile) }}\n"
+            network: "{{ tf.x2cluster_network.value | from_yaml }}"
+            node:
+              tlsconf: "{{ tlsconf }}"
+              apps: "{{ cfg.apps | default([]) }}"
+            users: "{{ cfg.users | default([]) }}"
+
+    # Each host of the cluster file joins EKS at the end of its first boot, a few minutes
+    # after its launch.  A host whose first boot fails never joins, and its node pod would
+    # stay Pending through kubex2's 30 minute wait with no cause named: 10 minutes covers
+    # a good boot with room to spare, and the failure names the host.
+    - name: Wait until every host of the cluster file is a Ready node of EKS
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail;
+          kubectl get nodes -l x2.algox2.com/cluster={{ cluster | quote }} -o json
+          | jq -r '.items[] | select(any(.status.conditions[]?; .type == "Ready" and .status == "True"))
+          | .metadata.labels["x2.algox2.com/host"]'
+        executable: /bin/bash
+      register: joined
+      until: joined.rc == 0 and cfg.hosts | map(attribute='name') | reject('in', joined.stdout_lines) | list | length == 0
+      retries: 60
+      delay: 10
+      ignore_errors: true
+      changed_when: false
+
+    - name: Name each host that did not join EKS
+      when: joined is failed
+      ansible.builtin.fail:
+        msg: >-
+          eks-cluster.join_timeout
+          hosts:{% for h in missing %}{{ h }}={{ tf.machines.value[h].instance_id | default('?') }}{{ ',' if not loop.last else '' }}{% endfor %}
+          comment:'these hosts are not Ready nodes of EKS after 10 minutes, so their first boot
+          failed before the join; read a host's boot log with
+          aws ec2 get-console-output --instance-id <id> --latest --output text'
+      vars:
+        missing: "{{ cfg.hosts | map(attribute='name') | reject('in', joined.stdout_lines | default([])) | list }}"
+
+    - name: Apply the X2Cluster
+      ansible.builtin.command:
+        cmd: kubectl apply -f {{ instdir }}.x2cluster.json
+      changed_when: true
+
+    - name: Wait until kubex2 reports every node up
+      ansible.builtin.command:
+        cmd: >-
+          kubectl -n x2 wait x2cluster/{{ cluster }}
+          --for=jsonpath={.status.phase}=Ready --timeout=30m
+      changed_when: false
+
+    - name: Make the cluster's userprocs
+      ansible.builtin.include_tasks: userprocs.yml
+      vars:
+        x2cli_cmd: kubectl -n x2 exec -i {{ (cluster ~ '-n0-0') | quote }} -c node -- env X2INITDIR=/instance bin/x2cli -r -gw:first
+      loop: "{{ cfg.userprocs | default([]) }}"
+      loop_control:
+        loop_var: proc
+        label: "{{ proc.name | default('') }}"

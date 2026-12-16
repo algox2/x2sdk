@@ -1,5 +1,9 @@
-## Tutorial 1: A local X2
-<a href="#tutorial-1-a-local-x2"></a>
+---
+order: 1
+---
+
+## A local X2
+<a href="#a-local-x2"></a>
 In this tutorial you start X2 on your own machine, look at what is running, and
 stop it again.  You need the X2 binaries on your `PATH`: `x2sup`, `x2cli` and the
 server processes that `x2sup` starts.  Run every command from the same

@@ -29,6 +29,8 @@
 #include "include/gen/lib_rl_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -1056,224 +1058,6 @@ void lib_tui::FNode_Init(lib_tui::FNode& parent) {
     parent.sep = bool(false);
 }
 
-// --- lib_tui.FScroll.line.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<algo::cstring> lib_tui::line_Addary(lib_tui::FScroll& parent, algo::aryptr<algo::cstring> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.line_elems && rhs.elems < parent.line_elems + parent.line_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_tui.tary_alias  field:lib_tui.FScroll.line  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    i64 nnew = rhs.n_elems;
-    line_Reserve(parent, nnew); // reserve space
-    i64 at = parent.line_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (parent.line_elems + at + i) algo::cstring(rhs[i]);
-        parent.line_n++;
-    }
-    return algo::aryptr<algo::cstring>(parent.line_elems + at, nnew);
-}
-
-// --- lib_tui.FScroll.line.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-algo::cstring& lib_tui::line_Alloc(lib_tui::FScroll& parent) {
-    line_Reserve(parent, 1);
-    i64 n  = parent.line_n;
-    i64 at = n;
-    algo::cstring *elems = parent.line_elems;
-    new (elems + at) algo::cstring(); // construct new element, default initializer
-    parent.line_n = n+1;
-    return elems[at];
-}
-
-// --- lib_tui.FScroll.line.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::cstring& lib_tui::line_AllocAt(lib_tui::FScroll& parent, i64 at) {
-    line_Reserve(parent, 1);
-    i64 n  = parent.line_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("lib_tui.bad_alloc_at  field:lib_tui.FScroll.line  comment:'index out of range'");
-    }
-    algo::cstring *elems = parent.line_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
-    new (elems + at) algo::cstring(); // construct element, default initializer
-    parent.line_n = n+1;
-    return elems[at];
-}
-
-// --- lib_tui.FScroll.line.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> lib_tui::line_AllocN(lib_tui::FScroll& parent, i64 n_elems) {
-    line_Reserve(parent, n_elems);
-    i64 old_n  = parent.line_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = parent.line_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(); // construct new element, default initialize
-    }
-    parent.line_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- lib_tui.FScroll.line.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<algo::cstring> lib_tui::line_AllocNAt(lib_tui::FScroll& parent, i64 n_elems, i64 at) {
-    line_Reserve(parent, n_elems);
-    i64 n  = parent.line_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("lib_tui.bad_alloc_n_at  field:lib_tui.FScroll.line  comment:'index out of range'");
-    }
-    algo::cstring *elems = parent.line_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) algo::cstring(); // construct new element, default initialize
-    }
-    parent.line_n = n+n_elems;
-    return algo::aryptr<algo::cstring>(elems+at,n_elems);
-}
-
-// --- lib_tui.FScroll.line.Remove
-// Remove item by index. If index outside of range, do nothing.
-void lib_tui::line_Remove(lib_tui::FScroll& parent, u64 i) {
-    u64 lim = parent.line_n;
-    algo::cstring *elems = parent.line_elems;
-    if (i < lim) {
-        elems[i].~cstring(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
-        parent.line_n = lim - 1;
-    }
-}
-
-// --- lib_tui.FScroll.line.RemoveAll
-void lib_tui::line_RemoveAll(lib_tui::FScroll& parent) {
-    u64 n = parent.line_n;
-    for (u64 i=0; i<n; i++) {
-        parent.line_elems[i].~cstring();
-    }
-    parent.line_n = 0;
-}
-
-// --- lib_tui.FScroll.line.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void lib_tui::line_RemoveLast(lib_tui::FScroll& parent) {
-    u64 n = parent.line_n;
-    if (n > 0) {
-        n -= 1;
-        line_qFind(parent, u64(n)).~cstring();
-        parent.line_n = n;
-    }
-}
-
-// --- lib_tui.FScroll.line.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void lib_tui::line_AbsReserve(lib_tui::FScroll& parent, i64 n) {
-    u64 old_max  = parent.line_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(parent.line_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("lib_tui.tary_nomem  field:lib_tui.FScroll.line  comment:'out of memory'");
-        }
-        parent.line_elems = (algo::cstring*)new_mem;
-        parent.line_max = new_max;
-    }
-}
-
-// --- lib_tui.FScroll.line.Setary
-// Copy contents of RHS to PARENT.
-void lib_tui::line_Setary(lib_tui::FScroll& parent, lib_tui::FScroll &rhs) {
-    line_RemoveAll(parent);
-    i64 nnew = rhs.line_n;
-    line_Reserve(parent, nnew); // reserve space
-    for (i64 i = 0; i < nnew; i++) { // copy elements over
-        new (parent.line_elems + i) algo::cstring(line_qFind(rhs, i));
-        parent.line_n = i + 1;
-    }
-}
-
-// --- lib_tui.FScroll.line.Setary2
-// Copy specified array into line, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-void lib_tui::line_Setary(lib_tui::FScroll& parent, const algo::aryptr<algo::cstring> &rhs) {
-    line_RemoveAll(parent);
-    line_Addary(parent, rhs);
-}
-
-// --- lib_tui.FScroll.line.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> lib_tui::line_AllocNVal(lib_tui::FScroll& parent, i64 n_elems, const algo::cstring& val) {
-    line_Reserve(parent, n_elems);
-    i64 old_n  = parent.line_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = parent.line_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(val);
-    }
-    parent.line_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- lib_tui.FScroll.line.ReadStrptrMaybe
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-bool lib_tui::line_ReadStrptrMaybe(lib_tui::FScroll& parent, algo::strptr in_str) {
-    bool retval = true;
-    algo::cstring &elem = line_Alloc(parent);
-    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
-    if (!retval) {
-        line_RemoveLast(parent);
-    }
-    return retval;
-}
-
-// --- lib_tui.FScroll.line.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void lib_tui::line_Insary(lib_tui::FScroll& parent, algo::aryptr<algo::cstring> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.line_elems && rhs.elems < parent.line_elems + parent.line_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_tui.tary_alias  field:lib_tui.FScroll.line  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(parent.line_n+1))) {
-        FatalErrorExit("lib_tui.bad_insary  field:lib_tui.FScroll.line  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = parent.line_n - at;
-    line_Reserve(parent, nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (parent.line_elems + at + nnew + i) algo::cstring(parent.line_elems[at + i]);
-        parent.line_elems[at + i].~cstring(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (parent.line_elems + at + i) algo::cstring(rhs[i]);
-    }
-    parent.line_n += nnew;
-}
-
-// --- lib_tui.FScroll.line.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void lib_tui::line_RemRegion(lib_tui::FScroll& parent, i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, parent.line_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            parent.line_elems[i].~cstring();
-        }
-        memmove(parent.line_elems+beg, parent.line_elems+end, sizeof(algo::cstring) * (parent.line_n-end));
-        parent.line_n -= n;
-    }
-}
-
 // --- lib_tui.FScroll.rowend.Addary
 // Reserve space (this may move memory). Insert N element at the end.
 // Return aryptr to newly inserted block.
@@ -1671,9 +1455,6 @@ void lib_tui::linerow_RemRegion(lib_tui::FScroll& parent, i64 beg, i64 n) {
 // --- lib_tui.FScroll..Init
 // Set all fields to initial values.
 void lib_tui::FScroll_Init(lib_tui::FScroll& parent) {
-    parent.line_elems 	= 0; // (lib_tui.FScroll.line)
-    parent.line_n     	= 0; // (lib_tui.FScroll.line)
-    parent.line_max   	= 0; // (lib_tui.FScroll.line)
     parent.rowend_elems 	= 0; // (lib_tui.FScroll.rowend)
     parent.rowend_n     	= 0; // (lib_tui.FScroll.rowend)
     parent.rowend_max   	= 0; // (lib_tui.FScroll.rowend)
@@ -1709,12 +1490,6 @@ void lib_tui::FScroll_Uninit(lib_tui::FScroll& parent) {
     rowend_RemoveAll(parent);
     // free memory for Tary lib_tui.FScroll.rowend
     algo_lib::malloc_FreeMem(parent.rowend_elems, sizeof(i32)*parent.rowend_max); // (lib_tui.FScroll.rowend)
-
-    // lib_tui.FScroll.line.Uninit (Tary)  //Lines the node shows, each without its newline
-    // remove all elements from lib_tui.FScroll.line
-    line_RemoveAll(parent);
-    // free memory for Tary lib_tui.FScroll.line
-    algo_lib::malloc_FreeMem(parent.line_elems, sizeof(algo::cstring)*parent.line_max); // (lib_tui.FScroll.line)
 }
 
 // --- lib_tui.FieldId.value.ToCstr

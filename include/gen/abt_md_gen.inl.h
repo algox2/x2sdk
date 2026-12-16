@@ -333,6 +333,22 @@ inline  abt_md::FComptest::~FComptest() {
     abt_md::FComptest_Uninit(*this);
 }
 
+// --- abt_md.FCppsplit..Init
+// Set all fields to initial values.
+inline void abt_md::FCppsplit_Init(abt_md::FCppsplit& parent) {
+    parent.ns_c_cppsplit_in_ary = bool(false);
+}
+
+// --- abt_md.FCppsplit..Ctor
+inline  abt_md::FCppsplit::FCppsplit() {
+    abt_md::FCppsplit_Init(*this);
+}
+
+// --- abt_md.FCppsplit..Dtor
+inline  abt_md::FCppsplit::~FCppsplit() {
+    abt_md::FCppsplit_Uninit(*this);
+}
+
 // --- abt_md.FCstr..Init
 // Set all fields to initial values.
 inline void abt_md::FCstr_Init(abt_md::FCstr& parent) {
@@ -2764,6 +2780,48 @@ inline i32 abt_md::ind_metric_name_N() {
     return _db.ind_metric_name_n;
 }
 
+// --- abt_md.FDb.cppsplit.EmptyQ
+// Return true if index is empty
+inline bool abt_md::cppsplit_EmptyQ() {
+    return _db.cppsplit_n == 0;
+}
+
+// --- abt_md.FDb.cppsplit.Find
+// Look up row by row id. Return NULL if out of range
+inline abt_md::FCppsplit* abt_md::cppsplit_Find(u64 t) {
+    abt_md::FCppsplit *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.cppsplit_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.cppsplit_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.cppsplit.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline abt_md::FCppsplit* abt_md::cppsplit_Last() {
+    return cppsplit_Find(u64(_db.cppsplit_n-1));
+}
+
+// --- abt_md.FDb.cppsplit.N
+// Return number of items in the pool
+inline i64 abt_md::cppsplit_N() {
+    return _db.cppsplit_n;
+}
+
+// --- abt_md.FDb.cppsplit.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline abt_md::FCppsplit& abt_md::cppsplit_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.cppsplit_lary[bsr][index];
+}
+
 // --- abt_md.FDb.mdsection.AllocMem
 // Allocate space for one element. If no memory available, return NULL.
 inline void* abt_md::mdsection_AllocMem() {
@@ -3960,6 +4018,31 @@ inline abt_md::FMetricLabel& abt_md::_db_metric_label_curs_Access(_db_metric_lab
     return metric_label_qFind(u64(curs.index));
 }
 
+// --- abt_md.FDb.cppsplit_curs.Reset
+// cursor points to valid item
+inline void abt_md::_db_cppsplit_curs_Reset(_db_cppsplit_curs &curs, abt_md::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- abt_md.FDb.cppsplit_curs.ValidQ
+// cursor points to valid item
+inline bool abt_md::_db_cppsplit_curs_ValidQ(_db_cppsplit_curs &curs) {
+    return curs.index < _db.cppsplit_n;
+}
+
+// --- abt_md.FDb.cppsplit_curs.Next
+// proceed to next item
+inline void abt_md::_db_cppsplit_curs_Next(_db_cppsplit_curs &curs) {
+    curs.index++;
+}
+
+// --- abt_md.FDb.cppsplit_curs.Access
+// item access
+inline abt_md::FCppsplit& abt_md::_db_cppsplit_curs_Access(_db_cppsplit_curs &curs) {
+    return cppsplit_qFind(u64(curs.index));
+}
+
 // --- abt_md.FDb.mdsection_curs.Reset
 // cursor points to valid item
 inline void abt_md::_db_mdsection_curs_Reset(_db_mdsection_curs &curs, abt_md::FDb &parent) {
@@ -4804,6 +4887,64 @@ inline abt_md::FDispatch& abt_md::c_dispatch_qLast(abt_md::FNs& parent) {
     return *parent.c_dispatch_elems[parent.c_dispatch_n-1];
 }
 
+// --- abt_md.FNs.c_cppsplit.EmptyQ
+// Return true if index is empty
+inline bool abt_md::c_cppsplit_EmptyQ(abt_md::FNs& parent) {
+    return parent.c_cppsplit_n == 0;
+}
+
+// --- abt_md.FNs.c_cppsplit.Find
+// Look up row by row id. Return NULL if out of range
+inline abt_md::FCppsplit* abt_md::c_cppsplit_Find(abt_md::FNs& parent, u64 t) {
+    abt_md::FCppsplit *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_cppsplit_n;
+    if (idx < lim) {
+        retval = parent.c_cppsplit_elems[idx];
+    }
+    return retval;
+}
+
+// --- abt_md.FNs.c_cppsplit.Getary
+// Return array of pointers
+inline algo::aryptr<abt_md::FCppsplit*> abt_md::c_cppsplit_Getary(abt_md::FNs& parent) {
+    return algo::aryptr<abt_md::FCppsplit*>(parent.c_cppsplit_elems, parent.c_cppsplit_n);
+}
+
+// --- abt_md.FNs.c_cppsplit.N
+// Return number of items in the pointer array
+inline i64 abt_md::c_cppsplit_N(const abt_md::FNs& parent) {
+    return parent.c_cppsplit_n;
+}
+
+// --- abt_md.FNs.c_cppsplit.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void abt_md::c_cppsplit_RemoveAll(abt_md::FNs& parent) {
+    for (u64 i = 0; i < parent.c_cppsplit_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_cppsplit_elems[i]->ns_c_cppsplit_in_ary = false;
+    }
+    parent.c_cppsplit_n = 0;
+}
+
+// --- abt_md.FNs.c_cppsplit.qFind
+// Return reference without bounds checking
+inline abt_md::FCppsplit& abt_md::c_cppsplit_qFind(abt_md::FNs& parent, u64 idx) {
+    return *parent.c_cppsplit_elems[idx];
+}
+
+// --- abt_md.FNs.c_cppsplit.InAryQ
+// True if row is in any ptrary instance
+inline bool abt_md::ns_c_cppsplit_InAryQ(abt_md::FCppsplit& row) {
+    return row.ns_c_cppsplit_in_ary;
+}
+
+// --- abt_md.FNs.c_cppsplit.qLast
+// Reference to last element without bounds checking
+inline abt_md::FCppsplit& abt_md::c_cppsplit_qLast(abt_md::FNs& parent) {
+    return *parent.c_cppsplit_elems[parent.c_cppsplit_n-1];
+}
+
 // --- abt_md.FNs.zd_finput.EmptyQ
 // Return true if index is empty
 inline bool abt_md::zd_finput_EmptyQ(abt_md::FNs& parent) {
@@ -4957,6 +5098,31 @@ inline void abt_md::ns_c_dispatch_curs_Next(ns_c_dispatch_curs &curs) {
 // --- abt_md.FNs.c_dispatch_curs.Access
 // item access
 inline abt_md::FDispatch& abt_md::ns_c_dispatch_curs_Access(ns_c_dispatch_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
+// --- abt_md.FNs.c_cppsplit_curs.Reset
+inline void abt_md::ns_c_cppsplit_curs_Reset(ns_c_cppsplit_curs &curs, abt_md::FNs &parent) {
+    curs.elems = parent.c_cppsplit_elems;
+    curs.n_elems = parent.c_cppsplit_n;
+    curs.index = 0;
+}
+
+// --- abt_md.FNs.c_cppsplit_curs.ValidQ
+// cursor points to valid item
+inline bool abt_md::ns_c_cppsplit_curs_ValidQ(ns_c_cppsplit_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- abt_md.FNs.c_cppsplit_curs.Next
+// proceed to next item
+inline void abt_md::ns_c_cppsplit_curs_Next(ns_c_cppsplit_curs &curs) {
+    curs.index++;
+}
+
+// --- abt_md.FNs.c_cppsplit_curs.Access
+// item access
+inline abt_md::FCppsplit& abt_md::ns_c_cppsplit_curs_Access(ns_c_cppsplit_curs &curs) {
     return *curs.elems[curs.index];
 }
 

@@ -1,5 +1,9 @@
-## Tutorial: typed records in Rust
-<a href="#tutorial-typed-records-in-rust"></a>
+---
+order: 24
+---
+
+## Typed records in Rust
+<a href="#typed-records-in-rust"></a>
 
 The [schema guide](/txt/x2sdk/guides/schema.md) gives a stream's records a
 schema from the shell, with `x2write` and `x2read`.  This tutorial does the same

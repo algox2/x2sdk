@@ -1,0 +1,16 @@
+# Test fixture: three hosts and a console host on ctrl and ext only, in one AZ, so the
+# tests cover a host on fewer than three networks.
+name: one-az
+hostsize: r7a.xlarge
+memgb: 32
+networks:
+  ctrl: {cidr: 10.20.1.0/24}
+  int: {cidr: 10.20.3.0/24}
+  ext: {cidr: 10.20.2.0/24}
+hosts:
+  - {name: h1, ctrl: 10.20.1.11, int: 10.20.3.11, ext: 10.20.2.11, drives: [{device: sdf, size: 50G}]}
+  - {name: h2, ctrl: 10.20.1.12, int: 10.20.3.12, ext: 10.20.2.12, drives: [{device: sdf, size: 50G}]}
+  - {name: h3, ctrl: 10.20.1.13, int: 10.20.3.13, ext: 10.20.2.13, drives: [{device: sdf, size: 50G}]}
+  - {name: ui1, hostsize: c7a.large, memgb: 4, ctrl: 10.20.1.30, ext: 10.20.2.30}
+nodes: [h1, h2, h3]
+ui: [ui1]

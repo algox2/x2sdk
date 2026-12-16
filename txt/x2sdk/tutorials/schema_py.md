@@ -1,5 +1,9 @@
-## Tutorial: typed records in Python
-<a href="#tutorial-typed-records-in-python"></a>
+---
+order: 23
+---
+
+## Typed records in Python
+<a href="#typed-records-in-python"></a>
 
 The [schema guide](/txt/x2sdk/guides/schema.md) gives a stream's records a
 schema from the shell, with `x2write` and `x2read`.  This tutorial does the same

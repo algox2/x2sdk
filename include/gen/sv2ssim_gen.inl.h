@@ -91,73 +91,6 @@ inline sv2ssim::FField& sv2ssim::field_qFind(i32 t) {
     return _db.field_lary[bsr][index];
 }
 
-// --- sv2ssim.FDb.linetok.EmptyQ
-// Return true if index is empty
-inline bool sv2ssim::linetok_EmptyQ() {
-    return _db.linetok_n == 0;
-}
-
-// --- sv2ssim.FDb.linetok.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* sv2ssim::linetok_Find(u64 t) {
-    u64 idx = t;
-    u64 lim = _db.linetok_n;
-    if (idx >= lim) return NULL;
-    return _db.linetok_elems + idx;
-}
-
-// --- sv2ssim.FDb.linetok.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> sv2ssim::linetok_Getary() {
-    return algo::aryptr<algo::cstring>(_db.linetok_elems, _db.linetok_n);
-}
-
-// --- sv2ssim.FDb.linetok.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* sv2ssim::linetok_Last() {
-    return linetok_Find(u64(_db.linetok_n-1));
-}
-
-// --- sv2ssim.FDb.linetok.Max
-// Return max. number of items in the array
-inline i64 sv2ssim::linetok_Max() {
-    return _db.linetok_max;
-}
-
-// --- sv2ssim.FDb.linetok.N
-// Return number of items in the array
-inline i64 sv2ssim::linetok_N() {
-    return _db.linetok_n;
-}
-
-// --- sv2ssim.FDb.linetok.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void sv2ssim::linetok_Reserve(i64 n) {
-    u64 new_n = _db.linetok_n + n;
-    if (UNLIKELY(new_n > _db.linetok_max)) {
-        linetok_AbsReserve(new_n);
-    }
-}
-
-// --- sv2ssim.FDb.linetok.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& sv2ssim::linetok_qFind(u64 t) {
-    return _db.linetok_elems[t];
-}
-
-// --- sv2ssim.FDb.linetok.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& sv2ssim::linetok_qLast() {
-    return linetok_qFind(u64(_db.linetok_n-1));
-}
-
-// --- sv2ssim.FDb.linetok.rowid_Get
-// Return row id of specified element
-inline u64 sv2ssim::linetok_rowid_Get(algo::cstring &elem) {
-    u64 id = &elem - _db.linetok_elems;
-    return u64(id);
-}
-
 // --- sv2ssim.FDb.svtype.EmptyQ
 // Return true if index is empty
 inline bool sv2ssim::svtype_EmptyQ() {
@@ -345,31 +278,6 @@ inline void sv2ssim::_db_field_curs_Next(_db_field_curs &curs) {
 // item access
 inline sv2ssim::FField& sv2ssim::_db_field_curs_Access(_db_field_curs &curs) {
     return field_qFind(i32(curs.index));
-}
-
-// --- sv2ssim.FDb.linetok_curs.Next
-// proceed to next item
-inline void sv2ssim::_db_linetok_curs_Next(_db_linetok_curs &curs) {
-    curs.index++;
-}
-
-// --- sv2ssim.FDb.linetok_curs.Reset
-inline void sv2ssim::_db_linetok_curs_Reset(_db_linetok_curs &curs, sv2ssim::FDb &parent) {
-    curs.elems = parent.linetok_elems;
-    curs.n_elems = parent.linetok_n;
-    curs.index = 0;
-}
-
-// --- sv2ssim.FDb.linetok_curs.ValidQ
-// cursor points to valid item
-inline bool sv2ssim::_db_linetok_curs_ValidQ(_db_linetok_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- sv2ssim.FDb.linetok_curs.Access
-// item access
-inline algo::cstring& sv2ssim::_db_linetok_curs_Access(_db_linetok_curs &curs) {
-    return curs.elems[curs.index];
 }
 
 // --- sv2ssim.FDb.svtype_curs.Reset

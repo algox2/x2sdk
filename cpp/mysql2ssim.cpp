@@ -62,11 +62,11 @@ static dmmeta::CtypePkey MapDecimal(mysql2ssim::FTobltin &tobltin, strptr param)
 
 static void CvtEnum(mysql2ssim::FTobltin &tobltin, dmmeta::Field &field) {
     int max = 0;
-    frep_(i,vals_N(tobltin)) {
-        max = i32_Max(max, ch_N(vals_qFind(tobltin,i)));
+    frep_(i,ary_N(tobltin.vals)) {
+        max = i32_Max(max, ch_N(ary_qFind(tobltin.vals, i)));
     }
-    if (   (vals_qFind(tobltin,0)=="'N'" && vals_qFind(tobltin,1)=="'Y'")
-           || (vals_qFind(tobltin,0)=="'Y'" && vals_qFind(tobltin,1)=="'N'")) {
+    if (   (ary_qFind(tobltin.vals, 0)=="'N'" && ary_qFind(tobltin.vals, 1)=="'Y'")
+           || (ary_qFind(tobltin.vals, 0)=="'Y'" && ary_qFind(tobltin.vals, 1)=="'N'")) {
         field.arg = "Bool";
         field.dflt.value        = "false";
     } else {
@@ -78,9 +78,9 @@ static void CvtEnum(mysql2ssim::FTobltin &tobltin, dmmeta::Field &field) {
 // -----------------------------------------------------------------------------
 
 static void CvtChar(mysql2ssim::FTobltin &tobltin, dmmeta::Field &field) {
-    vrfy(vals_N(tobltin), "no values defined");
+    vrfy(ary_N(tobltin.vals), "no values defined");
     int width;
-    vrfy(i32_ReadStrptrMaybe(width, vals_qFind(tobltin,0)), algo_lib::_db.errtext);
+    vrfy(i32_ReadStrptrMaybe(width, ary_qFind(tobltin.vals, 0)), algo_lib::_db.errtext);
     field.arg = width == 1 ? strptr("char") : strptr(tempstr() << "RspaceStr"<<width);
     field.dflt.value  = "' '";
 }
@@ -88,9 +88,9 @@ static void CvtChar(mysql2ssim::FTobltin &tobltin, dmmeta::Field &field) {
 // -----------------------------------------------------------------------------
 
 static void CvtVarchar(mysql2ssim::FTobltin &tobltin, dmmeta::Field &field) {
-    vrfy(vals_N(tobltin), "no values defined");
+    vrfy(ary_N(tobltin.vals), "no values defined");
     int  width;
-    vrfy(i32_ReadStrptrMaybe(width, vals_qFind(tobltin,0)), algo_lib::_db.errtext);
+    vrfy(i32_ReadStrptrMaybe(width, ary_qFind(tobltin.vals, 0)), algo_lib::_db.errtext);
     field.arg = width<=253 ? strptr(tempstr() << "Smallstr" << width) : strptr("algo.cstring");
 }
 
@@ -110,7 +110,7 @@ static void ToBltin(strptr str, dmmeta::Field &field) {
     strptr param  = qGetRegion(str, L.end, R.beg-L.end);
     mysql2ssim::FTobltin  tobltin;
     ind_beg(algo::Sep_curs,tok,param,',') {
-        vals_Alloc(tobltin) = tok;
+        ary_Alloc(tobltin.vals) = tok;
     }ind_end;
     if (type == "tinyint") {
         field.arg = uns ? "u8" : "i8";
@@ -124,12 +124,12 @@ static void ToBltin(strptr str, dmmeta::Field &field) {
         field.arg = MapDecimal(tobltin,param);
     } else if (type == "float") {
         field.arg = "float";
-        tobltin.warn = vals_N(tobltin) > 0;
+        tobltin.warn = ary_N(tobltin.vals) > 0;
     } else if (type == "text") {
         field.arg = "algo.cstring";
     } else if (type == "double") {
         field.arg = "double";
-        tobltin.warn = vals_N(tobltin) > 0;
+        tobltin.warn = ary_N(tobltin.vals) > 0;
     } else if (type == "char") {
         CvtChar(tobltin,field);
     } else if (type == "varchar") {
@@ -161,15 +161,15 @@ static void ToBltin(strptr str, dmmeta::Field &field) {
 
 static tempstr TableList() {
     tempstr ret;
-    mysql2ssim::in_tables_RemoveAll();
+    ary_RemoveAll(mysql2ssim::_db.in_tables);
     strptr tables = mysql2ssim::_db.cmdline.tables;
     while (elems_N(tables)) {
         algo::i32_Range r2   = TFind(tables,',');
-        mysql2ssim::in_tables_Alloc() = FirstN(tables,r2.beg);
+        ary_Alloc(mysql2ssim::_db.in_tables) = FirstN(tables,r2.beg);
         tables = RestFrom(tables,r2.end);
     }
     algo::ListSep ls(",");
-    ind_beg(mysql2ssim::_db_in_tables_curs, E, mysql2ssim::_db) {
+    ind_beg(algo::StringAry_ary_curs,E,mysql2ssim::_db.in_tables) {
         ret << ls;
         lib_mysql::MPrintQuoted(ret, lib_mysql::_db.mysql, E, '\'');
     }ind_end;
@@ -190,7 +190,7 @@ static void LoadList(strptr db) {
     MQuery(lib_mysql::_db.mysql, query, res);
     MYSQL_ROW            row;
     while ((row = mysql_fetch_row(res.res)) != NULL){
-        mysql2ssim::table_names_Alloc() = row[0];
+        ary_Alloc(mysql2ssim::_db.table_names) = row[0];
     }
 }
 
@@ -380,7 +380,7 @@ void mysql2ssim::Main() {
     // load list of tables
     LoadList(db);
 
-    ind_beg(mysql2ssim::_db_table_names_curs, table_name, mysql2ssim::_db) {
+    ind_beg(algo::StringAry_ary_curs,table_name,mysql2ssim::_db.table_names) {
         if (mysql2ssim::_db.cmdline.schema) {
             ReadSchema(db,table_name);
         } else {

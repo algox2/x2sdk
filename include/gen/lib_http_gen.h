@@ -47,10 +47,19 @@ namespace lib_http { // gen:ns_print_struct
 
 // --- lib_http.FStatus
 // create: lib_http.FDb.status (Inlary)
+// global access: ind_status (Thash, hash field status)
 struct FStatus { // lib_http.FStatus
-    algo::Smallstr50   status;   //
+    lib_http::FStatus*   ind_status_next;      // hash next
+    u32                  ind_status_hashval;   // hash value
+    algo::Smallstr50     status;               //
+    // func:lib_http.FStatus..AssignOp
+    inline lib_http::FStatus& operator =(const lib_http::FStatus &rhs) = delete;
     // func:lib_http.FStatus..Ctor
     inline               FStatus() __attribute__((nothrow));
+    // func:lib_http.FStatus..Dtor
+    inline               ~FStatus() __attribute__((nothrow));
+    // func:lib_http.FStatus..CopyCtor
+    inline               FStatus(const lib_http::FStatus &rhs) = delete;
 };
 // Copy fields out of row
 // func:lib_http.FStatus.base.CopyOut
@@ -65,6 +74,11 @@ u16                  code_Get(lib_http::FStatus& parent) __attribute__((__warn_u
 // func:lib_http.FStatus.reason.Get
 algo::strptr         reason_Get(lib_http::FStatus& parent) __attribute__((__warn_unused_result__, nothrow));
 
+// Set all fields to initial values.
+// func:lib_http.FStatus..Init
+inline void          FStatus_Init(lib_http::FStatus& parent);
+// func:lib_http.FStatus..Uninit
+void                 FStatus_Uninit(lib_http::FStatus& parent) __attribute__((nothrow));
 
 // --- lib_http.trace
 #pragma pack(push,1)
@@ -81,6 +95,9 @@ void                 trace_Print(lib_http::trace& row, algo::cstring& str) __att
 // --- lib_http.FDb
 // create: lib_http.FDb._db (Global)
 struct FDb { // lib_http.FDb
+    lib_http::FStatus**             ind_status_buckets_elems;                      // pointer to bucket array
+    i32                             ind_status_buckets_n;                          // number of elements in bucket array
+    i32                             ind_status_n;                                  // number of elements in the hash table
     alignas(lib_http::FStatus) u8   status_data[sizeof(lib_http::FStatus) * 42];   // place for data
     i32                             status_n;                                      // number of elems current in existence
     enum { status_max = 42 };
@@ -115,6 +132,34 @@ bool                 RemoveStrptrMaybe(algo::strptr str);
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
 // func:lib_http.FDb._db.XrefMaybe
 bool                 _db_XrefMaybe();
+
+// Return true if hash is empty
+// func:lib_http.FDb.ind_status.EmptyQ
+inline bool          ind_status_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_http.FDb.ind_status.Find
+lib_http::FStatus*   ind_status_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_http.FDb.ind_status.FindX
+lib_http::FStatus&   ind_status_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_http.FDb.ind_status.GetOrCreate
+lib_http::FStatus&   ind_status_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:lib_http.FDb.ind_status.N
+inline i32           ind_status_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_http.FDb.ind_status.InsertMaybe
+bool                 ind_status_InsertMaybe(lib_http::FStatus& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_http.FDb.ind_status.Remove
+void                 ind_status_Remove(lib_http::FStatus& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_http.FDb.ind_status.Reserve
+void                 ind_status_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_http.FDb.ind_status.AbsReserve
+void                 ind_status_AbsReserve(int n) __attribute__((nothrow));
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -151,9 +196,6 @@ void                 status_RemoveAll() __attribute__((nothrow));
 // Delete last element of array. Do nothing if array is empty.
 // func:lib_http.FDb.status.RemoveLast
 void                 status_RemoveLast() __attribute__((nothrow));
-// Set contents of fixed array to RHS; Input length is trimmed as necessary
-// func:lib_http.FDb.status.Setary
-inline void          status_Setary(const algo::aryptr<lib_http::FStatus> &rhs) __attribute__((nothrow));
 // 'quick' Access row by row id. No bounds checking.
 // func:lib_http.FDb.status.qFind
 inline lib_http::FStatus& status_qFind(u64 t) __attribute__((nothrow));

@@ -159,6 +159,10 @@ under `test/` whose name ends in `.sh` is refused.  A test is C++ built into a r
 such as `atf_comp` or `atf_amc`.  The pattern matches by name, so a script with no
 `.sh` suffix, such as `test/wt-hook`, passes the citest.
 
+A tracked `.cpp` or `.c` file under `cpp/` also needs a `dev.targsrc` row, the
+target that compiles it; the citest prints `atf_ci.uncompiled_file` for one
+without, since no target links its functions.
+
 #### Ssim files outside data
 <a href="#ssim-files-outside-data"></a>
 

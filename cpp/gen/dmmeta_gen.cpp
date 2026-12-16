@@ -137,6 +137,8 @@ const char *dmmeta_Ns_ns_js             = "js";
 const char *dmmeta_Ns_ns_kafka          = "kafka";
 const char *dmmeta_Ns_ns_kapicli        = "kapicli";
 const char *dmmeta_Ns_ns_kapidb         = "kapidb";
+const char *dmmeta_Ns_ns_kubex2         = "kubex2";
+const char *dmmeta_Ns_ns_kubex2db       = "kubex2db";
 const char *dmmeta_Ns_ns_lib_agg        = "lib_agg";
 const char *dmmeta_Ns_ns_lib_amcdb      = "lib_amcdb";
 const char *dmmeta_Ns_ns_lib_ams        = "lib_ams";
@@ -183,6 +185,8 @@ const char *dmmeta_Ns_ns_otlppb         = "otlppb";
 const char *dmmeta_Ns_ns_otlptraf       = "otlptraf";
 const char *dmmeta_Ns_ns_parquet        = "parquet";
 const char *dmmeta_Ns_ns_pbapidb        = "pbapidb";
+const char *dmmeta_Ns_ns_pbdesc         = "pbdesc";
+const char *dmmeta_Ns_ns_prompb         = "prompb";
 const char *dmmeta_Ns_ns_pyalgo_lib     = "pyalgo_lib";
 const char *dmmeta_Ns_ns_pylib_ams      = "pylib_ams";
 const char *dmmeta_Ns_ns_pylib_x2cli    = "pylib_x2cli";
@@ -228,24 +232,23 @@ const char *dmmeta_Ns_ns_tracker       = "tracker";
 const char *dmmeta_Ns_ns_tslib_x2cli   = "tslib_x2cli";
 const char *dmmeta_Ns_ns_tssamp_agg    = "tssamp_agg";
 
-const char *dmmeta_Ns_ns_tssamp_fleet    = "tssamp_fleet";
-const char *dmmeta_Ns_ns_tssamp_rpc      = "tssamp_rpc";
-const char *dmmeta_Ns_ns_tssamp_synth    = "tssamp_synth";
-const char *dmmeta_Ns_ns_ws              = "ws";
-const char *dmmeta_Ns_ns_wsdb            = "wsdb";
-const char *dmmeta_Ns_ns_wt              = "wt";
-const char *dmmeta_Ns_ns_x2              = "x2";
-const char *dmmeta_Ns_ns_x2bench         = "x2bench";
-const char *dmmeta_Ns_ns_x2benchlaunch   = "x2benchlaunch";
-const char *dmmeta_Ns_ns_x2cdc           = "x2cdc";
-const char *dmmeta_Ns_ns_x2cli           = "x2cli";
-const char *dmmeta_Ns_ns_x2cmd           = "x2cmd";
-const char *dmmeta_Ns_ns_x2db            = "x2db";
-const char *dmmeta_Ns_ns_x2read          = "x2read";
-const char *dmmeta_Ns_ns_x2rest          = "x2rest";
-const char *dmmeta_Ns_ns_x2s3            = "x2s3";
-const char *dmmeta_Ns_ns_x2sync          = "x2sync";
-const char *dmmeta_Ns_ns_x2write         = "x2write";
+const char *dmmeta_Ns_ns_tssamp_fleet   = "tssamp_fleet";
+const char *dmmeta_Ns_ns_tssamp_rpc     = "tssamp_rpc";
+const char *dmmeta_Ns_ns_tssamp_synth   = "tssamp_synth";
+const char *dmmeta_Ns_ns_ws             = "ws";
+const char *dmmeta_Ns_ns_wsdb           = "wsdb";
+const char *dmmeta_Ns_ns_wt             = "wt";
+const char *dmmeta_Ns_ns_x2             = "x2";
+const char *dmmeta_Ns_ns_x2bench        = "x2bench";
+const char *dmmeta_Ns_ns_x2cdc          = "x2cdc";
+const char *dmmeta_Ns_ns_x2cli          = "x2cli";
+const char *dmmeta_Ns_ns_x2cmd          = "x2cmd";
+const char *dmmeta_Ns_ns_x2db           = "x2db";
+const char *dmmeta_Ns_ns_x2read         = "x2read";
+const char *dmmeta_Ns_ns_x2rest         = "x2rest";
+const char *dmmeta_Ns_ns_x2s3           = "x2s3";
+const char *dmmeta_Ns_ns_x2sync         = "x2sync";
+const char *dmmeta_Ns_ns_x2write        = "x2write";
 
 // compile-time string constants for dmmeta.Nstype.nstype
 const char *dmmeta_Nstype_custom     = "custom";
@@ -505,6 +508,7 @@ const char *dmmeta_Ssimfile_ssimfile_dmmeta_cpbufrev    = "dmmeta.cpbufrev";
 
 const char *dmmeta_Ssimfile_ssimfile_dmmeta_cppfunc      = "dmmeta.cppfunc";
 const char *dmmeta_Ssimfile_ssimfile_dmmeta_cppkeyword   = "dmmeta.cppkeyword";
+const char *dmmeta_Ssimfile_ssimfile_dmmeta_cppsplit     = "dmmeta.cppsplit";
 const char *dmmeta_Ssimfile_ssimfile_dmmeta_cpptype      = "dmmeta.cpptype";
 const char *dmmeta_Ssimfile_ssimfile_dmmeta_csize        = "dmmeta.csize";
 const char *dmmeta_Ssimfile_ssimfile_dmmeta_cstr         = "dmmeta.cstr";
@@ -652,6 +656,8 @@ const char *dmmeta_Ssimfile_ssimfile_httpdb_status        = "httpdb.status";
 const char *dmmeta_Ssimfile_ssimfile_httpdb_version       = "httpdb.version";
 const char *dmmeta_Ssimfile_ssimfile_kapidb_compression   = "kapidb.compression";
 const char *dmmeta_Ssimfile_ssimfile_kapidb_error         = "kapidb.error";
+const char *dmmeta_Ssimfile_ssimfile_kubex2db_kind        = "kubex2db.kind";
+const char *dmmeta_Ssimfile_ssimfile_kubex2db_step        = "kubex2db.step";
 const char *dmmeta_Ssimfile_ssimfile_lltdb_uiverb         = "lltdb.uiverb";
 const char *dmmeta_Ssimfile_ssimfile_pbapidb_fpbufsub     = "pbapidb.fpbufsub";
 const char *dmmeta_Ssimfile_ssimfile_pbapidb_rpc          = "pbapidb.rpc";
@@ -698,6 +704,7 @@ const char *dmmeta_Ssimfile_ssimfile_x2db_core        = "x2db.core";
 const char *dmmeta_Ssimfile_ssimfile_x2db_ctlctype           = "x2db.ctlctype";
 const char *dmmeta_Ssimfile_ssimfile_x2db_dedup              = "x2db.dedup";
 const char *dmmeta_Ssimfile_ssimfile_x2db_dedupfld           = "x2db.dedupfld";
+const char *dmmeta_Ssimfile_ssimfile_x2db_diag               = "x2db.diag";
 const char *dmmeta_Ssimfile_ssimfile_x2db_fldformat          = "x2db.fldformat";
 const char *dmmeta_Ssimfile_ssimfile_x2db_fldstyle           = "x2db.fldstyle";
 const char *dmmeta_Ssimfile_ssimfile_x2db_framing            = "x2db.framing";
@@ -2372,6 +2379,88 @@ void dmmeta::Cppkeyword_Print(dmmeta::Cppkeyword& row, algo::cstring& str) {
 
     algo::Smallstr20_Print(row.cppkeyword, temp);
     PrintAttrSpaceReset(str,"cppkeyword", temp);
+}
+
+// --- dmmeta.Cppsplit.ns.Get
+algo::strptr dmmeta::ns_Get(dmmeta::Cppsplit& parent) {
+    return algo::Pathcomp(parent.cppsplit, ".RL");
+}
+
+// --- dmmeta.Cppsplit.ns.Get2
+algo::strptr dmmeta::Cppsplit_ns_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, ".RL");
+}
+
+// --- dmmeta.Cppsplit.prefix.Get
+algo::strptr dmmeta::prefix_Get(dmmeta::Cppsplit& parent) {
+    return algo::Pathcomp(parent.cppsplit, ".RR");
+}
+
+// --- dmmeta.Cppsplit.prefix.Get2
+algo::strptr dmmeta::Cppsplit_prefix_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, ".RR");
+}
+
+// --- dmmeta.Cppsplit..Concat_ns_prefix
+tempstr dmmeta::Cppsplit_Concat_ns_prefix( const algo::strptr& ns ,const algo::strptr& prefix ) {
+    return tempstr() << ns <<'.'<< prefix ;
+}
+
+// --- dmmeta.Cppsplit..ReadFieldMaybe
+bool dmmeta::Cppsplit_ReadFieldMaybe(dmmeta::Cppsplit& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    dmmeta::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case dmmeta_FieldId_cppsplit: {
+            retval = algo::Smallstr100_ReadStrptrMaybe(parent.cppsplit, strval);
+        } break;
+        case dmmeta_FieldId_ns: {
+            retval = false;
+        } break;
+        case dmmeta_FieldId_prefix: {
+            retval = false;
+        } break;
+        case dmmeta_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- dmmeta.Cppsplit..ReadStrptrMaybe
+// Read fields of dmmeta::Cppsplit from an ascii string.
+// The format of the string is an ssim Tuple
+bool dmmeta::Cppsplit_ReadStrptrMaybe(dmmeta::Cppsplit &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "dmmeta.cppsplit") || algo::StripTypeTag(in_str, "dmmeta.Cppsplit");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Cppsplit_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- dmmeta.Cppsplit..Print
+// print string representation of ROW to string STR
+// cfmt:dmmeta.Cppsplit.String  printfmt:Tuple
+void dmmeta::Cppsplit_Print(dmmeta::Cppsplit& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "dmmeta.cppsplit";
+
+    algo::Smallstr100_Print(row.cppsplit, temp);
+    PrintAttrSpaceReset(str,"cppsplit", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
 }
 
 // --- dmmeta.Cpptype..ReadFieldMaybe
@@ -5432,11 +5521,13 @@ const char* dmmeta::value_ToCstr(const dmmeta::FieldId& parent) {
         case dmmeta_FieldId_syntax         : ret = "syntax";  break;
         case dmmeta_FieldId_set            : ret = "set";  break;
         case dmmeta_FieldId_cppkeyword     : ret = "cppkeyword";  break;
+        case dmmeta_FieldId_cppsplit       : ret = "cppsplit";  break;
+        case dmmeta_FieldId_ns             : ret = "ns";  break;
+        case dmmeta_FieldId_prefix         : ret = "prefix";  break;
         case dmmeta_FieldId_ctor           : ret = "ctor";  break;
         case dmmeta_FieldId_size           : ret = "size";  break;
         case dmmeta_FieldId_alignment      : ret = "alignment";  break;
         case dmmeta_FieldId_strequiv       : ret = "strequiv";  break;
-        case dmmeta_FieldId_ns             : ret = "ns";  break;
         case dmmeta_FieldId_ctypelang      : ret = "ctypelang";  break;
         case dmmeta_FieldId_lang           : ret = "lang";  break;
         case dmmeta_FieldId_dispatch       : ret = "dispatch";  break;
@@ -5511,7 +5602,6 @@ const char* dmmeta::value_ToCstr(const dmmeta::FieldId& parent) {
         case dmmeta_FieldId_oneof          : ret = "oneof";  break;
         case dmmeta_FieldId_json           : ret = "json";  break;
         case dmmeta_FieldId_fprefix        : ret = "fprefix";  break;
-        case dmmeta_FieldId_prefix         : ret = "prefix";  break;
         case dmmeta_FieldId_require        : ret = "require";  break;
         case dmmeta_FieldId_partial        : ret = "partial";  break;
         case dmmeta_FieldId_regxtype       : ret = "regxtype";  break;
@@ -5564,7 +5654,6 @@ const char* dmmeta::value_ToCstr(const dmmeta::FieldId& parent) {
         case dmmeta_FieldId_heartbeat      : ret = "heartbeat";  break;
         case dmmeta_FieldId_nstype         : ret = "nstype";  break;
         case dmmeta_FieldId_license        : ret = "license";  break;
-        case dmmeta_FieldId_ncpp           : ret = "ncpp";  break;
         case dmmeta_FieldId_nsinclude      : ret = "nsinclude";  break;
         case dmmeta_FieldId_sys            : ret = "sys";  break;
         case dmmeta_FieldId_nslang         : ret = "nslang";  break;
@@ -5754,9 +5843,6 @@ bool dmmeta::value_SetStrptrMaybe(dmmeta::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR4('n','b','i','t'): {
                     value_SetEnum(parent,dmmeta_FieldId_nbit); ret = true; break;
-                }
-                case LE_STR4('n','c','p','p'): {
-                    value_SetEnum(parent,dmmeta_FieldId_ncpp); ret = true; break;
                 }
                 case LE_STR4('p','a','c','k'): {
                     value_SetEnum(parent,dmmeta_FieldId_pack); ret = true; break;
@@ -6116,6 +6202,9 @@ bool dmmeta::value_SetStrptrMaybe(dmmeta::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('c','i','r','c','u','l','a','r'): {
                     value_SetEnum(parent,dmmeta_FieldId_circular); ret = true; break;
+                }
+                case LE_STR8('c','p','p','s','p','l','i','t'): {
+                    value_SetEnum(parent,dmmeta_FieldId_cppsplit); ret = true; break;
                 }
                 case LE_STR8('c','u','r','s','t','y','p','e'): {
                     value_SetEnum(parent,dmmeta_FieldId_curstype); ret = true; break;
@@ -9358,9 +9447,6 @@ bool dmmeta::Nscpp_ReadFieldMaybe(dmmeta::Nscpp& parent, algo::strptr field, alg
         case dmmeta_FieldId_ns: {
             retval = algo::Smallstr16_ReadStrptrMaybe(parent.ns, strval);
         } break;
-        case dmmeta_FieldId_ncpp: {
-            retval = u32_ReadStrptrMaybe(parent.ncpp, strval);
-        } break;
         case dmmeta_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
@@ -9398,9 +9484,6 @@ void dmmeta::Nscpp_Print(dmmeta::Nscpp& row, algo::cstring& str) {
 
     algo::Smallstr16_Print(row.ns, temp);
     PrintAttrSpaceReset(str,"ns", temp);
-
-    u32_Print(row.ncpp, temp);
-    PrintAttrSpaceReset(str,"ncpp", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);

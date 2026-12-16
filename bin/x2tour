@@ -126,16 +126,22 @@ STOPTITLE=$(grep '^### ' "$LASTTUT" | tail -1 | sed 's/^### //')
 #   T<TAB>text    a line of prose
 #   C<TAB>cmd     a command to run
 # A tutorial's own title and first paragraph make a step of their own.  The
-# output that a page shows under a command is left out, since the tour runs the
-# command and prints its live output.
+# title is the page's first line after its front matter (a block between two
+# --- lines, which the docs site reads).  The output that a page shows under a
+# command is left out, since the tour runs the command and prints its live output.
 STEPS=$(awk -v first="$FIRSTTUT" -v last="$LASTTUT" -v starttitle="$STARTTITLE" -v stoptitle="$STOPTITLE" '
-    FNR == 1 { intro = 0; said = 0; skip = 0; fence = 0; cmd = 0 }
+    FNR == 1 { intro = 0; said = 0; skip = 0; fence = 0; cmd = 0; matter = 0; head = 1 }
+    FNR == 1 && /^---$/ { matter = 1; next }
+    matter == 1 { if (/^---$/) { matter = 2 } ; next }
+    head && /^$/ { next }
     /^<a href=/ { next }
-    /^## / && FNR == 1 {
+    /^## / && head {
         print "S\t" substr($0, 4)
         intro = 1
+        head = 0
         next
     }
+    { head = 0 }
     intro == 1 && /^$/ { if (said) { intro = 2 } ; next }
     intro == 1 { print "T\t" $0; said = 1; next }
     /^### / {

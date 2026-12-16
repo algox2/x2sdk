@@ -49,15 +49,27 @@ amc ->                     algo::memptr tag_packed;
 amc ->                     ok = ok && lib_pb::DecodeSubmsg(buf,tag_packed);
 amc ->                     while (ok && elems_N(tag_packed) > 0) {
 amc ->                         u64 tag_max0 = parent.tag_max;
-amc ->                         ok = ok && lib_pb::DecodeVarintU32(tag_packed,tag_Alloc(parent));
+amc ->                         u32 &tag_new = tag_Alloc(parent);
+amc ->                         ok = ok && lib_pb::DecodeVarintU32(tag_packed,tag_new);
 amc ->                         ok = ok && algo_lib::WireDecodeAlloc(i64(parent.tag_max - tag_max0) * i64(sizeof(u32)));
+amc ->                         if (!ok) {
+amc ->                             tag_RemoveLast(parent);
+amc ->                         }
 amc ->                     }
-amc ->                     tag_SetPresent(parent);
+amc ->                     if (ok) {
+amc ->                         tag_SetPresent(parent);
+amc ->                     }
 amc ->                 } else if (pb_wire_type == 0) {
 amc ->                     u64 tag_max0 = parent.tag_max;
-amc ->                     ok = ok && lib_pb::DecodeVarintU32(buf,tag_Alloc(parent));
+amc ->                     u32 &tag_new = tag_Alloc(parent);
+amc ->                     ok = ok && lib_pb::DecodeVarintU32(buf,tag_new);
 amc ->                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.tag_max - tag_max0) * i64(sizeof(u32)));
-amc ->                     tag_SetPresent(parent);
+amc ->                     if (!ok) {
+amc ->                         tag_RemoveLast(parent);
+amc ->                     }
+amc ->                     if (ok) {
+amc ->                         tag_SetPresent(parent);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }

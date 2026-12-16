@@ -33,6 +33,8 @@
 #include "include/gen/lib_impl_gen.inl.h"
 #include "include/gen/dev_gen.h"
 #include "include/gen/dev_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -48,6 +50,7 @@
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
 lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
+lib_prot::FDb   lib_prot::_db;    // dependency found via dev.targdep
 lib_impl::FDb   lib_impl::_db;    // dependency found via dev.targdep
 lib_llp::FDb    lib_llp::_db;     // dependency found via dev.targdep
 atf_comp::FDb   atf_comp::_db;    // dependency found via dev.targdep
@@ -1060,6 +1063,7 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:amc.BadPbufNoCodec  timeout:10  cijob:comp-4  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Give amc fpbuf rows that would emit no wire code, and check that amc rejects both\"", atf_comp::comptest_amc_BadPbufNoCodec }
         ,{ "atfdb.comptest  comptest:amc.BadPbufOneof  timeout:10  cijob:comp-1  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Give amc oneof variants with no, split and partial presence masks, and check each rejection and the control\"", atf_comp::comptest_amc_BadPbufOneof }
         ,{ "atfdb.comptest  comptest:amc.BadPbufPacked  timeout:10  cijob:comp-1  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Give amc fpbuf packed rows on a singular field and a length-delimited one, and check that amc reports both\"", atf_comp::comptest_amc_BadPbufPacked }
+        ,{ "atfdb.comptest  comptest:amc.BadPbufPresence  timeout:10  cijob:comp-1  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Give amc singular submessages with and without presence, and check that amc refuses the unguarded one\"", atf_comp::comptest_amc_BadPbufPresence }
         ,{ "atfdb.comptest  comptest:amc.BadPbufStore  timeout:10  cijob:comp-0  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Give amc singular fpbuf fields with and without a Set, and check that amc rejects the three without one\"", atf_comp::comptest_amc_BadPbufStore }
         ,{ "atfdb.comptest  comptest:amc.BadPbufSyntax  timeout:10  cijob:comp-0  memcheck:memcheck-0  coverage:coverage-0  stablefld:N  comment:\"Give amc cpbuf ctypes with a misspelled, empty, proto2 and proto3 syntax, and check the rejections and encoders\"", atf_comp::comptest_amc_BadPbufSyntax }
         ,{ "atfdb.comptest  comptest:amc.BadPbufType  timeout:10  cijob:comp-0  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Give amc an fpbuf field whose pb_type has no amcdb.pbtype row, and check that amc rejects it\"", atf_comp::comptest_amc_BadPbufType }
@@ -4399,6 +4403,7 @@ int main(int argc, char **argv) {
         algo_lib::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_prot::FDb_Init();
         lib_impl::FDb_Init();
         lib_llp::FDb_Init();
         atf_comp::FDb_Init();
@@ -4419,6 +4424,7 @@ int main(int argc, char **argv) {
         atf_comp::FDb_Uninit();
         lib_llp::FDb_Uninit();
         lib_impl::FDb_Uninit();
+        lib_prot::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();

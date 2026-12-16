@@ -219,215 +219,217 @@ enum amc_TableIdEnum {                            // amc.TableId.value
     ,amc_TableId_dmmeta_cpbufrev          = 22    // dmmeta.cpbufrev -> amc.FCpbufrev
     ,amc_TableId_dmmeta_Cppfunc           = 23    // dmmeta.Cppfunc -> amc.FCppfunc
     ,amc_TableId_dmmeta_cppfunc           = 23    // dmmeta.cppfunc -> amc.FCppfunc
-    ,amc_TableId_dmmeta_Cpptype           = 24    // dmmeta.Cpptype -> amc.FCpptype
-    ,amc_TableId_dmmeta_cpptype           = 24    // dmmeta.cpptype -> amc.FCpptype
-    ,amc_TableId_dmmeta_Csize             = 25    // dmmeta.Csize -> amc.FCsize
-    ,amc_TableId_dmmeta_csize             = 25    // dmmeta.csize -> amc.FCsize
-    ,amc_TableId_dmmeta_Cstr              = 26    // dmmeta.Cstr -> amc.FCstr
-    ,amc_TableId_dmmeta_cstr              = 26    // dmmeta.cstr -> amc.FCstr
-    ,amc_TableId_dmmeta_Cthrift           = 27    // dmmeta.Cthrift -> amc.FCthrift
-    ,amc_TableId_dmmeta_cthrift           = 27    // dmmeta.cthrift -> amc.FCthrift
-    ,amc_TableId_dmmeta_Ctype             = 28    // dmmeta.Ctype -> amc.FCtype
-    ,amc_TableId_dmmeta_ctype             = 28    // dmmeta.ctype -> amc.FCtype
-    ,amc_TableId_dmmeta_Ctypelang         = 29    // dmmeta.Ctypelang -> amc.FCtypelang
-    ,amc_TableId_dmmeta_ctypelang         = 29    // dmmeta.ctypelang -> amc.FCtypelang
-    ,amc_TableId_dmmeta_Dispatch          = 30    // dmmeta.Dispatch -> amc.FDispatch
-    ,amc_TableId_dmmeta_dispatch          = 30    // dmmeta.dispatch -> amc.FDispatch
-    ,amc_TableId_dmmeta_DispatchMsg       = 31    // dmmeta.DispatchMsg -> amc.FDispatchmsg
-    ,amc_TableId_dmmeta_dispatch_msg      = 31    // dmmeta.dispatch_msg -> amc.FDispatchmsg
-    ,amc_TableId_dmmeta_Dispctx           = 32    // dmmeta.Dispctx -> amc.FDispctx
-    ,amc_TableId_dmmeta_dispctx           = 32    // dmmeta.dispctx -> amc.FDispctx
-    ,amc_TableId_dmmeta_Dispfilter        = 33    // dmmeta.Dispfilter -> amc.FDispfilter
-    ,amc_TableId_dmmeta_dispfilter        = 33    // dmmeta.dispfilter -> amc.FDispfilter
-    ,amc_TableId_dmmeta_Dispget           = 34    // dmmeta.Dispget -> amc.FDispget
-    ,amc_TableId_dmmeta_dispget           = 34    // dmmeta.dispget -> amc.FDispget
-    ,amc_TableId_dmmeta_Displang          = 35    // dmmeta.Displang -> amc.FDisplang
-    ,amc_TableId_dmmeta_displang          = 35    // dmmeta.displang -> amc.FDisplang
-    ,amc_TableId_dmmeta_Disptrace         = 36    // dmmeta.Disptrace -> amc.FDisptrace
-    ,amc_TableId_dmmeta_disptrace         = 36    // dmmeta.disptrace -> amc.FDisptrace
-    ,amc_TableId_dmmeta_Falias            = 37    // dmmeta.Falias -> amc.FFalias
-    ,amc_TableId_dmmeta_falias            = 37    // dmmeta.falias -> amc.FFalias
-    ,amc_TableId_dmmeta_Fbigend           = 38    // dmmeta.Fbigend -> amc.FFbigend
-    ,amc_TableId_dmmeta_fbigend           = 38    // dmmeta.fbigend -> amc.FFbigend
-    ,amc_TableId_dmmeta_Fbitset           = 39    // dmmeta.Fbitset -> amc.FFbitset
-    ,amc_TableId_dmmeta_fbitset           = 39    // dmmeta.fbitset -> amc.FFbitset
-    ,amc_TableId_dmmeta_Fbuf              = 40    // dmmeta.Fbuf -> amc.FFbuf
-    ,amc_TableId_dmmeta_fbuf              = 40    // dmmeta.fbuf -> amc.FFbuf
-    ,amc_TableId_dmmeta_Fbuftype          = 41    // dmmeta.Fbuftype -> amc.FFbuftype
-    ,amc_TableId_dmmeta_fbuftype          = 41    // dmmeta.fbuftype -> amc.FFbuftype
-    ,amc_TableId_dmmeta_Fcast             = 42    // dmmeta.Fcast -> amc.FFcast
-    ,amc_TableId_dmmeta_fcast             = 42    // dmmeta.fcast -> amc.FFcast
-    ,amc_TableId_dmmeta_Fcmap             = 43    // dmmeta.Fcmap -> amc.FFcmap
-    ,amc_TableId_dmmeta_fcmap             = 43    // dmmeta.fcmap -> amc.FFcmap
-    ,amc_TableId_dmmeta_Fcmp              = 44    // dmmeta.Fcmp -> amc.FFcmp
-    ,amc_TableId_dmmeta_fcmp              = 44    // dmmeta.fcmp -> amc.FFcmp
-    ,amc_TableId_dmmeta_Fcompact          = 45    // dmmeta.Fcompact -> amc.FFcompact
-    ,amc_TableId_dmmeta_fcompact          = 45    // dmmeta.fcompact -> amc.FFcompact
-    ,amc_TableId_dmmeta_Fcond             = 46    // dmmeta.Fcond -> amc.FFcond
-    ,amc_TableId_dmmeta_fcond             = 46    // dmmeta.fcond -> amc.FFcond
-    ,amc_TableId_dmmeta_Fconst            = 47    // dmmeta.Fconst -> amc.FFconst
-    ,amc_TableId_dmmeta_fconst            = 47    // dmmeta.fconst -> amc.FFconst
-    ,amc_TableId_dmmeta_Fcurs             = 48    // dmmeta.Fcurs -> amc.FFcurs
-    ,amc_TableId_dmmeta_fcurs             = 48    // dmmeta.fcurs -> amc.FFcurs
-    ,amc_TableId_dmmeta_Fdec              = 49    // dmmeta.Fdec -> amc.FFdec
-    ,amc_TableId_dmmeta_fdec              = 49    // dmmeta.fdec -> amc.FFdec
-    ,amc_TableId_dmmeta_Fdelay            = 50    // dmmeta.Fdelay -> amc.FFdelay
-    ,amc_TableId_dmmeta_fdelay            = 50    // dmmeta.fdelay -> amc.FFdelay
-    ,amc_TableId_dmmeta_Ffast             = 51    // dmmeta.Ffast -> amc.FFfast
-    ,amc_TableId_dmmeta_ffast             = 51    // dmmeta.ffast -> amc.FFfast
-    ,amc_TableId_dmmeta_Fflag             = 52    // dmmeta.Fflag -> amc.FFflag
-    ,amc_TableId_dmmeta_fflag             = 52    // dmmeta.fflag -> amc.FFflag
-    ,amc_TableId_dmmeta_Ffunc             = 53    // dmmeta.Ffunc -> amc.FFfunc
-    ,amc_TableId_dmmeta_ffunc             = 53    // dmmeta.ffunc -> amc.FFfunc
-    ,amc_TableId_dmmeta_Field             = 54    // dmmeta.Field -> amc.FField
-    ,amc_TableId_dmmeta_field             = 54    // dmmeta.field -> amc.FField
-    ,amc_TableId_dmmeta_Finput            = 55    // dmmeta.Finput -> amc.FFinput
-    ,amc_TableId_dmmeta_finput            = 55    // dmmeta.finput -> amc.FFinput
-    ,amc_TableId_dmmeta_Fkafka            = 56    // dmmeta.Fkafka -> amc.FFkafka
-    ,amc_TableId_dmmeta_fkafka            = 56    // dmmeta.fkafka -> amc.FFkafka
-    ,amc_TableId_dmmeta_Fldoffset         = 57    // dmmeta.Fldoffset -> amc.FFldoffset
-    ,amc_TableId_dmmeta_fldoffset         = 57    // dmmeta.fldoffset -> amc.FFldoffset
-    ,amc_TableId_dmmeta_Floadtuples       = 58    // dmmeta.Floadtuples -> amc.FFloadtuples
-    ,amc_TableId_dmmeta_floadtuples       = 58    // dmmeta.floadtuples -> amc.FFloadtuples
-    ,amc_TableId_dmmeta_Fnoremove         = 59    // dmmeta.Fnoremove -> amc.FFnoremove
-    ,amc_TableId_dmmeta_fnoremove         = 59    // dmmeta.fnoremove -> amc.FFnoremove
-    ,amc_TableId_dmmeta_Foutput           = 60    // dmmeta.Foutput -> amc.FFoutput
-    ,amc_TableId_dmmeta_foutput           = 60    // dmmeta.foutput -> amc.FFoutput
-    ,amc_TableId_dmmeta_Fpbuf             = 61    // dmmeta.Fpbuf -> amc.FFpbuf
-    ,amc_TableId_dmmeta_fpbuf             = 61    // dmmeta.fpbuf -> amc.FFpbuf
-    ,amc_TableId_dmmeta_Fpbufalways       = 62    // dmmeta.Fpbufalways -> amc.FFpbufalways
-    ,amc_TableId_dmmeta_fpbufalways       = 62    // dmmeta.fpbufalways -> amc.FFpbufalways
-    ,amc_TableId_dmmeta_Fpbufcase         = 63    // dmmeta.Fpbufcase -> amc.FFpbufcase
-    ,amc_TableId_dmmeta_fpbufcase         = 63    // dmmeta.fpbufcase -> amc.FFpbufcase
-    ,amc_TableId_dmmeta_Fpbufjson         = 64    // dmmeta.Fpbufjson -> amc.FFpbufjson
-    ,amc_TableId_dmmeta_fpbufjson         = 64    // dmmeta.fpbufjson -> amc.FFpbufjson
-    ,amc_TableId_dmmeta_Fprefix           = 65    // dmmeta.Fprefix -> amc.FFprefix
-    ,amc_TableId_dmmeta_fprefix           = 65    // dmmeta.fprefix -> amc.FFprefix
-    ,amc_TableId_dmmeta_Fregx             = 66    // dmmeta.Fregx -> amc.FFregx
-    ,amc_TableId_dmmeta_fregx             = 66    // dmmeta.fregx -> amc.FFregx
-    ,amc_TableId_dmmeta_Fsort             = 67    // dmmeta.Fsort -> amc.FFsort
-    ,amc_TableId_dmmeta_fsort             = 67    // dmmeta.fsort -> amc.FFsort
-    ,amc_TableId_dmmeta_Fstep             = 68    // dmmeta.Fstep -> amc.FFstep
-    ,amc_TableId_dmmeta_fstep             = 68    // dmmeta.fstep -> amc.FFstep
-    ,amc_TableId_dmmeta_Fsteprate         = 69    // dmmeta.Fsteprate -> amc.FFsteprate
-    ,amc_TableId_dmmeta_fsteprate         = 69    // dmmeta.fsteprate -> amc.FFsteprate
-    ,amc_TableId_dmmeta_Fthrift           = 70    // dmmeta.Fthrift -> amc.FFthrift
-    ,amc_TableId_dmmeta_fthrift           = 70    // dmmeta.fthrift -> amc.FFthrift
-    ,amc_TableId_dmmeta_Ftrace            = 71    // dmmeta.Ftrace -> amc.FFtrace
-    ,amc_TableId_dmmeta_ftrace            = 71    // dmmeta.ftrace -> amc.FFtrace
-    ,amc_TableId_dmmeta_Func              = 72    // dmmeta.Func -> amc.FFunc
-    ,amc_TableId_dmmeta_func              = 72    // dmmeta.func -> amc.FFunc
-    ,amc_TableId_dmmeta_Funique           = 73    // dmmeta.Funique -> amc.FFunique
-    ,amc_TableId_dmmeta_funique           = 73    // dmmeta.funique -> amc.FFunique
-    ,amc_TableId_dmmeta_Fwddecl           = 74    // dmmeta.Fwddecl -> amc.FFwddecl
-    ,amc_TableId_dmmeta_fwddecl           = 74    // dmmeta.fwddecl -> amc.FFwddecl
-    ,amc_TableId_dmmeta_Gconst            = 75    // dmmeta.Gconst -> amc.FGconst
-    ,amc_TableId_dmmeta_gconst            = 75    // dmmeta.gconst -> amc.FGconst
-    ,amc_TableId_dmmeta_Gfunc             = 76    // dmmeta.Gfunc -> amc.FGfunc
-    ,amc_TableId_dmmeta_gfunc             = 76    // dmmeta.gfunc -> amc.FGfunc
-    ,amc_TableId_dmmeta_Gfuncargv         = 77    // dmmeta.Gfuncargv -> amc.FGfuncargv
-    ,amc_TableId_dmmeta_gfuncargv         = 77    // dmmeta.gfuncargv -> amc.FGfuncargv
-    ,amc_TableId_dmmeta_Gfuncsrc          = 78    // dmmeta.Gfuncsrc -> amc.FGfuncsrc
-    ,amc_TableId_dmmeta_gfuncsrc          = 78    // dmmeta.gfuncsrc -> amc.FGfuncsrc
-    ,amc_TableId_dmmeta_Gstatic           = 79    // dmmeta.Gstatic -> amc.FGstatic
-    ,amc_TableId_dmmeta_gstatic           = 79    // dmmeta.gstatic -> amc.FGstatic
-    ,amc_TableId_dmmeta_Gsymbol           = 80    // dmmeta.Gsymbol -> amc.FGsymbol
-    ,amc_TableId_dmmeta_gsymbol           = 80    // dmmeta.gsymbol -> amc.FGsymbol
-    ,amc_TableId_dmmeta_Hook              = 81    // dmmeta.Hook -> amc.FHook
-    ,amc_TableId_dmmeta_hook              = 81    // dmmeta.hook -> amc.FHook
-    ,amc_TableId_dmmeta_Inlary            = 82    // dmmeta.Inlary -> amc.FInlary
-    ,amc_TableId_dmmeta_inlary            = 82    // dmmeta.inlary -> amc.FInlary
-    ,amc_TableId_amcdb_Lang               = 83    // amcdb.Lang -> amc.FLang
-    ,amc_TableId_amcdb_lang               = 83    // amcdb.lang -> amc.FLang
-    ,amc_TableId_dmmeta_Lenfld            = 84    // dmmeta.Lenfld -> amc.FLenfld
-    ,amc_TableId_dmmeta_lenfld            = 84    // dmmeta.lenfld -> amc.FLenfld
-    ,amc_TableId_dev_License              = 85    // dev.License -> amc.FLicense
-    ,amc_TableId_dev_license              = 85    // dev.license -> amc.FLicense
-    ,amc_TableId_dmmeta_Listtype          = 86    // dmmeta.Listtype -> amc.FListtype
-    ,amc_TableId_dmmeta_listtype          = 86    // dmmeta.listtype -> amc.FListtype
-    ,amc_TableId_dmmeta_Llist             = 87    // dmmeta.Llist -> amc.FLlist
-    ,amc_TableId_dmmeta_llist             = 87    // dmmeta.llist -> amc.FLlist
-    ,amc_TableId_dmmeta_Main              = 88    // dmmeta.Main -> amc.FMain
-    ,amc_TableId_dmmeta_main              = 88    // dmmeta.main -> amc.FMain
-    ,amc_TableId_dmmeta_Msgtype           = 89    // dmmeta.Msgtype -> amc.FMsgtype
-    ,amc_TableId_dmmeta_msgtype           = 89    // dmmeta.msgtype -> amc.FMsgtype
-    ,amc_TableId_dmmeta_Nossimfile        = 90    // dmmeta.Nossimfile -> amc.FNossimfile
-    ,amc_TableId_dmmeta_nossimfile        = 90    // dmmeta.nossimfile -> amc.FNossimfile
-    ,amc_TableId_dmmeta_Ns                = 91    // dmmeta.Ns -> amc.FNs
-    ,amc_TableId_dmmeta_ns                = 91    // dmmeta.ns -> amc.FNs
-    ,amc_TableId_dmmeta_Nscpp             = 92    // dmmeta.Nscpp -> amc.FNscpp
-    ,amc_TableId_dmmeta_nscpp             = 92    // dmmeta.nscpp -> amc.FNscpp
-    ,amc_TableId_dmmeta_Nsdb              = 93    // dmmeta.Nsdb -> amc.FNsdb
-    ,amc_TableId_dmmeta_nsdb              = 93    // dmmeta.nsdb -> amc.FNsdb
-    ,amc_TableId_dmmeta_Nsinclude         = 94    // dmmeta.Nsinclude -> amc.FNsinclude
-    ,amc_TableId_dmmeta_nsinclude         = 94    // dmmeta.nsinclude -> amc.FNsinclude
-    ,amc_TableId_dmmeta_Nslang            = 95    // dmmeta.Nslang -> amc.FNslang
-    ,amc_TableId_dmmeta_nslang            = 95    // dmmeta.nslang -> amc.FNslang
-    ,amc_TableId_dmmeta_Nsproto           = 96    // dmmeta.Nsproto -> amc.FNsproto
-    ,amc_TableId_dmmeta_nsproto           = 96    // dmmeta.nsproto -> amc.FNsproto
-    ,amc_TableId_dmmeta_Nsversion         = 97    // dmmeta.Nsversion -> amc.FNsversion
-    ,amc_TableId_dmmeta_nsversion         = 97    // dmmeta.nsversion -> amc.FNsversion
-    ,amc_TableId_dmmeta_Nsx               = 98    // dmmeta.Nsx -> amc.FNsx
-    ,amc_TableId_dmmeta_nsx               = 98    // dmmeta.nsx -> amc.FNsx
-    ,amc_TableId_dmmeta_Numstr            = 99    // dmmeta.Numstr -> amc.FNumstr
-    ,amc_TableId_dmmeta_numstr            = 99    // dmmeta.numstr -> amc.FNumstr
-    ,amc_TableId_dmmeta_Pack              = 100   // dmmeta.Pack -> amc.FPack
-    ,amc_TableId_dmmeta_pack              = 100   // dmmeta.pack -> amc.FPack
-    ,amc_TableId_dmmeta_Pmaskfld          = 101   // dmmeta.Pmaskfld -> amc.FPmaskfld
-    ,amc_TableId_dmmeta_pmaskfld          = 101   // dmmeta.pmaskfld -> amc.FPmaskfld
-    ,amc_TableId_dmmeta_PmaskfldMember    = 102   // dmmeta.PmaskfldMember -> amc.FPmaskfldMember
-    ,amc_TableId_dmmeta_pmaskfld_member   = 102   // dmmeta.pmaskfld_member -> amc.FPmaskfldMember
-    ,amc_TableId_dmmeta_Pnew              = 103   // dmmeta.Pnew -> amc.FPnew
-    ,amc_TableId_dmmeta_pnew              = 103   // dmmeta.pnew -> amc.FPnew
-    ,amc_TableId_dmmeta_Ptrary            = 104   // dmmeta.Ptrary -> amc.FPtrary
-    ,amc_TableId_dmmeta_ptrary            = 104   // dmmeta.ptrary -> amc.FPtrary
-    ,amc_TableId_amcdb_Regxlenient        = 105   // amcdb.Regxlenient -> amc.FRegxlenient
-    ,amc_TableId_amcdb_regxlenient        = 105   // amcdb.regxlenient -> amc.FRegxlenient
-    ,amc_TableId_amcdb_Regxmacro          = 106   // amcdb.Regxmacro -> amc.FRegxmacro
-    ,amc_TableId_amcdb_regxmacro          = 106   // amcdb.regxmacro -> amc.FRegxmacro
-    ,amc_TableId_amcdb_Regxrule           = 107   // amcdb.Regxrule -> amc.FRegxrule
-    ,amc_TableId_amcdb_regxrule           = 107   // amcdb.regxrule -> amc.FRegxrule
-    ,amc_TableId_amcdb_Regxstyle          = 108   // amcdb.Regxstyle -> amc.FRegxstyle
-    ,amc_TableId_amcdb_regxstyle          = 108   // amcdb.regxstyle -> amc.FRegxstyle
-    ,amc_TableId_dmmeta_Rowid             = 109   // dmmeta.Rowid -> amc.FRowid
-    ,amc_TableId_dmmeta_rowid             = 109   // dmmeta.rowid -> amc.FRowid
-    ,amc_TableId_dmmeta_Smallstr          = 110   // dmmeta.Smallstr -> amc.FSmallstr
-    ,amc_TableId_dmmeta_smallstr          = 110   // dmmeta.smallstr -> amc.FSmallstr
-    ,amc_TableId_dmmeta_Sortfld           = 111   // dmmeta.Sortfld -> amc.FSortfld
-    ,amc_TableId_dmmeta_sortfld           = 111   // dmmeta.sortfld -> amc.FSortfld
-    ,amc_TableId_dmmeta_Ssimfile          = 112   // dmmeta.Ssimfile -> amc.FSsimfile
-    ,amc_TableId_dmmeta_ssimfile          = 112   // dmmeta.ssimfile -> amc.FSsimfile
-    ,amc_TableId_dmmeta_Ssimsort          = 113   // dmmeta.Ssimsort -> amc.FSsimsort
-    ,amc_TableId_dmmeta_ssimsort          = 113   // dmmeta.ssimsort -> amc.FSsimsort
-    ,amc_TableId_dmmeta_Ssimvolatile      = 114   // dmmeta.Ssimvolatile -> amc.FSsimvolatile
-    ,amc_TableId_dmmeta_ssimvolatile      = 114   // dmmeta.ssimvolatile -> amc.FSsimvolatile
-    ,amc_TableId_amcdb_Stepband           = 115   // amcdb.Stepband -> amc.FStepband
-    ,amc_TableId_amcdb_stepband           = 115   // amcdb.stepband -> amc.FStepband
-    ,amc_TableId_dmmeta_Steptype          = 116   // dmmeta.Steptype -> amc.FSteptype
-    ,amc_TableId_dmmeta_steptype          = 116   // dmmeta.steptype -> amc.FSteptype
-    ,amc_TableId_dmmeta_Substr            = 117   // dmmeta.Substr -> amc.FSubstr
-    ,amc_TableId_dmmeta_substr            = 117   // dmmeta.substr -> amc.FSubstr
-    ,amc_TableId_dev_Targdep              = 118   // dev.Targdep -> amc.FTargdep
-    ,amc_TableId_dev_targdep              = 118   // dev.targdep -> amc.FTargdep
-    ,amc_TableId_dev_Target               = 119   // dev.Target -> amc.FTarget
-    ,amc_TableId_dev_target               = 119   // dev.target -> amc.FTarget
-    ,amc_TableId_dmmeta_Tary              = 120   // dmmeta.Tary -> amc.FTary
-    ,amc_TableId_dmmeta_tary              = 120   // dmmeta.tary -> amc.FTary
-    ,amc_TableId_amcdb_Tcurs              = 121   // amcdb.Tcurs -> amc.FTcurs
-    ,amc_TableId_amcdb_tcurs              = 121   // amcdb.tcurs -> amc.FTcurs
-    ,amc_TableId_dmmeta_Thash             = 122   // dmmeta.Thash -> amc.FThash
-    ,amc_TableId_dmmeta_thash             = 122   // dmmeta.thash -> amc.FThash
-    ,amc_TableId_dmmeta_Trie              = 123   // dmmeta.Trie -> amc.FTrie
-    ,amc_TableId_dmmeta_trie              = 123   // dmmeta.trie -> amc.FTrie
-    ,amc_TableId_dmmeta_Typefld           = 124   // dmmeta.Typefld -> amc.FTypefld
-    ,amc_TableId_dmmeta_typefld           = 124   // dmmeta.typefld -> amc.FTypefld
-    ,amc_TableId_dmmeta_Usertracefld      = 125   // dmmeta.Usertracefld -> amc.FUsertracefld
-    ,amc_TableId_dmmeta_usertracefld      = 125   // dmmeta.usertracefld -> amc.FUsertracefld
-    ,amc_TableId_dmmeta_Xref              = 126   // dmmeta.Xref -> amc.FXref
-    ,amc_TableId_dmmeta_xref              = 126   // dmmeta.xref -> amc.FXref
+    ,amc_TableId_dmmeta_Cppsplit          = 24    // dmmeta.Cppsplit -> amc.FCppsplit
+    ,amc_TableId_dmmeta_cppsplit          = 24    // dmmeta.cppsplit -> amc.FCppsplit
+    ,amc_TableId_dmmeta_Cpptype           = 25    // dmmeta.Cpptype -> amc.FCpptype
+    ,amc_TableId_dmmeta_cpptype           = 25    // dmmeta.cpptype -> amc.FCpptype
+    ,amc_TableId_dmmeta_Csize             = 26    // dmmeta.Csize -> amc.FCsize
+    ,amc_TableId_dmmeta_csize             = 26    // dmmeta.csize -> amc.FCsize
+    ,amc_TableId_dmmeta_Cstr              = 27    // dmmeta.Cstr -> amc.FCstr
+    ,amc_TableId_dmmeta_cstr              = 27    // dmmeta.cstr -> amc.FCstr
+    ,amc_TableId_dmmeta_Cthrift           = 28    // dmmeta.Cthrift -> amc.FCthrift
+    ,amc_TableId_dmmeta_cthrift           = 28    // dmmeta.cthrift -> amc.FCthrift
+    ,amc_TableId_dmmeta_Ctype             = 29    // dmmeta.Ctype -> amc.FCtype
+    ,amc_TableId_dmmeta_ctype             = 29    // dmmeta.ctype -> amc.FCtype
+    ,amc_TableId_dmmeta_Ctypelang         = 30    // dmmeta.Ctypelang -> amc.FCtypelang
+    ,amc_TableId_dmmeta_ctypelang         = 30    // dmmeta.ctypelang -> amc.FCtypelang
+    ,amc_TableId_dmmeta_Dispatch          = 31    // dmmeta.Dispatch -> amc.FDispatch
+    ,amc_TableId_dmmeta_dispatch          = 31    // dmmeta.dispatch -> amc.FDispatch
+    ,amc_TableId_dmmeta_DispatchMsg       = 32    // dmmeta.DispatchMsg -> amc.FDispatchmsg
+    ,amc_TableId_dmmeta_dispatch_msg      = 32    // dmmeta.dispatch_msg -> amc.FDispatchmsg
+    ,amc_TableId_dmmeta_Dispctx           = 33    // dmmeta.Dispctx -> amc.FDispctx
+    ,amc_TableId_dmmeta_dispctx           = 33    // dmmeta.dispctx -> amc.FDispctx
+    ,amc_TableId_dmmeta_Dispfilter        = 34    // dmmeta.Dispfilter -> amc.FDispfilter
+    ,amc_TableId_dmmeta_dispfilter        = 34    // dmmeta.dispfilter -> amc.FDispfilter
+    ,amc_TableId_dmmeta_Dispget           = 35    // dmmeta.Dispget -> amc.FDispget
+    ,amc_TableId_dmmeta_dispget           = 35    // dmmeta.dispget -> amc.FDispget
+    ,amc_TableId_dmmeta_Displang          = 36    // dmmeta.Displang -> amc.FDisplang
+    ,amc_TableId_dmmeta_displang          = 36    // dmmeta.displang -> amc.FDisplang
+    ,amc_TableId_dmmeta_Disptrace         = 37    // dmmeta.Disptrace -> amc.FDisptrace
+    ,amc_TableId_dmmeta_disptrace         = 37    // dmmeta.disptrace -> amc.FDisptrace
+    ,amc_TableId_dmmeta_Falias            = 38    // dmmeta.Falias -> amc.FFalias
+    ,amc_TableId_dmmeta_falias            = 38    // dmmeta.falias -> amc.FFalias
+    ,amc_TableId_dmmeta_Fbigend           = 39    // dmmeta.Fbigend -> amc.FFbigend
+    ,amc_TableId_dmmeta_fbigend           = 39    // dmmeta.fbigend -> amc.FFbigend
+    ,amc_TableId_dmmeta_Fbitset           = 40    // dmmeta.Fbitset -> amc.FFbitset
+    ,amc_TableId_dmmeta_fbitset           = 40    // dmmeta.fbitset -> amc.FFbitset
+    ,amc_TableId_dmmeta_Fbuf              = 41    // dmmeta.Fbuf -> amc.FFbuf
+    ,amc_TableId_dmmeta_fbuf              = 41    // dmmeta.fbuf -> amc.FFbuf
+    ,amc_TableId_dmmeta_Fbuftype          = 42    // dmmeta.Fbuftype -> amc.FFbuftype
+    ,amc_TableId_dmmeta_fbuftype          = 42    // dmmeta.fbuftype -> amc.FFbuftype
+    ,amc_TableId_dmmeta_Fcast             = 43    // dmmeta.Fcast -> amc.FFcast
+    ,amc_TableId_dmmeta_fcast             = 43    // dmmeta.fcast -> amc.FFcast
+    ,amc_TableId_dmmeta_Fcmap             = 44    // dmmeta.Fcmap -> amc.FFcmap
+    ,amc_TableId_dmmeta_fcmap             = 44    // dmmeta.fcmap -> amc.FFcmap
+    ,amc_TableId_dmmeta_Fcmp              = 45    // dmmeta.Fcmp -> amc.FFcmp
+    ,amc_TableId_dmmeta_fcmp              = 45    // dmmeta.fcmp -> amc.FFcmp
+    ,amc_TableId_dmmeta_Fcompact          = 46    // dmmeta.Fcompact -> amc.FFcompact
+    ,amc_TableId_dmmeta_fcompact          = 46    // dmmeta.fcompact -> amc.FFcompact
+    ,amc_TableId_dmmeta_Fcond             = 47    // dmmeta.Fcond -> amc.FFcond
+    ,amc_TableId_dmmeta_fcond             = 47    // dmmeta.fcond -> amc.FFcond
+    ,amc_TableId_dmmeta_Fconst            = 48    // dmmeta.Fconst -> amc.FFconst
+    ,amc_TableId_dmmeta_fconst            = 48    // dmmeta.fconst -> amc.FFconst
+    ,amc_TableId_dmmeta_Fcurs             = 49    // dmmeta.Fcurs -> amc.FFcurs
+    ,amc_TableId_dmmeta_fcurs             = 49    // dmmeta.fcurs -> amc.FFcurs
+    ,amc_TableId_dmmeta_Fdec              = 50    // dmmeta.Fdec -> amc.FFdec
+    ,amc_TableId_dmmeta_fdec              = 50    // dmmeta.fdec -> amc.FFdec
+    ,amc_TableId_dmmeta_Fdelay            = 51    // dmmeta.Fdelay -> amc.FFdelay
+    ,amc_TableId_dmmeta_fdelay            = 51    // dmmeta.fdelay -> amc.FFdelay
+    ,amc_TableId_dmmeta_Ffast             = 52    // dmmeta.Ffast -> amc.FFfast
+    ,amc_TableId_dmmeta_ffast             = 52    // dmmeta.ffast -> amc.FFfast
+    ,amc_TableId_dmmeta_Fflag             = 53    // dmmeta.Fflag -> amc.FFflag
+    ,amc_TableId_dmmeta_fflag             = 53    // dmmeta.fflag -> amc.FFflag
+    ,amc_TableId_dmmeta_Ffunc             = 54    // dmmeta.Ffunc -> amc.FFfunc
+    ,amc_TableId_dmmeta_ffunc             = 54    // dmmeta.ffunc -> amc.FFfunc
+    ,amc_TableId_dmmeta_Field             = 55    // dmmeta.Field -> amc.FField
+    ,amc_TableId_dmmeta_field             = 55    // dmmeta.field -> amc.FField
+    ,amc_TableId_dmmeta_Finput            = 56    // dmmeta.Finput -> amc.FFinput
+    ,amc_TableId_dmmeta_finput            = 56    // dmmeta.finput -> amc.FFinput
+    ,amc_TableId_dmmeta_Fkafka            = 57    // dmmeta.Fkafka -> amc.FFkafka
+    ,amc_TableId_dmmeta_fkafka            = 57    // dmmeta.fkafka -> amc.FFkafka
+    ,amc_TableId_dmmeta_Fldoffset         = 58    // dmmeta.Fldoffset -> amc.FFldoffset
+    ,amc_TableId_dmmeta_fldoffset         = 58    // dmmeta.fldoffset -> amc.FFldoffset
+    ,amc_TableId_dmmeta_Floadtuples       = 59    // dmmeta.Floadtuples -> amc.FFloadtuples
+    ,amc_TableId_dmmeta_floadtuples       = 59    // dmmeta.floadtuples -> amc.FFloadtuples
+    ,amc_TableId_dmmeta_Fnoremove         = 60    // dmmeta.Fnoremove -> amc.FFnoremove
+    ,amc_TableId_dmmeta_fnoremove         = 60    // dmmeta.fnoremove -> amc.FFnoremove
+    ,amc_TableId_dmmeta_Foutput           = 61    // dmmeta.Foutput -> amc.FFoutput
+    ,amc_TableId_dmmeta_foutput           = 61    // dmmeta.foutput -> amc.FFoutput
+    ,amc_TableId_dmmeta_Fpbuf             = 62    // dmmeta.Fpbuf -> amc.FFpbuf
+    ,amc_TableId_dmmeta_fpbuf             = 62    // dmmeta.fpbuf -> amc.FFpbuf
+    ,amc_TableId_dmmeta_Fpbufalways       = 63    // dmmeta.Fpbufalways -> amc.FFpbufalways
+    ,amc_TableId_dmmeta_fpbufalways       = 63    // dmmeta.fpbufalways -> amc.FFpbufalways
+    ,amc_TableId_dmmeta_Fpbufcase         = 64    // dmmeta.Fpbufcase -> amc.FFpbufcase
+    ,amc_TableId_dmmeta_fpbufcase         = 64    // dmmeta.fpbufcase -> amc.FFpbufcase
+    ,amc_TableId_dmmeta_Fpbufjson         = 65    // dmmeta.Fpbufjson -> amc.FFpbufjson
+    ,amc_TableId_dmmeta_fpbufjson         = 65    // dmmeta.fpbufjson -> amc.FFpbufjson
+    ,amc_TableId_dmmeta_Fprefix           = 66    // dmmeta.Fprefix -> amc.FFprefix
+    ,amc_TableId_dmmeta_fprefix           = 66    // dmmeta.fprefix -> amc.FFprefix
+    ,amc_TableId_dmmeta_Fregx             = 67    // dmmeta.Fregx -> amc.FFregx
+    ,amc_TableId_dmmeta_fregx             = 67    // dmmeta.fregx -> amc.FFregx
+    ,amc_TableId_dmmeta_Fsort             = 68    // dmmeta.Fsort -> amc.FFsort
+    ,amc_TableId_dmmeta_fsort             = 68    // dmmeta.fsort -> amc.FFsort
+    ,amc_TableId_dmmeta_Fstep             = 69    // dmmeta.Fstep -> amc.FFstep
+    ,amc_TableId_dmmeta_fstep             = 69    // dmmeta.fstep -> amc.FFstep
+    ,amc_TableId_dmmeta_Fsteprate         = 70    // dmmeta.Fsteprate -> amc.FFsteprate
+    ,amc_TableId_dmmeta_fsteprate         = 70    // dmmeta.fsteprate -> amc.FFsteprate
+    ,amc_TableId_dmmeta_Fthrift           = 71    // dmmeta.Fthrift -> amc.FFthrift
+    ,amc_TableId_dmmeta_fthrift           = 71    // dmmeta.fthrift -> amc.FFthrift
+    ,amc_TableId_dmmeta_Ftrace            = 72    // dmmeta.Ftrace -> amc.FFtrace
+    ,amc_TableId_dmmeta_ftrace            = 72    // dmmeta.ftrace -> amc.FFtrace
+    ,amc_TableId_dmmeta_Func              = 73    // dmmeta.Func -> amc.FFunc
+    ,amc_TableId_dmmeta_func              = 73    // dmmeta.func -> amc.FFunc
+    ,amc_TableId_dmmeta_Funique           = 74    // dmmeta.Funique -> amc.FFunique
+    ,amc_TableId_dmmeta_funique           = 74    // dmmeta.funique -> amc.FFunique
+    ,amc_TableId_dmmeta_Fwddecl           = 75    // dmmeta.Fwddecl -> amc.FFwddecl
+    ,amc_TableId_dmmeta_fwddecl           = 75    // dmmeta.fwddecl -> amc.FFwddecl
+    ,amc_TableId_dmmeta_Gconst            = 76    // dmmeta.Gconst -> amc.FGconst
+    ,amc_TableId_dmmeta_gconst            = 76    // dmmeta.gconst -> amc.FGconst
+    ,amc_TableId_dmmeta_Gfunc             = 77    // dmmeta.Gfunc -> amc.FGfunc
+    ,amc_TableId_dmmeta_gfunc             = 77    // dmmeta.gfunc -> amc.FGfunc
+    ,amc_TableId_dmmeta_Gfuncargv         = 78    // dmmeta.Gfuncargv -> amc.FGfuncargv
+    ,amc_TableId_dmmeta_gfuncargv         = 78    // dmmeta.gfuncargv -> amc.FGfuncargv
+    ,amc_TableId_dmmeta_Gfuncsrc          = 79    // dmmeta.Gfuncsrc -> amc.FGfuncsrc
+    ,amc_TableId_dmmeta_gfuncsrc          = 79    // dmmeta.gfuncsrc -> amc.FGfuncsrc
+    ,amc_TableId_dmmeta_Gstatic           = 80    // dmmeta.Gstatic -> amc.FGstatic
+    ,amc_TableId_dmmeta_gstatic           = 80    // dmmeta.gstatic -> amc.FGstatic
+    ,amc_TableId_dmmeta_Gsymbol           = 81    // dmmeta.Gsymbol -> amc.FGsymbol
+    ,amc_TableId_dmmeta_gsymbol           = 81    // dmmeta.gsymbol -> amc.FGsymbol
+    ,amc_TableId_dmmeta_Hook              = 82    // dmmeta.Hook -> amc.FHook
+    ,amc_TableId_dmmeta_hook              = 82    // dmmeta.hook -> amc.FHook
+    ,amc_TableId_dmmeta_Inlary            = 83    // dmmeta.Inlary -> amc.FInlary
+    ,amc_TableId_dmmeta_inlary            = 83    // dmmeta.inlary -> amc.FInlary
+    ,amc_TableId_amcdb_Lang               = 84    // amcdb.Lang -> amc.FLang
+    ,amc_TableId_amcdb_lang               = 84    // amcdb.lang -> amc.FLang
+    ,amc_TableId_dmmeta_Lenfld            = 85    // dmmeta.Lenfld -> amc.FLenfld
+    ,amc_TableId_dmmeta_lenfld            = 85    // dmmeta.lenfld -> amc.FLenfld
+    ,amc_TableId_dev_License              = 86    // dev.License -> amc.FLicense
+    ,amc_TableId_dev_license              = 86    // dev.license -> amc.FLicense
+    ,amc_TableId_dmmeta_Listtype          = 87    // dmmeta.Listtype -> amc.FListtype
+    ,amc_TableId_dmmeta_listtype          = 87    // dmmeta.listtype -> amc.FListtype
+    ,amc_TableId_dmmeta_Llist             = 88    // dmmeta.Llist -> amc.FLlist
+    ,amc_TableId_dmmeta_llist             = 88    // dmmeta.llist -> amc.FLlist
+    ,amc_TableId_dmmeta_Main              = 89    // dmmeta.Main -> amc.FMain
+    ,amc_TableId_dmmeta_main              = 89    // dmmeta.main -> amc.FMain
+    ,amc_TableId_dmmeta_Msgtype           = 90    // dmmeta.Msgtype -> amc.FMsgtype
+    ,amc_TableId_dmmeta_msgtype           = 90    // dmmeta.msgtype -> amc.FMsgtype
+    ,amc_TableId_dmmeta_Nossimfile        = 91    // dmmeta.Nossimfile -> amc.FNossimfile
+    ,amc_TableId_dmmeta_nossimfile        = 91    // dmmeta.nossimfile -> amc.FNossimfile
+    ,amc_TableId_dmmeta_Ns                = 92    // dmmeta.Ns -> amc.FNs
+    ,amc_TableId_dmmeta_ns                = 92    // dmmeta.ns -> amc.FNs
+    ,amc_TableId_dmmeta_Nscpp             = 93    // dmmeta.Nscpp -> amc.FNscpp
+    ,amc_TableId_dmmeta_nscpp             = 93    // dmmeta.nscpp -> amc.FNscpp
+    ,amc_TableId_dmmeta_Nsdb              = 94    // dmmeta.Nsdb -> amc.FNsdb
+    ,amc_TableId_dmmeta_nsdb              = 94    // dmmeta.nsdb -> amc.FNsdb
+    ,amc_TableId_dmmeta_Nsinclude         = 95    // dmmeta.Nsinclude -> amc.FNsinclude
+    ,amc_TableId_dmmeta_nsinclude         = 95    // dmmeta.nsinclude -> amc.FNsinclude
+    ,amc_TableId_dmmeta_Nslang            = 96    // dmmeta.Nslang -> amc.FNslang
+    ,amc_TableId_dmmeta_nslang            = 96    // dmmeta.nslang -> amc.FNslang
+    ,amc_TableId_dmmeta_Nsproto           = 97    // dmmeta.Nsproto -> amc.FNsproto
+    ,amc_TableId_dmmeta_nsproto           = 97    // dmmeta.nsproto -> amc.FNsproto
+    ,amc_TableId_dmmeta_Nsversion         = 98    // dmmeta.Nsversion -> amc.FNsversion
+    ,amc_TableId_dmmeta_nsversion         = 98    // dmmeta.nsversion -> amc.FNsversion
+    ,amc_TableId_dmmeta_Nsx               = 99    // dmmeta.Nsx -> amc.FNsx
+    ,amc_TableId_dmmeta_nsx               = 99    // dmmeta.nsx -> amc.FNsx
+    ,amc_TableId_dmmeta_Numstr            = 100   // dmmeta.Numstr -> amc.FNumstr
+    ,amc_TableId_dmmeta_numstr            = 100   // dmmeta.numstr -> amc.FNumstr
+    ,amc_TableId_dmmeta_Pack              = 101   // dmmeta.Pack -> amc.FPack
+    ,amc_TableId_dmmeta_pack              = 101   // dmmeta.pack -> amc.FPack
+    ,amc_TableId_dmmeta_Pmaskfld          = 102   // dmmeta.Pmaskfld -> amc.FPmaskfld
+    ,amc_TableId_dmmeta_pmaskfld          = 102   // dmmeta.pmaskfld -> amc.FPmaskfld
+    ,amc_TableId_dmmeta_PmaskfldMember    = 103   // dmmeta.PmaskfldMember -> amc.FPmaskfldMember
+    ,amc_TableId_dmmeta_pmaskfld_member   = 103   // dmmeta.pmaskfld_member -> amc.FPmaskfldMember
+    ,amc_TableId_dmmeta_Pnew              = 104   // dmmeta.Pnew -> amc.FPnew
+    ,amc_TableId_dmmeta_pnew              = 104   // dmmeta.pnew -> amc.FPnew
+    ,amc_TableId_dmmeta_Ptrary            = 105   // dmmeta.Ptrary -> amc.FPtrary
+    ,amc_TableId_dmmeta_ptrary            = 105   // dmmeta.ptrary -> amc.FPtrary
+    ,amc_TableId_amcdb_Regxlenient        = 106   // amcdb.Regxlenient -> amc.FRegxlenient
+    ,amc_TableId_amcdb_regxlenient        = 106   // amcdb.regxlenient -> amc.FRegxlenient
+    ,amc_TableId_amcdb_Regxmacro          = 107   // amcdb.Regxmacro -> amc.FRegxmacro
+    ,amc_TableId_amcdb_regxmacro          = 107   // amcdb.regxmacro -> amc.FRegxmacro
+    ,amc_TableId_amcdb_Regxrule           = 108   // amcdb.Regxrule -> amc.FRegxrule
+    ,amc_TableId_amcdb_regxrule           = 108   // amcdb.regxrule -> amc.FRegxrule
+    ,amc_TableId_amcdb_Regxstyle          = 109   // amcdb.Regxstyle -> amc.FRegxstyle
+    ,amc_TableId_amcdb_regxstyle          = 109   // amcdb.regxstyle -> amc.FRegxstyle
+    ,amc_TableId_dmmeta_Rowid             = 110   // dmmeta.Rowid -> amc.FRowid
+    ,amc_TableId_dmmeta_rowid             = 110   // dmmeta.rowid -> amc.FRowid
+    ,amc_TableId_dmmeta_Smallstr          = 111   // dmmeta.Smallstr -> amc.FSmallstr
+    ,amc_TableId_dmmeta_smallstr          = 111   // dmmeta.smallstr -> amc.FSmallstr
+    ,amc_TableId_dmmeta_Sortfld           = 112   // dmmeta.Sortfld -> amc.FSortfld
+    ,amc_TableId_dmmeta_sortfld           = 112   // dmmeta.sortfld -> amc.FSortfld
+    ,amc_TableId_dmmeta_Ssimfile          = 113   // dmmeta.Ssimfile -> amc.FSsimfile
+    ,amc_TableId_dmmeta_ssimfile          = 113   // dmmeta.ssimfile -> amc.FSsimfile
+    ,amc_TableId_dmmeta_Ssimsort          = 114   // dmmeta.Ssimsort -> amc.FSsimsort
+    ,amc_TableId_dmmeta_ssimsort          = 114   // dmmeta.ssimsort -> amc.FSsimsort
+    ,amc_TableId_dmmeta_Ssimvolatile      = 115   // dmmeta.Ssimvolatile -> amc.FSsimvolatile
+    ,amc_TableId_dmmeta_ssimvolatile      = 115   // dmmeta.ssimvolatile -> amc.FSsimvolatile
+    ,amc_TableId_amcdb_Stepband           = 116   // amcdb.Stepband -> amc.FStepband
+    ,amc_TableId_amcdb_stepband           = 116   // amcdb.stepband -> amc.FStepband
+    ,amc_TableId_dmmeta_Steptype          = 117   // dmmeta.Steptype -> amc.FSteptype
+    ,amc_TableId_dmmeta_steptype          = 117   // dmmeta.steptype -> amc.FSteptype
+    ,amc_TableId_dmmeta_Substr            = 118   // dmmeta.Substr -> amc.FSubstr
+    ,amc_TableId_dmmeta_substr            = 118   // dmmeta.substr -> amc.FSubstr
+    ,amc_TableId_dev_Targdep              = 119   // dev.Targdep -> amc.FTargdep
+    ,amc_TableId_dev_targdep              = 119   // dev.targdep -> amc.FTargdep
+    ,amc_TableId_dev_Target               = 120   // dev.Target -> amc.FTarget
+    ,amc_TableId_dev_target               = 120   // dev.target -> amc.FTarget
+    ,amc_TableId_dmmeta_Tary              = 121   // dmmeta.Tary -> amc.FTary
+    ,amc_TableId_dmmeta_tary              = 121   // dmmeta.tary -> amc.FTary
+    ,amc_TableId_amcdb_Tcurs              = 122   // amcdb.Tcurs -> amc.FTcurs
+    ,amc_TableId_amcdb_tcurs              = 122   // amcdb.tcurs -> amc.FTcurs
+    ,amc_TableId_dmmeta_Thash             = 123   // dmmeta.Thash -> amc.FThash
+    ,amc_TableId_dmmeta_thash             = 123   // dmmeta.thash -> amc.FThash
+    ,amc_TableId_dmmeta_Trie              = 124   // dmmeta.Trie -> amc.FTrie
+    ,amc_TableId_dmmeta_trie              = 124   // dmmeta.trie -> amc.FTrie
+    ,amc_TableId_dmmeta_Typefld           = 125   // dmmeta.Typefld -> amc.FTypefld
+    ,amc_TableId_dmmeta_typefld           = 125   // dmmeta.typefld -> amc.FTypefld
+    ,amc_TableId_dmmeta_Usertracefld      = 126   // dmmeta.Usertracefld -> amc.FUsertracefld
+    ,amc_TableId_dmmeta_usertracefld      = 126   // dmmeta.usertracefld -> amc.FUsertracefld
+    ,amc_TableId_dmmeta_Xref              = 127   // dmmeta.Xref -> amc.FXref
+    ,amc_TableId_dmmeta_xref              = 127   // dmmeta.xref -> amc.FXref
 };
 
-enum { amc_TableIdEnum_N = 254 };
+enum { amc_TableIdEnum_N = 256 };
 
 namespace amc { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -474,6 +476,7 @@ namespace dmmeta { struct Ckafka; }
 namespace dmmeta { struct Cpbuf; }
 namespace dmmeta { struct Cpbufrev; }
 namespace dmmeta { struct Cppfunc; }
+namespace dmmeta { struct Cppsplit; }
 namespace gendb { struct Cppsym; }
 namespace dmmeta { struct Cpptype; }
 namespace dmmeta { struct Csize; }
@@ -788,6 +791,7 @@ namespace amc { struct _db_fpbufalways_curs; }
 namespace amc { struct _db_cthrift_curs; }
 namespace amc { struct _db_fthrift_curs; }
 namespace amc { struct _db_thrifttype_curs; }
+namespace amc { struct _db_cppsplit_curs; }
 namespace amc { struct _db_jsbltin_curs; }
 namespace amc { struct _db_tclass_curs; }
 namespace amc { struct _db_zd_substr_params_curs; }
@@ -814,7 +818,6 @@ namespace amc { struct ns_c_ctype_curs; }
 namespace amc { struct ns_c_func_curs; }
 namespace amc { struct ns_c_dispatch_curs; }
 namespace amc { struct ns_c_gstatic_curs; }
-namespace amc { struct ns_include_curs; }
 namespace amc { struct ns_c_dispsig_curs; }
 namespace amc { struct ns_c_parentns_curs; }
 namespace amc { struct ns_c_cppincl_curs; }
@@ -826,6 +829,7 @@ namespace amc { struct ns_c_foutput_curs; }
 namespace amc { struct ns_c_fstep_curs; }
 namespace amc { struct ns_c_gsymbol_curs; }
 namespace amc { struct ns_c_nsinclude_curs; }
+namespace amc { struct ns_c_cppsplit_curs; }
 namespace amc { struct pmaskfld_c_pmaskfld_member_curs; }
 namespace amc { struct reftype_zs_fprefix_curs; }
 namespace amc { struct regxstyle_c_regxrule_curs; }
@@ -858,6 +862,7 @@ namespace amc { struct FCkafka; }
 namespace amc { struct FCpbuf; }
 namespace amc { struct FCpbufrev; }
 namespace amc { struct FCppfunc; }
+namespace amc { struct FCppsplit; }
 namespace amc { struct FCppsym; }
 namespace amc { struct FCpptype; }
 namespace amc { struct FCsize; }
@@ -2089,6 +2094,47 @@ void                 cppfunc_CopyIn(amc::FCppfunc &row, dmmeta::Cppfunc &in) __a
 inline void          FCppfunc_Init(amc::FCppfunc& parent);
 // func:amc.FCppfunc..Uninit
 void                 FCppfunc_Uninit(amc::FCppfunc& parent) __attribute__((nothrow));
+
+// --- amc.FCppsplit
+// create: amc.FDb.cppsplit (Lary)
+// global access: cppsplit (Lary, by rowid)
+// access: amc.FNs.c_cppsplit (Ptrary)
+struct FCppsplit { // amc.FCppsplit
+    algo::Smallstr100   cppsplit;               // <ns>.<prefix>
+    algo::cstring       comment;                //
+    bool                ns_c_cppsplit_in_ary;   //   false  membership flag
+    // func:amc.FCppsplit..AssignOp
+    inline amc::FCppsplit& operator =(const amc::FCppsplit &rhs) = delete;
+    // func:amc.FCppsplit..CopyCtor
+    inline               FCppsplit(const amc::FCppsplit &rhs) = delete;
+private:
+    // func:amc.FCppsplit..Ctor
+    inline               FCppsplit() __attribute__((nothrow));
+    // func:amc.FCppsplit..Dtor
+    inline               ~FCppsplit() __attribute__((nothrow));
+    friend amc::FCppsplit&      cppsplit_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend amc::FCppsplit*      cppsplit_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 cppsplit_RemoveAll() __attribute__((nothrow));
+    friend void                 cppsplit_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:amc.FCppsplit.base.CopyOut
+void                 cppsplit_CopyOut(amc::FCppsplit &row, dmmeta::Cppsplit &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:amc.FCppsplit.base.CopyIn
+void                 cppsplit_CopyIn(amc::FCppsplit &row, dmmeta::Cppsplit &in) __attribute__((nothrow));
+
+// func:amc.FCppsplit.ns.Get
+algo::strptr         ns_Get(amc::FCppsplit& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// func:amc.FCppsplit.prefix.Get
+algo::strptr         prefix_Get(amc::FCppsplit& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Set all fields to initial values.
+// func:amc.FCppsplit..Init
+inline void          FCppsplit_Init(amc::FCppsplit& parent);
+// func:amc.FCppsplit..Uninit
+void                 FCppsplit_Uninit(amc::FCppsplit& parent) __attribute__((nothrow));
 
 // --- amc.FCppsym
 // create: amc.FDb.cppsym (Lary)
@@ -4511,6 +4557,8 @@ struct FDb { // amc.FDb: In-memory database for amc
     amc::FThrifttype**          ind_thrifttype_buckets_elems;               // pointer to bucket array
     i32                         ind_thrifttype_buckets_n;                   // number of elements in bucket array
     i32                         ind_thrifttype_n;                           // number of elements in the hash table
+    amc::FCppsplit*             cppsplit_lary[36];                          // level array
+    i64                         cppsplit_n;                                 // number of elements in array
     alignas(amc::FJsbltin) u8   jsbltin_data[sizeof(amc::FJsbltin) * 10];   // place for data
     i32                         jsbltin_n;                                  // number of elems current in existence
     enum { jsbltin_max = 10 };
@@ -12130,6 +12178,46 @@ void                 ind_thrifttype_AbsReserve(int n) __attribute__((nothrow));
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
+// func:amc.FDb.cppsplit.Alloc
+amc::FCppsplit&      cppsplit_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:amc.FDb.cppsplit.AllocMaybe
+amc::FCppsplit*      cppsplit_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:amc.FDb.cppsplit.InsertMaybe
+amc::FCppsplit*      cppsplit_InsertMaybe(const dmmeta::Cppsplit &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:amc.FDb.cppsplit.AllocMem
+void*                cppsplit_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:amc.FDb.cppsplit.EmptyQ
+inline bool          cppsplit_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:amc.FDb.cppsplit.Find
+inline amc::FCppsplit* cppsplit_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:amc.FDb.cppsplit.Last
+inline amc::FCppsplit* cppsplit_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:amc.FDb.cppsplit.N
+inline i64           cppsplit_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:amc.FDb.cppsplit.RemoveAll
+void                 cppsplit_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:amc.FDb.cppsplit.RemoveLast
+void                 cppsplit_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:amc.FDb.cppsplit.qFind
+inline amc::FCppsplit& cppsplit_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:amc.FDb.cppsplit.XrefMaybe
+bool                 cppsplit_XrefMaybe(amc::FCppsplit &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
 // func:amc.FDb.jsbltin.Alloc
 amc::FJsbltin&       jsbltin_Alloc() __attribute__((__warn_unused_result__, nothrow));
 // Allocate memory for new element. If out of memory, return NULL.
@@ -14220,6 +14308,18 @@ inline void          _db_thrifttype_curs_Next(_db_thrifttype_curs &curs) __attri
 // item access
 // func:amc.FDb.thrifttype_curs.Access
 inline amc::FThrifttype& _db_thrifttype_curs_Access(_db_thrifttype_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.cppsplit_curs.Reset
+inline void          _db_cppsplit_curs_Reset(_db_cppsplit_curs &curs, amc::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.cppsplit_curs.ValidQ
+inline bool          _db_cppsplit_curs_ValidQ(_db_cppsplit_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:amc.FDb.cppsplit_curs.Next
+inline void          _db_cppsplit_curs_Next(_db_cppsplit_curs &curs) __attribute__((nothrow));
+// item access
+// func:amc.FDb.cppsplit_curs.Access
+inline amc::FCppsplit& _db_cppsplit_curs_Access(_db_cppsplit_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:amc.FDb.jsbltin_curs.Reset
 inline void          _db_jsbltin_curs_Reset(_db_jsbltin_curs &curs, amc::FDb &parent) __attribute__((nothrow));
@@ -18831,9 +18931,7 @@ struct FNs { // amc.FNs
     algo::cstring*      hdr;                 // Temporary hack -- pointer to hdr contents. optional pointer
     algo::cstring*      inl;                 // optional pointer
     algo::cstring*      cpp;                 // optional pointer
-    algo::cstring*      include_elems;       // pointer to elements
-    u64                 include_n;           // number of elements in array
-    u64                 include_max;         // max. capacity of array before realloc
+    algo::StringAry     include;             //
     amc::FDispsig**     c_dispsig_elems;     // array of pointers
     u64                 c_dispsig_n;         // current size
     u64                 c_dispsig_max;       // capacity of allocated array
@@ -18875,6 +18973,9 @@ struct FNs { // amc.FNs
     amc::FLicense*      p_license;           // reference to parent row
     amc::FTsns*         c_tsns;              // optional pointer
     amc::FNsversion*    c_nsversion;         // Version of the namespace. optional pointer
+    amc::FCppsplit**    c_cppsplit_elems;    // array of pointers
+    u64                 c_cppsplit_n;        // current size
+    u64                 c_cppsplit_max;      // capacity of allocated array
     i32                 nhash;               //   0  number of hash functions generated (hack)
     algo::Signature     signature;           //
     algo::Signature     signature_input;     //
@@ -18904,6 +19005,7 @@ struct FNs { // amc.FNs
     // x-reference on amc.FNs.p_license prevents copy
     // x-reference on amc.FNs.c_tsns prevents copy
     // x-reference on amc.FNs.c_nsversion prevents copy
+    // reftype Ptrary of amc.FNs.c_cppsplit prohibits copy
     // func:amc.FNs..AssignOp
     amc::FNs&            operator =(const amc::FNs &rhs) = delete;
     // reftype Ptrary of amc.FNs.c_ctype prohibits copy
@@ -18931,6 +19033,7 @@ struct FNs { // amc.FNs
     // x-reference on amc.FNs.p_license prevents copy
     // x-reference on amc.FNs.c_tsns prevents copy
     // x-reference on amc.FNs.c_nsversion prevents copy
+    // reftype Ptrary of amc.FNs.c_cppsplit prohibits copy
     // func:amc.FNs..CopyCtor
     FNs(const amc::FNs &rhs) = delete;
 private:
@@ -19122,94 +19225,6 @@ inline bool          c_main_InsertMaybe(amc::FNs& parent, amc::FMain& row) __att
 // Remove element from index. If element is not in index, do nothing.
 // func:amc.FNs.c_main.Remove
 inline void          c_main_Remove(amc::FNs& parent, amc::FMain& row) __attribute__((nothrow));
-
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:amc.FNs.include.Addary
-algo::aryptr<algo::cstring> include_Addary(amc::FNs& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:amc.FNs.include.Alloc
-algo::cstring&       include_Alloc(amc::FNs& parent) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:amc.FNs.include.AllocAt
-algo::cstring&       include_AllocAt(amc::FNs& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:amc.FNs.include.AllocN
-algo::aryptr<algo::cstring> include_AllocN(amc::FNs& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:amc.FNs.include.AllocNAt
-algo::aryptr<algo::cstring> include_AllocNAt(amc::FNs& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:amc.FNs.include.EmptyQ
-inline bool          include_EmptyQ(amc::FNs& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:amc.FNs.include.Find
-inline algo::cstring* include_Find(amc::FNs& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:amc.FNs.include.Getary
-inline algo::aryptr<algo::cstring> include_Getary(const amc::FNs& parent) __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:amc.FNs.include.Last
-inline algo::cstring* include_Last(amc::FNs& parent) __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:amc.FNs.include.Max
-inline i64           include_Max(amc::FNs& parent) __attribute__((nothrow));
-// Return number of items in the array
-// func:amc.FNs.include.N
-inline i64           include_N(const amc::FNs& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:amc.FNs.include.Remove
-void                 include_Remove(amc::FNs& parent, u64 i) __attribute__((nothrow));
-// func:amc.FNs.include.RemoveAll
-void                 include_RemoveAll(amc::FNs& parent) __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:amc.FNs.include.RemoveLast
-void                 include_RemoveLast(amc::FNs& parent) __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:amc.FNs.include.Reserve
-inline void          include_Reserve(amc::FNs& parent, i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:amc.FNs.include.AbsReserve
-void                 include_AbsReserve(amc::FNs& parent, i64 n) __attribute__((nothrow));
-// Copy contents of RHS to PARENT.
-// func:amc.FNs.include.Setary
-void                 include_Setary(amc::FNs& parent, amc::FNs &rhs) __attribute__((nothrow));
-// Copy specified array into include, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-// func:amc.FNs.include.Setary2
-void                 include_Setary(amc::FNs& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:amc.FNs.include.qFind
-inline algo::cstring& include_qFind(amc::FNs& parent, u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:amc.FNs.include.qLast
-inline algo::cstring& include_qLast(amc::FNs& parent) __attribute__((nothrow));
-// Return row id of specified element
-// func:amc.FNs.include.rowid_Get
-inline u64           include_rowid_Get(amc::FNs& parent, algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:amc.FNs.include.AllocNVal
-algo::aryptr<algo::cstring> include_AllocNVal(amc::FNs& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:amc.FNs.include.ReadStrptrMaybe
-bool                 include_ReadStrptrMaybe(amc::FNs& parent, algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:amc.FNs.include.Insary
-void                 include_Insary(amc::FNs& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:amc.FNs.include.RemRegion
-void                 include_RemRegion(amc::FNs& parent, i64 beg, i64 n) __attribute__((nothrow));
 
 // Return true if index is empty
 // func:amc.FNs.c_dispsig.EmptyQ
@@ -19697,6 +19712,46 @@ inline bool          c_nsversion_InsertMaybe(amc::FNs& parent, amc::FNsversion& 
 // func:amc.FNs.c_nsversion.Remove
 inline void          c_nsversion_Remove(amc::FNs& parent, amc::FNsversion& row) __attribute__((nothrow));
 
+// Return true if index is empty
+// func:amc.FNs.c_cppsplit.EmptyQ
+inline bool          c_cppsplit_EmptyQ(amc::FNs& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:amc.FNs.c_cppsplit.Find
+inline amc::FCppsplit* c_cppsplit_Find(amc::FNs& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:amc.FNs.c_cppsplit.Getary
+inline algo::aryptr<amc::FCppsplit*> c_cppsplit_Getary(amc::FNs& parent) __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:amc.FNs.c_cppsplit.Insert
+void                 c_cppsplit_Insert(amc::FNs& parent, amc::FCppsplit& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+// func:amc.FNs.c_cppsplit.InsertMaybe
+bool                 c_cppsplit_InsertMaybe(amc::FNs& parent, amc::FCppsplit& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:amc.FNs.c_cppsplit.N
+inline i64           c_cppsplit_N(const amc::FNs& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:amc.FNs.c_cppsplit.Remove
+void                 c_cppsplit_Remove(amc::FNs& parent, amc::FCppsplit& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:amc.FNs.c_cppsplit.RemoveAll
+inline void          c_cppsplit_RemoveAll(amc::FNs& parent) __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:amc.FNs.c_cppsplit.Reserve
+void                 c_cppsplit_Reserve(amc::FNs& parent, u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:amc.FNs.c_cppsplit.qFind
+inline amc::FCppsplit& c_cppsplit_qFind(amc::FNs& parent, u64 idx) __attribute__((nothrow));
+// True if row is in any ptrary instance
+// func:amc.FNs.c_cppsplit.InAryQ
+inline bool          ns_c_cppsplit_InAryQ(amc::FCppsplit& row) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:amc.FNs.c_cppsplit.qLast
+inline amc::FCppsplit& c_cppsplit_qLast(amc::FNs& parent) __attribute__((nothrow));
+
 // Set all fields to initial values.
 // func:amc.FNs..Init
 void                 FNs_Init(amc::FNs& parent);
@@ -19744,17 +19799,6 @@ inline void          ns_c_gstatic_curs_Next(ns_c_gstatic_curs &curs) __attribute
 // item access
 // func:amc.FNs.c_gstatic_curs.Access
 inline amc::FGstatic& ns_c_gstatic_curs_Access(ns_c_gstatic_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:amc.FNs.include_curs.Next
-inline void          ns_include_curs_Next(ns_include_curs &curs) __attribute__((nothrow));
-// func:amc.FNs.include_curs.Reset
-inline void          ns_include_curs_Reset(ns_include_curs &curs, amc::FNs &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:amc.FNs.include_curs.ValidQ
-inline bool          ns_include_curs_ValidQ(ns_include_curs &curs) __attribute__((nothrow));
-// item access
-// func:amc.FNs.include_curs.Access
-inline algo::cstring& ns_include_curs_Access(ns_include_curs &curs) __attribute__((nothrow));
 // func:amc.FNs.c_dispsig_curs.Reset
 inline void          ns_c_dispsig_curs_Reset(ns_c_dispsig_curs &curs, amc::FNs &parent) __attribute__((nothrow));
 // cursor points to valid item
@@ -19876,6 +19920,17 @@ inline void          ns_c_nsinclude_curs_Next(ns_c_nsinclude_curs &curs) __attri
 // item access
 // func:amc.FNs.c_nsinclude_curs.Access
 inline amc::FNsinclude& ns_c_nsinclude_curs_Access(ns_c_nsinclude_curs &curs) __attribute__((nothrow));
+// func:amc.FNs.c_cppsplit_curs.Reset
+inline void          ns_c_cppsplit_curs_Reset(ns_c_cppsplit_curs &curs, amc::FNs &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FNs.c_cppsplit_curs.ValidQ
+inline bool          ns_c_cppsplit_curs_ValidQ(ns_c_cppsplit_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:amc.FNs.c_cppsplit_curs.Next
+inline void          ns_c_cppsplit_curs_Next(ns_c_cppsplit_curs &curs) __attribute__((nothrow));
+// item access
+// func:amc.FNs.c_cppsplit_curs.Access
+inline amc::FCppsplit& ns_c_cppsplit_curs_Access(ns_c_cppsplit_curs &curs) __attribute__((nothrow));
 // func:amc.FNs..Uninit
 void                 FNs_Uninit(amc::FNs& parent) __attribute__((nothrow));
 
@@ -19885,7 +19940,6 @@ void                 FNs_Uninit(amc::FNs& parent) __attribute__((nothrow));
 // access: amc.FNs.c_nscpp (Ptr)
 struct FNscpp { // amc.FNscpp
     algo::Smallstr16   ns;        //
-    u32                ncpp;      //   1  Number of .cpp files amc writes for the namespace
     algo::cstring      comment;   //
     // func:amc.FNscpp..AssignOp
     inline amc::FNscpp&  operator =(const amc::FNscpp &rhs) = delete;
@@ -19908,9 +19962,6 @@ void                 nscpp_CopyOut(amc::FNscpp &row, dmmeta::Nscpp &out) __attri
 // func:amc.FNscpp.base.CopyIn
 void                 nscpp_CopyIn(amc::FNscpp &row, dmmeta::Nscpp &in) __attribute__((nothrow));
 
-// Set all fields to initial values.
-// func:amc.FNscpp..Init
-inline void          FNscpp_Init(amc::FNscpp& parent);
 // func:amc.FNscpp..Uninit
 void                 FNscpp_Uninit(amc::FNscpp& parent) __attribute__((nothrow));
 
@@ -20329,6 +20380,7 @@ struct FPbtype { // amc.FPbtype
     u32                ind_pbtype_hashval;   // hash value
     algo::Smallstr20   pbtype;               // Protobuf type name as written in dmmeta.fpbuf.pb_type
     u8                 wire_type;            //   0  Protobuf wire type: 0=varint 1=64-bit 2=length-delimited 5=32-bit
+    u8                 descnum;              //   0  Number of the type in descriptor.proto (FieldDescriptorProto.Type)
     algo::Smallstr20   suffix;               // suffix appended to the lib_pb Encode/Decode function names
     algo::Smallstr50   encval;               // Encoder value expression; $fldval is the field access expression
     algo::Smallstr50   decval;               // Decoder target expression; $fldval is the field access expression
@@ -20359,7 +20411,7 @@ void                 pbtype_CopyIn(amc::FPbtype &row, amcdb::Pbtype &in) __attri
 
 // Set all fields to initial values.
 // func:amc.FPbtype..Init
-inline void          FPbtype_Init(amc::FPbtype& parent);
+void                 FPbtype_Init(amc::FPbtype& parent);
 // func:amc.FPbtype..Uninit
 void                 FPbtype_Uninit(amc::FPbtype& parent) __attribute__((nothrow));
 
@@ -23797,6 +23849,14 @@ struct _db_thrifttype_curs {// cursor
 };
 
 
+struct _db_cppsplit_curs {// cursor
+    typedef amc::FCppsplit ChildType;
+    amc::FDb *parent;
+    i64 index;
+    _db_cppsplit_curs(){ parent=NULL; index=0; }
+};
+
+
 struct _db_jsbltin_curs {// cursor
     typedef amc::FJsbltin ChildType;
     int index;
@@ -24036,15 +24096,6 @@ struct ns_c_gstatic_curs {// fcurs:amc.FNs.c_gstatic/curs
 };
 
 
-struct ns_include_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    ns_include_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
 struct ns_c_dispsig_curs {// fcurs:amc.FNs.c_dispsig/curs
     typedef amc::FDispsig ChildType;
     amc::FDispsig** elems;
@@ -24141,6 +24192,15 @@ struct ns_c_nsinclude_curs {// fcurs:amc.FNs.c_nsinclude/curs
     u64 n_elems;
     u64 index;
     ns_c_nsinclude_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct ns_c_cppsplit_curs {// fcurs:amc.FNs.c_cppsplit/curs
+    typedef amc::FCppsplit ChildType;
+    amc::FCppsplit** elems;
+    u64 n_elems;
+    u64 index;
+    ns_c_cppsplit_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 
@@ -25775,6 +25835,18 @@ void                 tfunc_Ns_PbufDecodeTuple();
 // this function is 'extrn' and implemented by user
 void                 tfunc_Ns_CmdOpt();
 // User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ns_PbtypeDecode
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ns_PbtypeDecode();
+// User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ns_PbtypeJsonEncode
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ns_PbtypeJsonEncode();
+// User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ns_PbtypeText
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ns_PbtypeText();
+// User-implemented function from gstatic:amc.FDb.tfunc
 // func:amc...tfunc_Numstr_Getnum
 // this function is 'extrn' and implemented by user
 void                 tfunc_Numstr_Getnum();
@@ -26727,9 +26799,9 @@ void                 gen_load_gstatic();
 // this function is 'extrn' and implemented by user
 void                 gen_pmask();
 // User-implemented function from gstatic:amc.FDb.gen
-// func:amc...gen_check_pbufcase
+// func:amc...gen_check_pbufpresence
 // this function is 'extrn' and implemented by user
-void                 gen_check_pbufcase();
+void                 gen_check_pbufpresence();
 // User-implemented function from gstatic:amc.FDb.gen
 // func:amc...gen_check_thrift
 // this function is 'extrn' and implemented by user

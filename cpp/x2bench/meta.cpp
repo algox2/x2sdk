@@ -1095,11 +1095,14 @@ void x2bench::Main_Stream(x2bench::FBenchtest &test) {
 // Cmdline for an x2cli invocation targeting the bench's cluster: set the
 // orchestrator's -gw on X2CLI so every helper query lands on the cluster the bench
 // runs against and not whatever GuessGw picks from the local environment, and its
-// -tlsconf, since the helper sends the bench's token over the same dial.
+// -tlsconf, since the helper sends the bench's token over the same dial.  The helper
+// asks for the run's -hbtimeout, as every connection of the run does: it is a
+// single-threaded client too, and a disk that stalls its writes stops its loop as long.
 tempstr x2bench::X2cliCmdline(command::x2cli &x2cli) {
     x2cli.gw = x2bench::_db.cmdline.gw;
     x2cli.tlsconf = x2bench::_db.cmdline.tlsconf;
     x2cli.env = x2bench::_db.cmdline.env;
+    x2cli.hbtimeout = x2bench::_db.cmdline.hbtimeout;
     return command::x2cli_ToCmdline(x2cli);
 }
 

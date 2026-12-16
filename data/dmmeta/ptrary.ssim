@@ -15,6 +15,7 @@ dmmeta.ptrary  field:abt_md.FDispatch.c_dispatch_msg  unique:Y  heaplike:N
 dmmeta.ptrary  field:abt_md.FField.c_fconst  unique:Y  heaplike:N
 dmmeta.ptrary  field:abt_md.FMetricName.c_metric_label  unique:Y  heaplike:N
 dmmeta.ptrary  field:abt_md.FNs.c_comptest  unique:Y  heaplike:N
+dmmeta.ptrary  field:abt_md.FNs.c_cppsplit  unique:Y  heaplike:N
 dmmeta.ptrary  field:abt_md.FNs.c_ctype  unique:Y  heaplike:N
 dmmeta.ptrary  field:abt_md.FNs.c_dispatch  unique:Y  heaplike:N
 dmmeta.ptrary  field:abt_md.FNs.c_targsrc  unique:Y  heaplike:N
@@ -76,6 +77,7 @@ dmmeta.ptrary  field:amc.FField.c_ffunc  unique:N  heaplike:N
 dmmeta.ptrary  field:amc.FField.c_pmaskfld_member  unique:Y  heaplike:N
 dmmeta.ptrary  field:amc.FMsg.c_msgfield  unique:Y  heaplike:N
 dmmeta.ptrary  field:amc.FNs.c_cppincl  unique:N  heaplike:N
+dmmeta.ptrary  field:amc.FNs.c_cppsplit  unique:Y  heaplike:N
 dmmeta.ptrary  field:amc.FNs.c_ctype  unique:Y  heaplike:N
 dmmeta.ptrary  field:amc.FNs.c_dispatch  unique:Y  heaplike:N
 dmmeta.ptrary  field:amc.FNs.c_dispsig  unique:Y  heaplike:N
@@ -151,6 +153,8 @@ dmmeta.ptrary  field:lib_impl.FImpl.c_implfile  unique:Y  heaplike:N
 dmmeta.ptrary  field:lib_impl.FImpl.c_impltarget  unique:Y  heaplike:N
 dmmeta.ptrary  field:lib_json.FNode.c_child  unique:Y  heaplike:N
 dmmeta.ptrary  field:lib_pb.FPbmsg.c_pbkey  unique:Y  heaplike:N
+dmmeta.ptrary  field:lib_prot.FDb.c_reach  unique:Y  heaplike:N
+dmmeta.ptrary  field:lib_prot.FProtomsg.c_nested  unique:Y  heaplike:N
 dmmeta.ptrary  field:lib_sqlite.FCtype.c_field  unique:Y  heaplike:N
 dmmeta.ptrary  field:lib_sqlite.FCtype.c_row  unique:Y  heaplike:N
 dmmeta.ptrary  field:lib_sqlite.FNs.c_ssimfile  unique:Y  heaplike:N
@@ -191,9 +195,9 @@ dmmeta.ptrary  field:x2bench.FDb.c_otraf  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2bench.FDb.c_roster  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2bench.FDb.c_stream  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2bench.FHome.c_stream  unique:Y  heaplike:N
+dmmeta.ptrary  field:x2bench.FNetstack.c_netstackvar  unique:Y  heaplike:N
+dmmeta.ptrary  field:x2bench.FNetstack.c_toponetstackvar  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2bench.FProc.c_gwport  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2bench.FStreamgrp.c_stream  unique:Y  heaplike:N
-dmmeta.ptrary  field:x2benchlaunch.FNetstack.c_netstackvar  unique:Y  heaplike:N
-dmmeta.ptrary  field:x2benchlaunch.FNetstack.c_toponetstackvar  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2write.FDb.c_stream  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2write.FLayout.c_layoutfld  unique:Y  heaplike:N

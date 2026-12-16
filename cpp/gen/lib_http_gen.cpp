@@ -27,6 +27,8 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -73,6 +75,11 @@ u16 lib_http::code_Get(lib_http::FStatus& parent) {
 // --- lib_http.FStatus.reason.Get
 algo::strptr lib_http::reason_Get(lib_http::FStatus& parent) {
     return algo::Pathcomp(parent.status, " LR");
+}
+
+// --- lib_http.FStatus..Uninit
+void lib_http::FStatus_Uninit(lib_http::FStatus& parent) {
+    ind_status_Remove(parent); // remove status from index ind_status
 }
 
 // --- lib_http.trace..Print
@@ -200,6 +207,133 @@ bool lib_http::_db_XrefMaybe() {
     return retval;
 }
 
+// --- lib_http.FDb.ind_status.Find
+// Find row by key. Return NULL if not found.
+lib_http::FStatus* lib_http::ind_status_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_status_buckets_n - 1);
+    lib_http::FStatus *ret = _db.ind_status_buckets_elems[index];
+    for (; ret && !((*ret).status == key); ret = ret->ind_status_next) {
+    }
+    return ret;
+}
+
+// --- lib_http.FDb.ind_status.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_http::FStatus& lib_http::ind_status_FindX(const algo::strptr& key) {
+    lib_http::FStatus* ret = ind_status_Find(key);
+    vrfy(ret, tempstr() << "lib_http.key_error  table:ind_status  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_http.FDb.ind_status.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_http::FStatus& lib_http::ind_status_GetOrCreate(const algo::strptr& key) {
+    lib_http::FStatus* ret = ind_status_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &status_Alloc();
+        (*ret).status = key;
+        bool good = status_XrefMaybe(*ret);
+        if (!good) {
+            status_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_http.create_error  table:ind_status  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    return *ret;
+}
+
+// --- lib_http.FDb.ind_status.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_http::ind_status_InsertMaybe(lib_http::FStatus& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_status_next == (lib_http::FStatus*)-1)) {// check if in hash already
+        row.ind_status_hashval = algo::Smallstr50_Hash(0, row.status);
+        ind_status_Reserve(1);
+        u32 index = row.ind_status_hashval & (_db.ind_status_buckets_n - 1);
+        lib_http::FStatus* *prev = &_db.ind_status_buckets_elems[index];
+        do {
+            lib_http::FStatus* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).status == row.status) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_status_next;
+        } while (true);
+        if (retval) {
+            row.ind_status_next = *prev;
+            _db.ind_status_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_http.FDb.ind_status.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_http::ind_status_Remove(lib_http::FStatus& row) {
+    if (LIKELY(row.ind_status_next != (lib_http::FStatus*)-1)) {// check if in hash already
+        u32 index = row.ind_status_hashval & (_db.ind_status_buckets_n - 1);
+        lib_http::FStatus* *prev = &_db.ind_status_buckets_elems[index]; // addr of pointer to current element
+        while (lib_http::FStatus *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_status_next; // unlink (singly linked list)
+                _db.ind_status_n--;
+                row.ind_status_next = (lib_http::FStatus*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_status_next;
+        }
+    }
+}
+
+// --- lib_http.FDb.ind_status.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_http::ind_status_Reserve(int n) {
+    ind_status_AbsReserve(_db.ind_status_n + n);
+}
+
+// --- lib_http.FDb.ind_status.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_http::ind_status_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_status_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_http::FStatus*);
+        u32 new_size = new_nbuckets * sizeof(lib_http::FStatus*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_http::FStatus* *new_buckets = (lib_http::FStatus**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_http.out_of_memory  field:lib_http.FDb.ind_status");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_status_buckets_n; i++) {
+            lib_http::FStatus* elem = _db.ind_status_buckets_elems[i];
+            while (elem) {
+                lib_http::FStatus &row        = *elem;
+                lib_http::FStatus* next       = row.ind_status_next;
+                u32 index          = row.ind_status_hashval & (new_nbuckets-1);
+                row.ind_status_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_status_buckets_elems, old_size);
+        _db.ind_status_buckets_elems = new_buckets;
+        _db.ind_status_buckets_n = new_nbuckets;
+    }
+}
+
 // --- lib_http.FDb.status.Alloc
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -238,7 +372,11 @@ lib_http::FStatus* lib_http::status_InsertMaybe(const httpdb::Status &value) {
 // --- lib_http.FDb.status.RemoveAll
 // Destroy all elements of Inlary
 void lib_http::status_RemoveAll() {
-    _db.status_n = 0;
+    for (u64 n = _db.status_n; n>0; ) {
+        n--;
+        reinterpret_cast<lib_http::FStatus*>(_db.status_data)[n].~FStatus(); // destroy last element
+        _db.status_n=n;
+    }
 }
 
 // --- lib_http.FDb.status.RemoveLast
@@ -247,6 +385,7 @@ void lib_http::status_RemoveLast() {
     u64 n = _db.status_n;
     if (n > 0) {
         n -= 1;
+        reinterpret_cast<lib_http::FStatus*>(_db.status_data)[n].~FStatus();
         _db.status_n = n;
     }
 }
@@ -317,6 +456,15 @@ static void lib_http::status_LoadStatic() {
 bool lib_http::status_XrefMaybe(lib_http::FStatus &row) {
     bool retval = true;
     (void)row;
+    // insert status into index ind_status
+    if (true) { // user-defined insert condition
+        bool success = ind_status_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_http.duplicate_key  xref:lib_http.FDb.ind_status"; // check for duplicate key
+            return false;
+        }
+    }
     return retval;
 }
 
@@ -335,6 +483,14 @@ inline static i32 lib_http::trace_N() {
 // --- lib_http.FDb..Init
 // Set all fields to initial values.
 void lib_http::FDb_Init() {
+    // initialize hash table for lib_http::FStatus;
+    _db.ind_status_n             	= 0; // (lib_http.FDb.ind_status)
+    _db.ind_status_buckets_n     	= 4; // (lib_http.FDb.ind_status)
+    _db.ind_status_buckets_elems 	= (lib_http::FStatus**)algo_lib::malloc_AllocMem(sizeof(lib_http::FStatus*)*_db.ind_status_buckets_n); // initial buckets (lib_http.FDb.ind_status)
+    if (!_db.ind_status_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_http.FDb.ind_status)
+    }
+    memset(_db.ind_status_buckets_elems, 0, sizeof(lib_http::FStatus*)*_db.ind_status_buckets_n); // (lib_http.FDb.ind_status)
     _db.status_n = 0; // status: initialize count
 
     lib_http::InitReflection();
@@ -346,6 +502,9 @@ void lib_http::FDb_Uninit() {
 
     // lib_http.FDb.status.Uninit (Inlary)  //
     // skip destruction in global scope
+
+    // lib_http.FDb.ind_status.Uninit (Thash)  //Status by its line, which a status Pkey of another table resolves through
+    // skip destruction of ind_status in global scope
 }
 
 // --- lib_http.FieldId.value.ToCstr

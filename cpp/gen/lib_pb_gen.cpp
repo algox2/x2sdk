@@ -25,13 +25,21 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
+#include "include/gen/amcdb_gen.h"
+#include "include/gen/amcdb_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 //#pragma endinclude
+#include "include/lib_pb.h"
+#include "include/lib_pb.inl.h"
 namespace lib_pb { // gen:ns_print_proto
     // Load statically available data into tables, register tables and database.
     // func:lib_pb.FDb._db.InitReflection
     static void          InitReflection();
+    // func:lib_pb.FDb.pbtype.LoadStatic
+    static void          pbtype_LoadStatic() __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
     // func:lib_pb.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -469,6 +477,545 @@ bool lib_pb::pbkey_XrefMaybe(lib_pb::FPbkey &row) {
     if (true) { // user-defined insert condition
         c_pbkey_Insert(*p_parent, row);
     }
+    // insert pbkey into index ind_pbname
+    if (true) { // user-defined insert condition
+        bool success = ind_pbname_InsertMaybe(*p_parent, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_pb.duplicate_key  xref:lib_pb.FPbmsg.ind_pbname"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert pbkey into index ind_pbnum
+    if (true) { // user-defined insert condition
+        bool success = ind_pbnum_InsertMaybe(*p_parent, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_pb.duplicate_key  xref:lib_pb.FPbmsg.ind_pbnum"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_pb.FDb.seek.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<lib_pb::Pbseek> lib_pb::seek_Addary(algo::aryptr<lib_pb::Pbseek> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.seek_elems && rhs.elems < _db.seek_elems + _db.seek_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_pb.tary_alias  field:lib_pb.FDb.seek  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    seek_Reserve(nnew); // reserve space
+    i64 at = _db.seek_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (_db.seek_elems + at + i) lib_pb::Pbseek(rhs[i]);
+        _db.seek_n++;
+    }
+    return algo::aryptr<lib_pb::Pbseek>(_db.seek_elems + at, nnew);
+}
+
+// --- lib_pb.FDb.seek.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+lib_pb::Pbseek& lib_pb::seek_Alloc() {
+    seek_Reserve(1);
+    i64 n  = _db.seek_n;
+    i64 at = n;
+    lib_pb::Pbseek *elems = _db.seek_elems;
+    new (elems + at) lib_pb::Pbseek(); // construct new element, default initializer
+    _db.seek_n = n+1;
+    return elems[at];
+}
+
+// --- lib_pb.FDb.seek.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+lib_pb::Pbseek& lib_pb::seek_AllocAt(i64 at) {
+    seek_Reserve(1);
+    i64 n  = _db.seek_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("lib_pb.bad_alloc_at  field:lib_pb.FDb.seek  comment:'index out of range'");
+    }
+    lib_pb::Pbseek *elems = _db.seek_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(lib_pb::Pbseek));
+    new (elems + at) lib_pb::Pbseek(); // construct element, default initializer
+    _db.seek_n = n+1;
+    return elems[at];
+}
+
+// --- lib_pb.FDb.seek.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<lib_pb::Pbseek> lib_pb::seek_AllocN(i64 n_elems) {
+    seek_Reserve(n_elems);
+    i64 old_n  = _db.seek_n;
+    i64 new_n = old_n + n_elems;
+    lib_pb::Pbseek *elems = _db.seek_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) lib_pb::Pbseek(); // construct new element, default initialize
+    }
+    _db.seek_n = new_n;
+    return algo::aryptr<lib_pb::Pbseek>(elems + old_n, n_elems);
+}
+
+// --- lib_pb.FDb.seek.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<lib_pb::Pbseek> lib_pb::seek_AllocNAt(i64 n_elems, i64 at) {
+    seek_Reserve(n_elems);
+    i64 n  = _db.seek_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("lib_pb.bad_alloc_n_at  field:lib_pb.FDb.seek  comment:'index out of range'");
+    }
+    lib_pb::Pbseek *elems = _db.seek_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(lib_pb::Pbseek));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) lib_pb::Pbseek(); // construct new element, default initialize
+    }
+    _db.seek_n = n+n_elems;
+    return algo::aryptr<lib_pb::Pbseek>(elems+at,n_elems);
+}
+
+// --- lib_pb.FDb.seek.Remove
+// Remove item by index. If index outside of range, do nothing.
+void lib_pb::seek_Remove(u64 i) {
+    u64 lim = _db.seek_n;
+    lib_pb::Pbseek *elems = _db.seek_elems;
+    if (i < lim) {
+        elems[i].~Pbseek(); // destroy element
+        memmove(elems + i, elems + (i + 1), sizeof(lib_pb::Pbseek) * (lim - (i + 1)));
+        _db.seek_n = lim - 1;
+    }
+}
+
+// --- lib_pb.FDb.seek.RemoveAll
+void lib_pb::seek_RemoveAll() {
+    u64 n = _db.seek_n;
+    for (u64 i=0; i<n; i++) {
+        _db.seek_elems[i].~Pbseek();
+    }
+    _db.seek_n = 0;
+}
+
+// --- lib_pb.FDb.seek.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_pb::seek_RemoveLast() {
+    u64 n = _db.seek_n;
+    if (n > 0) {
+        n -= 1;
+        seek_qFind(u64(n)).~Pbseek();
+        _db.seek_n = n;
+    }
+}
+
+// --- lib_pb.FDb.seek.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void lib_pb::seek_AbsReserve(i64 n) {
+    u64 old_max  = _db.seek_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(_db.seek_elems, old_max * sizeof(lib_pb::Pbseek), new_max * sizeof(lib_pb::Pbseek));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_pb.tary_nomem  field:lib_pb.FDb.seek  comment:'out of memory'");
+        }
+        _db.seek_elems = (lib_pb::Pbseek*)new_mem;
+        _db.seek_max = new_max;
+    }
+}
+
+// --- lib_pb.FDb.seek.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<lib_pb::Pbseek> lib_pb::seek_AllocNVal(i64 n_elems, const lib_pb::Pbseek& val) {
+    seek_Reserve(n_elems);
+    i64 old_n  = _db.seek_n;
+    i64 new_n = old_n + n_elems;
+    lib_pb::Pbseek *elems = _db.seek_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) lib_pb::Pbseek(val);
+    }
+    _db.seek_n = new_n;
+    return algo::aryptr<lib_pb::Pbseek>(elems + old_n, n_elems);
+}
+
+// --- lib_pb.FDb.seek.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void lib_pb::seek_Insary(algo::aryptr<lib_pb::Pbseek> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.seek_elems && rhs.elems < _db.seek_elems + _db.seek_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_pb.tary_alias  field:lib_pb.FDb.seek  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(_db.seek_n+1))) {
+        FatalErrorExit("lib_pb.bad_insary  field:lib_pb.FDb.seek  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = _db.seek_n - at;
+    seek_Reserve(nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (_db.seek_elems + at + nnew + i) lib_pb::Pbseek(_db.seek_elems[at + i]);
+        _db.seek_elems[at + i].~Pbseek(); // destroy element
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (_db.seek_elems + at + i) lib_pb::Pbseek(rhs[i]);
+    }
+    _db.seek_n += nnew;
+}
+
+// --- lib_pb.FDb.seek.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void lib_pb::seek_RemRegion(i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, _db.seek_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        for (i64 i=beg; i<end; i++) {
+            _db.seek_elems[i].~Pbseek();
+        }
+        memmove(_db.seek_elems+beg, _db.seek_elems+end, sizeof(lib_pb::Pbseek) * (_db.seek_n-end));
+        _db.seek_n -= n;
+    }
+}
+
+// --- lib_pb.FDb.pbtype.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_pb::FPbtype& lib_pb::pbtype_Alloc() {
+    lib_pb::FPbtype* row = pbtype_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_pb.out_of_mem  field:lib_pb.FDb.pbtype  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_pb.FDb.pbtype.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_pb::FPbtype* lib_pb::pbtype_AllocMaybe() {
+    lib_pb::FPbtype *row = (lib_pb::FPbtype*)pbtype_AllocMem();
+    if (row) {
+        new (row) lib_pb::FPbtype; // call constructor
+    }
+    return row;
+}
+
+// --- lib_pb.FDb.pbtype.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_pb::FPbtype* lib_pb::pbtype_InsertMaybe(const amcdb::Pbtype &value) {
+    lib_pb::FPbtype *row = &pbtype_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    pbtype_CopyIn(*row,const_cast<amcdb::Pbtype&>(value));
+    bool ok = pbtype_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        pbtype_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_pb.FDb.pbtype.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_pb::pbtype_AllocMem() {
+    u64 new_nelems     = _db.pbtype_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_pb::FPbtype*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.pbtype_lary[bsr];
+        if (!lev) {
+            lev=(lib_pb::FPbtype*)algo_lib::malloc_AllocMem(sizeof(lib_pb::FPbtype) * (u64(1)<<bsr));
+            _db.pbtype_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.pbtype_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_pb.FDb.pbtype.RemoveAll
+// Remove all elements from Lary
+void lib_pb::pbtype_RemoveAll() {
+    for (u64 n = _db.pbtype_n; n>0; ) {
+        n--;
+        pbtype_qFind(u64(n)).~FPbtype(); // destroy last element
+        _db.pbtype_n = i64(n);
+    }
+}
+
+// --- lib_pb.FDb.pbtype.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_pb::pbtype_RemoveLast() {
+    u64 n = _db.pbtype_n;
+    if (n > 0) {
+        n -= 1;
+        pbtype_qFind(u64(n)).~FPbtype();
+        _db.pbtype_n = i64(n);
+    }
+}
+
+// --- lib_pb.FDb.pbtype.LoadStatic
+static void lib_pb::pbtype_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        { "amcdb.pbtype  pbtype:bool  wire_type:0  descnum:8  suffix:Bool  encval:$fldval  decval:$fldval  nondflt:$fldval  argtype:bool  json:bool  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:bytes  wire_type:2  descnum:12  suffix:Bytes  encval:\"ary_Getary($fldval)\"  decval:$fldval  nondflt:\"ary_N($fldval)\"  argtype:algo.ByteAry  json:base64  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:double  wire_type:1  descnum:1  suffix:Double  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0.0\"  argtype:double  json:real  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:enum  wire_type:0  descnum:14  suffix:VarintI32  encval:$fldval.value  decval:$fldval.value  nondflt:\"$fldval.value != 0\"  argtype:\"\"  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:fixed32  wire_type:5  descnum:7  suffix:Fixed32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u32  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:fixed64  wire_type:1  descnum:6  suffix:Fixed64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u64  json:quoted  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:float  wire_type:5  descnum:2  suffix:Float  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0.f\"  argtype:float  json:real  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:int32  wire_type:0  descnum:5  suffix:VarintI32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i32  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:int64  wire_type:0  descnum:3  suffix:VarintI64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i64  json:quoted  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:message  wire_type:2  descnum:11  suffix:\"\"  encval:\"\"  decval:\"\"  nondflt:\"\"  argtype:\"\"  json:none  comment:\"codec emission is special-cased: nested PbufEncode/PbufDecode\"" }
+        ,{ "amcdb.pbtype  pbtype:sfixed32  wire_type:5  descnum:15  suffix:Sfixed32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i32  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:sfixed64  wire_type:1  descnum:16  suffix:Sfixed64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i64  json:quoted  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:sint32  wire_type:0  descnum:17  suffix:Sint32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i32  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:sint64  wire_type:0  descnum:18  suffix:Sint64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i64  json:quoted  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:string  wire_type:2  descnum:9  suffix:String  encval:$fldval  decval:$fldval  nondflt:\"ch_N($fldval)\"  argtype:algo.cstring  json:string  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:uint32  wire_type:0  descnum:13  suffix:VarintU32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u32  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:uint64  wire_type:0  descnum:4  suffix:VarintU64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u64  json:quoted  comment:\"\"" }
+        ,{NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        amcdb::Pbtype pbtype;
+        (void)amcdb::Pbtype_ReadStrptrMaybe(pbtype, algo::strptr(data[i].s));
+        lib_pb::FPbtype *elem = pbtype_InsertMaybe(pbtype);
+        (void)elem;
+    }
+}
+
+// --- lib_pb.FDb.pbtype.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_pb::pbtype_XrefMaybe(lib_pb::FPbtype &row) {
+    bool retval = true;
+    (void)row;
+    // insert pbtype into index ind_pbtype
+    if (true) { // user-defined insert condition
+        bool success = ind_pbtype_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_pb.duplicate_key  xref:lib_pb.FDb.ind_pbtype"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_pb.FDb.ind_pbtype.Find
+// Find row by key. Return NULL if not found.
+lib_pb::FPbtype* lib_pb::ind_pbtype_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 20) { // a row stores at most 20 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr20_Hash(0, key) & (_db.ind_pbtype_buckets_n - 1);
+    lib_pb::FPbtype *ret = _db.ind_pbtype_buckets_elems[index];
+    for (; ret && !((*ret).pbtype == key); ret = ret->ind_pbtype_next) {
+    }
+    return ret;
+}
+
+// --- lib_pb.FDb.ind_pbtype.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_pb::FPbtype& lib_pb::ind_pbtype_FindX(const algo::strptr& key) {
+    lib_pb::FPbtype* ret = ind_pbtype_Find(key);
+    vrfy(ret, tempstr() << "lib_pb.key_error  table:ind_pbtype  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_pb.FDb.ind_pbtype.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_pb::FPbtype& lib_pb::ind_pbtype_GetOrCreate(const algo::strptr& key) {
+    lib_pb::FPbtype* ret = ind_pbtype_Find(key);
+    if (!ret && algo::ch_N(key) <= 20) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &pbtype_Alloc();
+        (*ret).pbtype = key;
+        bool good = pbtype_XrefMaybe(*ret);
+        if (!good) {
+            pbtype_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_pb.create_error  table:ind_pbtype  key:'"<<key<<"'  comment:'bad xref or key over 20 chars'");
+    return *ret;
+}
+
+// --- lib_pb.FDb.ind_pbtype.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_pb::ind_pbtype_InsertMaybe(lib_pb::FPbtype& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_pbtype_next == (lib_pb::FPbtype*)-1)) {// check if in hash already
+        row.ind_pbtype_hashval = algo::Smallstr20_Hash(0, row.pbtype);
+        ind_pbtype_Reserve(1);
+        u32 index = row.ind_pbtype_hashval & (_db.ind_pbtype_buckets_n - 1);
+        lib_pb::FPbtype* *prev = &_db.ind_pbtype_buckets_elems[index];
+        do {
+            lib_pb::FPbtype* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).pbtype == row.pbtype) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_pbtype_next;
+        } while (true);
+        if (retval) {
+            row.ind_pbtype_next = *prev;
+            _db.ind_pbtype_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_pb.FDb.ind_pbtype.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_pb::ind_pbtype_Remove(lib_pb::FPbtype& row) {
+    if (LIKELY(row.ind_pbtype_next != (lib_pb::FPbtype*)-1)) {// check if in hash already
+        u32 index = row.ind_pbtype_hashval & (_db.ind_pbtype_buckets_n - 1);
+        lib_pb::FPbtype* *prev = &_db.ind_pbtype_buckets_elems[index]; // addr of pointer to current element
+        while (lib_pb::FPbtype *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_pbtype_next; // unlink (singly linked list)
+                _db.ind_pbtype_n--;
+                row.ind_pbtype_next = (lib_pb::FPbtype*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_pbtype_next;
+        }
+    }
+}
+
+// --- lib_pb.FDb.ind_pbtype.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_pb::ind_pbtype_Reserve(int n) {
+    ind_pbtype_AbsReserve(_db.ind_pbtype_n + n);
+}
+
+// --- lib_pb.FDb.ind_pbtype.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_pb::ind_pbtype_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_pbtype_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_pb::FPbtype*);
+        u32 new_size = new_nbuckets * sizeof(lib_pb::FPbtype*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_pb::FPbtype* *new_buckets = (lib_pb::FPbtype**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_pb.out_of_memory  field:lib_pb.FDb.ind_pbtype");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_pbtype_buckets_n; i++) {
+            lib_pb::FPbtype* elem = _db.ind_pbtype_buckets_elems[i];
+            while (elem) {
+                lib_pb::FPbtype &row        = *elem;
+                lib_pb::FPbtype* next       = row.ind_pbtype_next;
+                u32 index          = row.ind_pbtype_hashval & (new_nbuckets-1);
+                row.ind_pbtype_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_pbtype_buckets_elems, old_size);
+        _db.ind_pbtype_buckets_elems = new_buckets;
+        _db.ind_pbtype_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_pb.FDb.merge.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_pb::FMerge& lib_pb::merge_Alloc() {
+    lib_pb::FMerge* row = merge_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_pb.out_of_mem  field:lib_pb.FDb.merge  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_pb.FDb.merge.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_pb::FMerge* lib_pb::merge_AllocMaybe() {
+    lib_pb::FMerge *row = (lib_pb::FMerge*)merge_AllocMem();
+    if (row) {
+        new (row) lib_pb::FMerge; // call constructor
+    }
+    return row;
+}
+
+// --- lib_pb.FDb.merge.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_pb::merge_AllocMem() {
+    u64 new_nelems     = _db.merge_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_pb::FMerge*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.merge_lary[bsr];
+        if (!lev) {
+            lev=(lib_pb::FMerge*)algo_lib::malloc_AllocMem(sizeof(lib_pb::FMerge) * (u64(1)<<bsr));
+            _db.merge_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.merge_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_pb.FDb.merge.RemoveAll
+// Remove all elements from Lary
+void lib_pb::merge_RemoveAll() {
+    for (u64 n = _db.merge_n; n>0; ) {
+        n--;
+        merge_qFind(u64(n)).~FMerge(); // destroy last element
+        _db.merge_n = i64(n);
+    }
+}
+
+// --- lib_pb.FDb.merge.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_pb::merge_RemoveLast() {
+    u64 n = _db.merge_n;
+    if (n > 0) {
+        n -= 1;
+        merge_qFind(u64(n)).~FMerge();
+        _db.merge_n = i64(n);
+    }
+}
+
+// --- lib_pb.FDb.merge.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_pb::merge_XrefMaybe(lib_pb::FMerge &row) {
+    bool retval = true;
+    (void)row;
     return retval;
 }
 
@@ -520,13 +1067,62 @@ void lib_pb::FDb_Init() {
         pbkey_first    += 1ULL<<i;
     }
     _db.jsonpb = NULL;
+    _db.seek_elems 	= 0; // (lib_pb.FDb.seek)
+    _db.seek_n     	= 0; // (lib_pb.FDb.seek)
+    _db.seek_max   	= 0; // (lib_pb.FDb.seek)
+    // initialize LAry pbtype (lib_pb.FDb.pbtype)
+    _db.pbtype_n = 0;
+    memset(_db.pbtype_lary, 0, sizeof(_db.pbtype_lary)); // zero out all level pointers
+    lib_pb::FPbtype* pbtype_first = (lib_pb::FPbtype*)algo_lib::malloc_AllocMem(sizeof(lib_pb::FPbtype) * (u64(1)<<4));
+    if (!pbtype_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.pbtype_lary[i]  = pbtype_first;
+        pbtype_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_pb::FPbtype;
+    _db.ind_pbtype_n             	= 0; // (lib_pb.FDb.ind_pbtype)
+    _db.ind_pbtype_buckets_n     	= 4; // (lib_pb.FDb.ind_pbtype)
+    _db.ind_pbtype_buckets_elems 	= (lib_pb::FPbtype**)algo_lib::malloc_AllocMem(sizeof(lib_pb::FPbtype*)*_db.ind_pbtype_buckets_n); // initial buckets (lib_pb.FDb.ind_pbtype)
+    if (!_db.ind_pbtype_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_pb.FDb.ind_pbtype)
+    }
+    memset(_db.ind_pbtype_buckets_elems, 0, sizeof(lib_pb::FPbtype*)*_db.ind_pbtype_buckets_n); // (lib_pb.FDb.ind_pbtype)
+    // initialize LAry merge (lib_pb.FDb.merge)
+    _db.merge_n = 0;
+    memset(_db.merge_lary, 0, sizeof(_db.merge_lary)); // zero out all level pointers
+    lib_pb::FMerge* merge_first = (lib_pb::FMerge*)algo_lib::malloc_AllocMem(sizeof(lib_pb::FMerge) * (u64(1)<<4));
+    if (!merge_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.merge_lary[i]  = merge_first;
+        merge_first    += 1ULL<<i;
+    }
     _db.jsondepth_max = i32(100);
 
     lib_pb::InitReflection();
+    pbtype_LoadStatic(); // gen:ns_gstatic  gstatic:lib_pb.FDb.pbtype  load lib_pb.FPbtype records
 }
 
 // --- lib_pb.FDb..Uninit
 void lib_pb::FDb_Uninit() {
+
+    // lib_pb.FDb.merge.Uninit (Lary)  //Merges of the last PbufFieldN, which its values point into
+    // skip destruction in global scope
+
+    // lib_pb.FDb.ind_pbtype.Uninit (Thash)  //
+    // skip destruction of ind_pbtype in global scope
+
+    // lib_pb.FDb.pbtype.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // lib_pb.FDb.seek.Uninit (Tary)  //Scratch: the steps one scan of PbufFieldN looks for
+    // remove all elements from lib_pb.FDb.seek
+    seek_RemoveAll();
+    // free memory for Tary lib_pb.FDb.seek
+    algo_lib::malloc_FreeMem(_db.seek_elems, sizeof(lib_pb::Pbseek)*_db.seek_max); // (lib_pb.FDb.seek)
 
     // lib_pb.FDb.pbkey.Uninit (Lary)  //JSON keys of the fields of the known messages (PbkeyAdd)
     // skip destruction in global scope
@@ -538,134 +1134,14 @@ void lib_pb::FDb_Uninit() {
     // skip destruction in global scope
 }
 
-// --- lib_pb.FPbkey.kind.ToCstr
-// Convert numeric value of field to one of predefined string constants.
-// If string is found, return a static C string. Otherwise, return NULL.
-const char* lib_pb::kind_ToCstr(const lib_pb::FPbkey& parent) {
-    const char *ret = NULL;
-    switch(kind_GetEnum(parent)) {
-        case lib_pb_FPbkey_kind_string     : ret = "string";  break;
-        case lib_pb_FPbkey_kind_bytes      : ret = "bytes";  break;
-        case lib_pb_FPbkey_kind_enum       : ret = "enum";  break;
-        case lib_pb_FPbkey_kind_bool       : ret = "bool";  break;
-        case lib_pb_FPbkey_kind_int32      : ret = "int32";  break;
-        case lib_pb_FPbkey_kind_sint32     : ret = "sint32";  break;
-        case lib_pb_FPbkey_kind_uint32     : ret = "uint32";  break;
-        case lib_pb_FPbkey_kind_fixed32    : ret = "fixed32";  break;
-        case lib_pb_FPbkey_kind_int64      : ret = "int64";  break;
-        case lib_pb_FPbkey_kind_uint64     : ret = "uint64";  break;
-        case lib_pb_FPbkey_kind_fixed64    : ret = "fixed64";  break;
-        case lib_pb_FPbkey_kind_sfixed64   : ret = "sfixed64";  break;
-        case lib_pb_FPbkey_kind_double     : ret = "double";  break;
-        case lib_pb_FPbkey_kind_message    : ret = "message";  break;
-    }
-    return ret;
-}
-
-// --- lib_pb.FPbkey.kind.Print
-// Convert kind to a string. First, attempt conversion to a known string.
-// If no string matches, print kind as a numeric value.
-void lib_pb::kind_Print(const lib_pb::FPbkey& parent, algo::cstring &lhs) {
-    const char *strval = kind_ToCstr(parent);
-    if (strval) {
-        lhs << strval;
-    } else {
-        lhs << parent.kind;
-    }
-}
-
-// --- lib_pb.FPbkey.kind.SetStrptrMaybe
-// Convert string to field.
-// If the string is invalid, do not modify field and return false.
-// In case of success, return true
-bool lib_pb::kind_SetStrptrMaybe(lib_pb::FPbkey& parent, algo::strptr rhs) {
-    bool ret = false;
-    switch (elems_N(rhs)) {
-        case 4: {
-            switch (u64(algo::ReadLE32(rhs.elems))) {
-                case LE_STR4('b','o','o','l'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_bool); ret = true; break;
-                }
-                case LE_STR4('e','n','u','m'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_enum); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 5: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
-                case LE_STR5('b','y','t','e','s'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_bytes); ret = true; break;
-                }
-                case LE_STR5('i','n','t','3','2'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_int32); ret = true; break;
-                }
-                case LE_STR5('i','n','t','6','4'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_int64); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 6: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
-                case LE_STR6('d','o','u','b','l','e'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_double); ret = true; break;
-                }
-                case LE_STR6('s','i','n','t','3','2'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_sint32); ret = true; break;
-                }
-                case LE_STR6('s','t','r','i','n','g'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_string); ret = true; break;
-                }
-                case LE_STR6('u','i','n','t','3','2'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_uint32); ret = true; break;
-                }
-                case LE_STR6('u','i','n','t','6','4'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_uint64); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 7: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
-                case LE_STR7('f','i','x','e','d','3','2'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_fixed32); ret = true; break;
-                }
-                case LE_STR7('f','i','x','e','d','6','4'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_fixed64); ret = true; break;
-                }
-                case LE_STR7('m','e','s','s','a','g','e'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_message); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 8: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('s','f','i','x','e','d','6','4'): {
-                    kind_SetEnum(parent,lib_pb_FPbkey_kind_sfixed64); ret = true; break;
-                }
-            }
-            break;
-        }
-    }
-    return ret;
-}
-
-// --- lib_pb.FPbkey.kind.SetStrptr
-// Convert string to field.
-// If the string is invalid, set numeric value to DFLT
-void lib_pb::kind_SetStrptr(lib_pb::FPbkey& parent, algo::strptr rhs, lib_pb_FPbkey_kind_Enum dflt) {
-    if (!kind_SetStrptrMaybe(parent,rhs)) kind_SetEnum(parent,dflt);
-}
-
 // --- lib_pb.FPbkey..Init
 // Set all fields to initial values.
 void lib_pb::FPbkey_Init(lib_pb::FPbkey& parent) {
     parent.p_msg = NULL;
     parent.oneof_bit = u64(0);
+    parent.p_pbtype = NULL;
     parent.number = u32(0);
-    parent.kind = u8(0);
+    parent.idx = u32(0);
     parent.rep = bool(false);
     parent.packed = bool(false);
     parent.hex = bool(false);
@@ -673,6 +1149,10 @@ void lib_pb::FPbkey_Init(lib_pb::FPbkey& parent) {
     parent.pbmsg_c_pbkey_in_ary = bool(false);
     parent.pbmsg_ind_pbkey_next = (lib_pb::FPbkey*)-1; // (lib_pb.FPbmsg.ind_pbkey) not-in-hash
     parent.pbmsg_ind_pbkey_hashval = 0; // stored hash value
+    parent.pbmsg_ind_pbname_next = (lib_pb::FPbkey*)-1; // (lib_pb.FPbmsg.ind_pbname) not-in-hash
+    parent.pbmsg_ind_pbname_hashval = 0; // stored hash value
+    parent.pbmsg_ind_pbnum_next = (lib_pb::FPbkey*)-1; // (lib_pb.FPbmsg.ind_pbnum) not-in-hash
+    parent.pbmsg_ind_pbnum_hashval = 0; // stored hash value
 }
 
 // --- lib_pb.FPbkey..Uninit
@@ -683,6 +1163,12 @@ void lib_pb::FPbkey_Uninit(lib_pb::FPbkey& parent) {
     }
     if (p_parent)  {
         c_pbkey_Remove(*p_parent, parent);// remove pbkey from index c_pbkey
+    }
+    if (p_parent)  {
+        ind_pbname_Remove(*p_parent, parent);// remove pbkey from index ind_pbname
+    }
+    if (p_parent)  {
+        ind_pbnum_Remove(*p_parent, parent);// remove pbkey from index ind_pbnum
     }
 }
 
@@ -869,6 +1355,252 @@ void lib_pb::c_pbkey_Reserve(lib_pb::FPbmsg& parent, u64 n) {
     }
 }
 
+// --- lib_pb.FPbmsg.ind_pbname.Find
+// Find row by key. Return NULL if not found.
+lib_pb::FPbkey* lib_pb::ind_pbname_Find(lib_pb::FPbmsg& parent, const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (parent.ind_pbname_buckets_n - 1);
+    lib_pb::FPbkey *ret = parent.ind_pbname_buckets_elems[index];
+    for (; ret && !((*ret).name == key); ret = ret->pbmsg_ind_pbname_next) {
+    }
+    return ret;
+}
+
+// --- lib_pb.FPbmsg.ind_pbname.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_pb::FPbkey& lib_pb::ind_pbname_FindX(lib_pb::FPbmsg& parent, const algo::strptr& key) {
+    lib_pb::FPbkey* ret = ind_pbname_Find(parent, key);
+    vrfy(ret, tempstr() << "lib_pb.key_error  table:ind_pbname  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_pb.FPbmsg.ind_pbname.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_pb::FPbkey* lib_pb::ind_pbname_GetOrCreate(lib_pb::FPbmsg& parent, const algo::strptr& key) {
+    lib_pb::FPbkey* ret = ind_pbname_Find(parent, key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &pbkey_Alloc();
+        (*ret).name = key;
+        bool good = pbkey_XrefMaybe(*ret);
+        if (!good) {
+            pbkey_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_pb.FPbmsg.ind_pbname.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_pb::ind_pbname_InsertMaybe(lib_pb::FPbmsg& parent, lib_pb::FPbkey& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.pbmsg_ind_pbname_next == (lib_pb::FPbkey*)-1)) {// check if in hash already
+        row.pbmsg_ind_pbname_hashval = algo::cstring_Hash(0, row.name);
+        ind_pbname_Reserve(parent, 1);
+        u32 index = row.pbmsg_ind_pbname_hashval & (parent.ind_pbname_buckets_n - 1);
+        lib_pb::FPbkey* *prev = &parent.ind_pbname_buckets_elems[index];
+        do {
+            lib_pb::FPbkey* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).name == row.name) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->pbmsg_ind_pbname_next;
+        } while (true);
+        if (retval) {
+            row.pbmsg_ind_pbname_next = *prev;
+            parent.ind_pbname_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_pb.FPbmsg.ind_pbname.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_pb::ind_pbname_Remove(lib_pb::FPbmsg& parent, lib_pb::FPbkey& row) {
+    if (LIKELY(row.pbmsg_ind_pbname_next != (lib_pb::FPbkey*)-1)) {// check if in hash already
+        u32 index = row.pbmsg_ind_pbname_hashval & (parent.ind_pbname_buckets_n - 1);
+        lib_pb::FPbkey* *prev = &parent.ind_pbname_buckets_elems[index]; // addr of pointer to current element
+        while (lib_pb::FPbkey *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->pbmsg_ind_pbname_next; // unlink (singly linked list)
+                parent.ind_pbname_n--;
+                row.pbmsg_ind_pbname_next = (lib_pb::FPbkey*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->pbmsg_ind_pbname_next;
+        }
+    }
+}
+
+// --- lib_pb.FPbmsg.ind_pbname.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_pb::ind_pbname_Reserve(lib_pb::FPbmsg& parent, int n) {
+    ind_pbname_AbsReserve(parent,parent.ind_pbname_n + n);
+}
+
+// --- lib_pb.FPbmsg.ind_pbname.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_pb::ind_pbname_AbsReserve(lib_pb::FPbmsg& parent, int n) {
+    u32 old_nbuckets = parent.ind_pbname_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_pb::FPbkey*);
+        u32 new_size = new_nbuckets * sizeof(lib_pb::FPbkey*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_pb::FPbkey* *new_buckets = (lib_pb::FPbkey**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_pb.out_of_memory  field:lib_pb.FPbmsg.ind_pbname");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < parent.ind_pbname_buckets_n; i++) {
+            lib_pb::FPbkey* elem = parent.ind_pbname_buckets_elems[i];
+            while (elem) {
+                lib_pb::FPbkey &row        = *elem;
+                lib_pb::FPbkey* next       = row.pbmsg_ind_pbname_next;
+                u32 index          = row.pbmsg_ind_pbname_hashval & (new_nbuckets-1);
+                row.pbmsg_ind_pbname_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(parent.ind_pbname_buckets_elems, old_size);
+        parent.ind_pbname_buckets_elems = new_buckets;
+        parent.ind_pbname_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_pb.FPbmsg.ind_pbnum.Find
+// Find row by key. Return NULL if not found.
+lib_pb::FPbkey* lib_pb::ind_pbnum_Find(lib_pb::FPbmsg& parent, u32 key) {
+    u32 index = ::u32_Hash(0, key) & (parent.ind_pbnum_buckets_n - 1);
+    lib_pb::FPbkey *ret = parent.ind_pbnum_buckets_elems[index];
+    for (; ret && !((*ret).number == key); ret = ret->pbmsg_ind_pbnum_next) {
+    }
+    return ret;
+}
+
+// --- lib_pb.FPbmsg.ind_pbnum.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_pb::FPbkey& lib_pb::ind_pbnum_FindX(lib_pb::FPbmsg& parent, u32 key) {
+    lib_pb::FPbkey* ret = ind_pbnum_Find(parent, key);
+    vrfy(ret, tempstr() << "lib_pb.key_error  table:ind_pbnum  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_pb.FPbmsg.ind_pbnum.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_pb::FPbkey* lib_pb::ind_pbnum_GetOrCreate(lib_pb::FPbmsg& parent, u32 key) {
+    lib_pb::FPbkey* ret = ind_pbnum_Find(parent, key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &pbkey_Alloc();
+        (*ret).number = key;
+        bool good = pbkey_XrefMaybe(*ret);
+        if (!good) {
+            pbkey_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_pb.FPbmsg.ind_pbnum.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_pb::ind_pbnum_InsertMaybe(lib_pb::FPbmsg& parent, lib_pb::FPbkey& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.pbmsg_ind_pbnum_next == (lib_pb::FPbkey*)-1)) {// check if in hash already
+        row.pbmsg_ind_pbnum_hashval = ::u32_Hash(0, row.number);
+        ind_pbnum_Reserve(parent, 1);
+        u32 index = row.pbmsg_ind_pbnum_hashval & (parent.ind_pbnum_buckets_n - 1);
+        lib_pb::FPbkey* *prev = &parent.ind_pbnum_buckets_elems[index];
+        do {
+            lib_pb::FPbkey* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).number == row.number) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->pbmsg_ind_pbnum_next;
+        } while (true);
+        if (retval) {
+            row.pbmsg_ind_pbnum_next = *prev;
+            parent.ind_pbnum_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_pb.FPbmsg.ind_pbnum.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_pb::ind_pbnum_Remove(lib_pb::FPbmsg& parent, lib_pb::FPbkey& row) {
+    if (LIKELY(row.pbmsg_ind_pbnum_next != (lib_pb::FPbkey*)-1)) {// check if in hash already
+        u32 index = row.pbmsg_ind_pbnum_hashval & (parent.ind_pbnum_buckets_n - 1);
+        lib_pb::FPbkey* *prev = &parent.ind_pbnum_buckets_elems[index]; // addr of pointer to current element
+        while (lib_pb::FPbkey *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->pbmsg_ind_pbnum_next; // unlink (singly linked list)
+                parent.ind_pbnum_n--;
+                row.pbmsg_ind_pbnum_next = (lib_pb::FPbkey*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->pbmsg_ind_pbnum_next;
+        }
+    }
+}
+
+// --- lib_pb.FPbmsg.ind_pbnum.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_pb::ind_pbnum_Reserve(lib_pb::FPbmsg& parent, int n) {
+    ind_pbnum_AbsReserve(parent,parent.ind_pbnum_n + n);
+}
+
+// --- lib_pb.FPbmsg.ind_pbnum.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_pb::ind_pbnum_AbsReserve(lib_pb::FPbmsg& parent, int n) {
+    u32 old_nbuckets = parent.ind_pbnum_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_pb::FPbkey*);
+        u32 new_size = new_nbuckets * sizeof(lib_pb::FPbkey*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_pb::FPbkey* *new_buckets = (lib_pb::FPbkey**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_pb.out_of_memory  field:lib_pb.FPbmsg.ind_pbnum");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < parent.ind_pbnum_buckets_n; i++) {
+            lib_pb::FPbkey* elem = parent.ind_pbnum_buckets_elems[i];
+            while (elem) {
+                lib_pb::FPbkey &row        = *elem;
+                lib_pb::FPbkey* next       = row.pbmsg_ind_pbnum_next;
+                u32 index          = row.pbmsg_ind_pbnum_hashval & (new_nbuckets-1);
+                row.pbmsg_ind_pbnum_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(parent.ind_pbnum_buckets_elems, old_size);
+        parent.ind_pbnum_buckets_elems = new_buckets;
+        parent.ind_pbnum_buckets_n = new_nbuckets;
+    }
+}
+
 // --- lib_pb.FPbmsg..Init
 // Set all fields to initial values.
 void lib_pb::FPbmsg_Init(lib_pb::FPbmsg& parent) {
@@ -883,6 +1615,22 @@ void lib_pb::FPbmsg_Init(lib_pb::FPbmsg& parent) {
     parent.c_pbkey_elems = NULL; // (lib_pb.FPbmsg.c_pbkey)
     parent.c_pbkey_n = 0; // (lib_pb.FPbmsg.c_pbkey)
     parent.c_pbkey_max = 0; // (lib_pb.FPbmsg.c_pbkey)
+    // initialize hash table for lib_pb::FPbkey;
+    parent.ind_pbname_n             	= 0; // (lib_pb.FPbmsg.ind_pbname)
+    parent.ind_pbname_buckets_n     	= 4; // (lib_pb.FPbmsg.ind_pbname)
+    parent.ind_pbname_buckets_elems 	= (lib_pb::FPbkey**)algo_lib::malloc_AllocMem(sizeof(lib_pb::FPbkey*)*parent.ind_pbname_buckets_n); // initial buckets (lib_pb.FPbmsg.ind_pbname)
+    if (!parent.ind_pbname_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_pb.FPbmsg.ind_pbname)
+    }
+    memset(parent.ind_pbname_buckets_elems, 0, sizeof(lib_pb::FPbkey*)*parent.ind_pbname_buckets_n); // (lib_pb.FPbmsg.ind_pbname)
+    // initialize hash table for lib_pb::FPbkey;
+    parent.ind_pbnum_n             	= 0; // (lib_pb.FPbmsg.ind_pbnum)
+    parent.ind_pbnum_buckets_n     	= 4; // (lib_pb.FPbmsg.ind_pbnum)
+    parent.ind_pbnum_buckets_elems 	= (lib_pb::FPbkey**)algo_lib::malloc_AllocMem(sizeof(lib_pb::FPbkey*)*parent.ind_pbnum_buckets_n); // initial buckets (lib_pb.FPbmsg.ind_pbnum)
+    if (!parent.ind_pbnum_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_pb.FPbmsg.ind_pbnum)
+    }
+    memset(parent.ind_pbnum_buckets_elems, 0, sizeof(lib_pb::FPbkey*)*parent.ind_pbnum_buckets_n); // (lib_pb.FPbmsg.ind_pbnum)
     parent.ind_pbmsg_next = (lib_pb::FPbmsg*)-1; // (lib_pb.FDb.ind_pbmsg) not-in-hash
     parent.ind_pbmsg_hashval = 0; // stored hash value
 }
@@ -891,11 +1639,62 @@ void lib_pb::FPbmsg_Init(lib_pb::FPbmsg& parent) {
 void lib_pb::FPbmsg_Uninit(lib_pb::FPbmsg& parent) {
     ind_pbmsg_Remove(parent); // remove pbmsg from index ind_pbmsg
 
+    // lib_pb.FPbmsg.ind_pbnum.Uninit (Thash)  //Field number of a field of the message
+    algo_lib::malloc_FreeMem(parent.ind_pbnum_buckets_elems, sizeof(lib_pb::FPbkey*)*parent.ind_pbnum_buckets_n); // (lib_pb.FPbmsg.ind_pbnum)
+
+    // lib_pb.FPbmsg.ind_pbname.Uninit (Thash)  //Protobuf name of a field of the message
+    algo_lib::malloc_FreeMem(parent.ind_pbname_buckets_elems, sizeof(lib_pb::FPbkey*)*parent.ind_pbname_buckets_n); // (lib_pb.FPbmsg.ind_pbname)
+
     // lib_pb.FPbmsg.c_pbkey.Uninit (Ptrary)  //Fields of the message, in the order the caller stated them
     algo_lib::malloc_FreeMem(parent.c_pbkey_elems, sizeof(lib_pb::FPbkey*)*parent.c_pbkey_max); // (lib_pb.FPbmsg.c_pbkey)
 
     // lib_pb.FPbmsg.ind_pbkey.Uninit (Thash)  //JSON key of a field of the message
     algo_lib::malloc_FreeMem(parent.ind_pbkey_buckets_elems, sizeof(lib_pb::FPbkey*)*parent.ind_pbkey_buckets_n); // (lib_pb.FPbmsg.ind_pbkey)
+}
+
+// --- lib_pb.FPbtype.base.CopyOut
+// Copy fields out of row
+void lib_pb::pbtype_CopyOut(lib_pb::FPbtype &row, amcdb::Pbtype &out) {
+    out.pbtype = row.pbtype;
+    out.wire_type = row.wire_type;
+    out.descnum = row.descnum;
+    out.suffix = row.suffix;
+    out.encval = row.encval;
+    out.decval = row.decval;
+    out.nondflt = row.nondflt;
+    out.argtype = row.argtype;
+    out.json = row.json;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_pb.FPbtype.base.CopyIn
+// Copy fields in to row
+void lib_pb::pbtype_CopyIn(lib_pb::FPbtype &row, amcdb::Pbtype &in) {
+    row.pbtype = in.pbtype;
+    row.wire_type = in.wire_type;
+    row.descnum = in.descnum;
+    row.suffix = in.suffix;
+    row.encval = in.encval;
+    row.decval = in.decval;
+    row.nondflt = in.nondflt;
+    row.argtype = in.argtype;
+    row.json = in.json;
+    row.comment = in.comment;
+}
+
+// --- lib_pb.FPbtype..Init
+// Set all fields to initial values.
+void lib_pb::FPbtype_Init(lib_pb::FPbtype& parent) {
+    parent.wire_type = u8(0);
+    parent.descnum = u8(0);
+    parent.argtype = algo::strptr("");
+    parent.ind_pbtype_next = (lib_pb::FPbtype*)-1; // (lib_pb.FDb.ind_pbtype) not-in-hash
+    parent.ind_pbtype_hashval = 0; // stored hash value
+}
+
+// --- lib_pb.FPbtype..Uninit
+void lib_pb::FPbtype_Uninit(lib_pb::FPbtype& parent) {
+    ind_pbtype_Remove(parent); // remove pbtype from index ind_pbtype
 }
 
 // --- lib_pb.FieldId.value.ToCstr
@@ -974,6 +1773,345 @@ void lib_pb::FieldId_Print(lib_pb::FieldId row, algo::cstring& str) {
     lib_pb::value_Print(row, str);
 }
 
+// --- lib_pb.Find.value.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_pb::value_ToCstr(const lib_pb::Find& parent) {
+    const char *ret = NULL;
+    switch(value_GetEnum(parent)) {
+        case lib_pb_Find_found             : ret = "found";  break;
+        case lib_pb_Find_missing           : ret = "missing";  break;
+        case lib_pb_Find_unparsed          : ret = "unparsed";  break;
+    }
+    return ret;
+}
+
+// --- lib_pb.Find.value.Print
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+void lib_pb::value_Print(const lib_pb::Find& parent, algo::cstring &lhs) {
+    const char *strval = value_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.value;
+    }
+}
+
+// --- lib_pb.Find.value.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_pb::value_SetStrptrMaybe(lib_pb::Find& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 5: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('f','o','u','n','d'): {
+                    value_SetEnum(parent,lib_pb_Find_found); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 7: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
+                case LE_STR7('m','i','s','s','i','n','g'): {
+                    value_SetEnum(parent,lib_pb_Find_missing); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 8: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('u','n','p','a','r','s','e','d'): {
+                    value_SetEnum(parent,lib_pb_Find_unparsed); ret = true; break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_pb.Find.value.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_pb::value_SetStrptr(lib_pb::Find& parent, algo::strptr rhs, lib_pb_FindEnum dflt) {
+    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
+}
+
+// --- lib_pb.Find.value.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool lib_pb::value_ReadStrptrMaybe(lib_pb::Find& parent, algo::strptr rhs) {
+    bool retval = false;
+    retval = value_SetStrptrMaybe(parent,rhs); // try symbol conversion
+    if (!retval) { // didn't work? try reading as underlying type
+        retval = u8_ReadStrptrMaybe(parent.value,rhs);
+    }
+    return retval;
+}
+
+// --- lib_pb.Find..ReadStrptrMaybe
+// Read fields of lib_pb::Find from an ascii string.
+// The format of the string is the format of the lib_pb::Find's only field
+bool lib_pb::Find_ReadStrptrMaybe(lib_pb::Find &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = retval && value_ReadStrptrMaybe(parent, in_str);
+    return retval;
+}
+
+// --- lib_pb.Find..Print
+// print string representation of ROW to string STR
+// cfmt:lib_pb.Find.String  printfmt:Raw
+void lib_pb::Find_Print(lib_pb::Find row, algo::cstring& str) {
+    lib_pb::value_Print(row, str);
+}
+
+// --- lib_pb.Pbread.step.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<lib_pb::Pbstep> lib_pb::step_Addary(lib_pb::Pbread& parent, algo::aryptr<lib_pb::Pbstep> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.step_elems && rhs.elems < parent.step_elems + parent.step_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_pb.tary_alias  field:lib_pb.Pbread.step  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    step_Reserve(parent, nnew); // reserve space
+    i64 at = parent.step_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (parent.step_elems + at + i) lib_pb::Pbstep(rhs[i]);
+        parent.step_n++;
+    }
+    return algo::aryptr<lib_pb::Pbstep>(parent.step_elems + at, nnew);
+}
+
+// --- lib_pb.Pbread.step.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+lib_pb::Pbstep& lib_pb::step_Alloc(lib_pb::Pbread& parent) {
+    step_Reserve(parent, 1);
+    i64 n  = parent.step_n;
+    i64 at = n;
+    lib_pb::Pbstep *elems = parent.step_elems;
+    new (elems + at) lib_pb::Pbstep(); // construct new element, default initializer
+    parent.step_n = n+1;
+    return elems[at];
+}
+
+// --- lib_pb.Pbread.step.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+lib_pb::Pbstep& lib_pb::step_AllocAt(lib_pb::Pbread& parent, i64 at) {
+    step_Reserve(parent, 1);
+    i64 n  = parent.step_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("lib_pb.bad_alloc_at  field:lib_pb.Pbread.step  comment:'index out of range'");
+    }
+    lib_pb::Pbstep *elems = parent.step_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(lib_pb::Pbstep));
+    new (elems + at) lib_pb::Pbstep(); // construct element, default initializer
+    parent.step_n = n+1;
+    return elems[at];
+}
+
+// --- lib_pb.Pbread.step.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<lib_pb::Pbstep> lib_pb::step_AllocN(lib_pb::Pbread& parent, i64 n_elems) {
+    step_Reserve(parent, n_elems);
+    i64 old_n  = parent.step_n;
+    i64 new_n = old_n + n_elems;
+    lib_pb::Pbstep *elems = parent.step_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) lib_pb::Pbstep(); // construct new element, default initialize
+    }
+    parent.step_n = new_n;
+    return algo::aryptr<lib_pb::Pbstep>(elems + old_n, n_elems);
+}
+
+// --- lib_pb.Pbread.step.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<lib_pb::Pbstep> lib_pb::step_AllocNAt(lib_pb::Pbread& parent, i64 n_elems, i64 at) {
+    step_Reserve(parent, n_elems);
+    i64 n  = parent.step_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("lib_pb.bad_alloc_n_at  field:lib_pb.Pbread.step  comment:'index out of range'");
+    }
+    lib_pb::Pbstep *elems = parent.step_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(lib_pb::Pbstep));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) lib_pb::Pbstep(); // construct new element, default initialize
+    }
+    parent.step_n = n+n_elems;
+    return algo::aryptr<lib_pb::Pbstep>(elems+at,n_elems);
+}
+
+// --- lib_pb.Pbread.step.Remove
+// Remove item by index. If index outside of range, do nothing.
+void lib_pb::step_Remove(lib_pb::Pbread& parent, u64 i) {
+    u64 lim = parent.step_n;
+    lib_pb::Pbstep *elems = parent.step_elems;
+    if (i < lim) {
+        elems[i].~Pbstep(); // destroy element
+        memmove(elems + i, elems + (i + 1), sizeof(lib_pb::Pbstep) * (lim - (i + 1)));
+        parent.step_n = lim - 1;
+    }
+}
+
+// --- lib_pb.Pbread.step.RemoveAll
+void lib_pb::step_RemoveAll(lib_pb::Pbread& parent) {
+    u64 n = parent.step_n;
+    for (u64 i=0; i<n; i++) {
+        parent.step_elems[i].~Pbstep();
+    }
+    parent.step_n = 0;
+}
+
+// --- lib_pb.Pbread.step.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_pb::step_RemoveLast(lib_pb::Pbread& parent) {
+    u64 n = parent.step_n;
+    if (n > 0) {
+        n -= 1;
+        step_qFind(parent, u64(n)).~Pbstep();
+        parent.step_n = n;
+    }
+}
+
+// --- lib_pb.Pbread.step.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void lib_pb::step_AbsReserve(lib_pb::Pbread& parent, i64 n) {
+    u64 old_max  = parent.step_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.step_elems, old_max * sizeof(lib_pb::Pbstep), new_max * sizeof(lib_pb::Pbstep));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_pb.tary_nomem  field:lib_pb.Pbread.step  comment:'out of memory'");
+        }
+        parent.step_elems = (lib_pb::Pbstep*)new_mem;
+        parent.step_max = new_max;
+    }
+}
+
+// --- lib_pb.Pbread.step.Setary
+// Copy contents of RHS to PARENT.
+void lib_pb::step_Setary(lib_pb::Pbread& parent, lib_pb::Pbread &rhs) {
+    step_RemoveAll(parent);
+    i64 nnew = rhs.step_n;
+    step_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.step_elems + i) lib_pb::Pbstep(step_qFind(rhs, i));
+        parent.step_n = i + 1;
+    }
+}
+
+// --- lib_pb.Pbread.step.Setary2
+// Copy specified array into step, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void lib_pb::step_Setary(lib_pb::Pbread& parent, const algo::aryptr<lib_pb::Pbstep> &rhs) {
+    step_RemoveAll(parent);
+    step_Addary(parent, rhs);
+}
+
+// --- lib_pb.Pbread.step.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<lib_pb::Pbstep> lib_pb::step_AllocNVal(lib_pb::Pbread& parent, i64 n_elems, const lib_pb::Pbstep& val) {
+    step_Reserve(parent, n_elems);
+    i64 old_n  = parent.step_n;
+    i64 new_n = old_n + n_elems;
+    lib_pb::Pbstep *elems = parent.step_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) lib_pb::Pbstep(val);
+    }
+    parent.step_n = new_n;
+    return algo::aryptr<lib_pb::Pbstep>(elems + old_n, n_elems);
+}
+
+// --- lib_pb.Pbread.step.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void lib_pb::step_Insary(lib_pb::Pbread& parent, algo::aryptr<lib_pb::Pbstep> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.step_elems && rhs.elems < parent.step_elems + parent.step_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_pb.tary_alias  field:lib_pb.Pbread.step  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.step_n+1))) {
+        FatalErrorExit("lib_pb.bad_insary  field:lib_pb.Pbread.step  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.step_n - at;
+    step_Reserve(parent, nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (parent.step_elems + at + nnew + i) lib_pb::Pbstep(parent.step_elems[at + i]);
+        parent.step_elems[at + i].~Pbstep(); // destroy element
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (parent.step_elems + at + i) lib_pb::Pbstep(rhs[i]);
+    }
+    parent.step_n += nnew;
+}
+
+// --- lib_pb.Pbread.step.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void lib_pb::step_RemRegion(lib_pb::Pbread& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.step_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        for (i64 i=beg; i<end; i++) {
+            parent.step_elems[i].~Pbstep();
+        }
+        memmove(parent.step_elems+beg, parent.step_elems+end, sizeof(lib_pb::Pbstep) * (parent.step_n-end));
+        parent.step_n -= n;
+    }
+}
+
+// --- lib_pb.Pbread..Uninit
+void lib_pb::Pbread_Uninit(lib_pb::Pbread& parent) {
+
+    // lib_pb.Pbread.step.Uninit (Tary)  //The compiled path, one step per field
+    // remove all elements from lib_pb.Pbread.step
+    step_RemoveAll(parent);
+    // free memory for Tary lib_pb.Pbread.step
+    algo_lib::malloc_FreeMem(parent.step_elems, sizeof(lib_pb::Pbstep)*parent.step_max); // (lib_pb.Pbread.step)
+}
+
+// --- lib_pb.Pbread..AssignOp
+lib_pb::Pbread& lib_pb::Pbread::operator =(const lib_pb::Pbread &rhs) {
+    path = rhs.path;
+    pre = rhs.pre;
+    open = rhs.open;
+    find = rhs.find;
+    value = rhs.value;
+    step_Setary(*this, step_Getary(const_cast<lib_pb::Pbread&>(rhs)));
+    list = rhs.list;
+    istep = rhs.istep;
+    scope = rhs.scope;
+    return *this;
+}
+
+// --- lib_pb.Pbread..CopyCtor
+ lib_pb::Pbread::Pbread(const lib_pb::Pbread &rhs)
+    : path(rhs.path)
+    , pre(rhs.pre)
+    , open(rhs.open)
+    , find(rhs.find)
+    , value(rhs.value)
+    , list(rhs.list)
+    , istep(rhs.istep)
+    , scope(rhs.scope)
+ {
+    step_elems 	= 0; // (lib_pb.Pbread.step)
+    step_n     	= 0; // (lib_pb.Pbread.step)
+    step_max   	= 0; // (lib_pb.Pbread.step)
+    step_Setary(*this, step_Getary(const_cast<lib_pb::Pbread&>(rhs)));
+}
+
 // --- lib_pb...SizeCheck
 inline static void lib_pb::SizeCheck() {
 }
@@ -981,4 +2119,234 @@ inline static void lib_pb::SizeCheck() {
 // --- lib_pb...StaticCheck
 void lib_pb::StaticCheck() {
     algo_assert(_offset_of(lib_pb::FieldId, value) + sizeof(((lib_pb::FieldId*)0)->value) == sizeof(lib_pb::FieldId));
+}
+
+// --- lib_pb...PbtypeDecode
+// Decode one value of a protobuf type, by its descriptor.proto number, from the amcdb.pbtype rows
+// Decode one value of the protobuf type whose descriptor.proto number is DESCNUM off the front of BUF:
+// a string, bytes or message into STR, a float or double into D, any other scalar into I.
+// Return false for bytes that do not decode or a number of no type.
+bool lib_pb::PbtypeDecode(u8 descnum, algo::memptr& buf, i64& i, double& d, algo::memptr& str) {
+    bool ok = false;
+    switch (descnum) {
+        case 8: { // bool
+            bool value = bool();
+            ok = lib_pb::DecodeBool(buf, value);
+            i = i64(value);
+        } break;
+        case 12: { // bytes
+            ok = lib_pb::DecodeSubmsg(buf, str);
+        } break;
+        case 1: { // double
+            double value = double();
+            ok = lib_pb::DecodeDouble(buf, value);
+            d = double(value);
+        } break;
+        case 14: { // enum
+            i32 value = i32();
+            ok = lib_pb::DecodeVarintI32(buf, value);
+            i = i64(value);
+        } break;
+        case 7: { // fixed32
+            u32 value = u32();
+            ok = lib_pb::DecodeFixed32(buf, value);
+            i = i64(value);
+        } break;
+        case 6: { // fixed64
+            u64 value = u64();
+            ok = lib_pb::DecodeFixed64(buf, value);
+            i = i64(value);
+        } break;
+        case 2: { // float
+            float value = float();
+            ok = lib_pb::DecodeFloat(buf, value);
+            d = double(value);
+        } break;
+        case 5: { // int32
+            i32 value = i32();
+            ok = lib_pb::DecodeVarintI32(buf, value);
+            i = i64(value);
+        } break;
+        case 3: { // int64
+            i64 value = i64();
+            ok = lib_pb::DecodeVarintI64(buf, value);
+            i = i64(value);
+        } break;
+        case 11: { // message
+            ok = lib_pb::DecodeSubmsg(buf, str);
+        } break;
+        case 15: { // sfixed32
+            i32 value = i32();
+            ok = lib_pb::DecodeSfixed32(buf, value);
+            i = i64(value);
+        } break;
+        case 16: { // sfixed64
+            i64 value = i64();
+            ok = lib_pb::DecodeSfixed64(buf, value);
+            i = i64(value);
+        } break;
+        case 17: { // sint32
+            i32 value = i32();
+            ok = lib_pb::DecodeSint32(buf, value);
+            i = i64(value);
+        } break;
+        case 18: { // sint64
+            i64 value = i64();
+            ok = lib_pb::DecodeSint64(buf, value);
+            i = i64(value);
+        } break;
+        case 9: { // string
+            ok = lib_pb::DecodeSubmsg(buf, str);
+        } break;
+        case 13: { // uint32
+            u32 value = u32();
+            ok = lib_pb::DecodeVarintU32(buf, value);
+            i = i64(value);
+        } break;
+        case 4: { // uint64
+            u64 value = u64();
+            ok = lib_pb::DecodeVarintU64(buf, value);
+            i = i64(value);
+        } break;
+        default: break;
+    }
+    return ok;
+}
+
+// --- lib_pb...PbtypeJsonEncode
+// Encode the JSON value of a protobuf scalar type, by its descriptor.proto number, from the amcdb.pbtype rows
+// Read NODE as the JSON value of the protobuf scalar type whose descriptor.proto number is
+// DESCNUM and append its protobuf encoding to OUT.  Return false for a value its JSON form
+// refuses or a number of no scalar type: a string, bytes or message is the caller's.
+bool lib_pb::PbtypeJsonEncode(u8 descnum, lib_json::FNode& node, algo::ByteAry& out) {
+    bool ok = false;
+    switch (descnum) {
+        case 8: { // bool
+            bool value = bool();
+            ok = lib_pb::JsonReadBool(node, value);
+            lib_pb::EncodeBool(out, value);
+        } break;
+        case 1: { // double
+            double value = double();
+            ok = lib_pb::JsonReadReal(node, value);
+            lib_pb::EncodeDouble(out, value);
+        } break;
+        case 14: { // enum
+            i32 value = i32();
+            ok = lib_pb::JsonReadInt(node, value);
+            lib_pb::EncodeVarintI32(out, value);
+        } break;
+        case 7: { // fixed32
+            u32 value = u32();
+            ok = lib_pb::JsonReadInt(node, value);
+            lib_pb::EncodeFixed32(out, value);
+        } break;
+        case 6: { // fixed64
+            u64 value = u64();
+            ok = lib_pb::JsonReadQuoted(node, value);
+            lib_pb::EncodeFixed64(out, value);
+        } break;
+        case 2: { // float
+            float value = float();
+            ok = lib_pb::JsonReadReal(node, value);
+            lib_pb::EncodeFloat(out, value);
+        } break;
+        case 5: { // int32
+            i32 value = i32();
+            ok = lib_pb::JsonReadInt(node, value);
+            lib_pb::EncodeVarintI32(out, value);
+        } break;
+        case 3: { // int64
+            i64 value = i64();
+            ok = lib_pb::JsonReadQuoted(node, value);
+            lib_pb::EncodeVarintI64(out, value);
+        } break;
+        case 15: { // sfixed32
+            i32 value = i32();
+            ok = lib_pb::JsonReadInt(node, value);
+            lib_pb::EncodeSfixed32(out, value);
+        } break;
+        case 16: { // sfixed64
+            i64 value = i64();
+            ok = lib_pb::JsonReadQuoted(node, value);
+            lib_pb::EncodeSfixed64(out, value);
+        } break;
+        case 17: { // sint32
+            i32 value = i32();
+            ok = lib_pb::JsonReadInt(node, value);
+            lib_pb::EncodeSint32(out, value);
+        } break;
+        case 18: { // sint64
+            i64 value = i64();
+            ok = lib_pb::JsonReadQuoted(node, value);
+            lib_pb::EncodeSint64(out, value);
+        } break;
+        case 13: { // uint32
+            u32 value = u32();
+            ok = lib_pb::JsonReadInt(node, value);
+            lib_pb::EncodeVarintU32(out, value);
+        } break;
+        case 4: { // uint64
+            u64 value = u64();
+            ok = lib_pb::JsonReadQuoted(node, value);
+            lib_pb::EncodeVarintU64(out, value);
+        } break;
+        default: break;
+    }
+    return ok;
+}
+
+// --- lib_pb...PbtypeText
+// Print a value of a protobuf scalar type as proto3 JSON, by its descriptor.proto number, from the amcdb.pbtype rows
+// Append to OUT the proto3 JSON of a value of the protobuf scalar type whose descriptor.proto
+// number is DESCNUM, held in D for a float or double and in I otherwise, and return its JSON node
+// type; a string, bytes or message is the caller's, and leaves OUT as it was.
+lib_json_FNode_type_Enum lib_pb::PbtypeText(u8 descnum, algo::cstring& out, i64 i, double d) {
+    lib_json_FNode_type_Enum ret = lib_json_FNode_type_null;
+    switch (descnum) {
+        case 8: { // bool
+            ret = lib_pb::TreeTextBool(out, bool(i));
+        } break;
+        case 1: { // double
+            ret = lib_pb::TreeTextReal(out, double(d));
+        } break;
+        case 14: { // enum
+            ret = lib_pb::TreeTextInt(out, i32(i));
+        } break;
+        case 7: { // fixed32
+            ret = lib_pb::TreeTextInt(out, u32(i));
+        } break;
+        case 6: { // fixed64
+            ret = lib_pb::TreeTextQuoted(out, u64(i));
+        } break;
+        case 2: { // float
+            ret = lib_pb::TreeTextReal(out, float(d));
+        } break;
+        case 5: { // int32
+            ret = lib_pb::TreeTextInt(out, i32(i));
+        } break;
+        case 3: { // int64
+            ret = lib_pb::TreeTextQuoted(out, i64(i));
+        } break;
+        case 15: { // sfixed32
+            ret = lib_pb::TreeTextInt(out, i32(i));
+        } break;
+        case 16: { // sfixed64
+            ret = lib_pb::TreeTextQuoted(out, i64(i));
+        } break;
+        case 17: { // sint32
+            ret = lib_pb::TreeTextInt(out, i32(i));
+        } break;
+        case 18: { // sint64
+            ret = lib_pb::TreeTextQuoted(out, i64(i));
+        } break;
+        case 13: { // uint32
+            ret = lib_pb::TreeTextInt(out, u32(i));
+        } break;
+        case 4: { // uint64
+            ret = lib_pb::TreeTextQuoted(out, u64(i));
+        } break;
+        default: break;
+    }
+    return ret;
 }

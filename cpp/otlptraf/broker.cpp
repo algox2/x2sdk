@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches over HTTP or Kafka at a set rate
+// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches, or Prometheus remote_write requests, over HTTP or Kafka at a set rate
 // Exceptions: yes
 // Source: cpp/otlptraf/broker.cpp
 //
@@ -60,19 +60,35 @@ static void CloseConn(otlptraf::FConn &conn, strptr why) {
     otlptraf::conn_Delete(conn);
 }
 
-// Answer timeout hook of CONN: its oldest request has waited -timeout.
+// Answer timeout hook of CONN: its oldest request has waited twice -timeout since the
+// broker could read it (ArmAnswer).  The error names
+// that request (API key, correlation id, its first partition, its age), which the broker's log
+// finds by correlation id.
 static void OnAnswerTimeout(otlptraf::FConn &conn) {
-    CloseConn(conn, tempstr() << "no answer within twice -timeout" << Keyval("timeout", otlptraf::_db.cmdline.timeout));
+    tempstr why;
+    why << "no answer within twice -timeout" << Keyval("timeout", otlptraf::_db.cmdline.timeout);
+    if (otlptraf::FRequest *first = otlptraf::zd_request_First(conn)) {
+        why << Keyval("api", first->api) << Keyval("correlation_id", first->correlation_id);
+        if (otlptraf::reqpart_N(*first) > 0) {
+            why << Keyval("partition", otlptraf::reqpart_qFind(*first, 0).p_partition->index);
+        }
+        why << Keyval("age", algo::ToSecs(algo::CurrUnTime() - first->sent_time));
+    }
+    CloseConn(conn, why);
 }
 
-// Arm th_answer of CONN for its oldest request, twice -timeout after it went out, or
-// disarm it when no request waits.  A broker answers the requests of a connection in
-// order, so the oldest one bounds them all.  The broker's own deadline, a Produce
-// request's timeout_ms, is -timeout from when it reads the request; the second -timeout
-// covers the socket both ways, so an answer of REQUEST_TIMED_OUT arrives first.
+// Arm th_answer of CONN for its oldest request, twice -timeout after the broker could
+// read it, or disarm it when no request waits.  A broker reads one request of a
+// connection at a time and the next only once it answered the last, so the oldest
+// request's wait starts when it went out or when the previous answer arrived
+// (FConn.answer_time), whichever is later, however many requests are pipelined.  The
+// broker's own deadline, a Produce request's timeout_ms, is -timeout from when it reads
+// the request; the second -timeout covers the socket both ways, so an answer of
+// REQUEST_TIMED_OUT arrives first.
 static void ArmAnswer(otlptraf::FConn &conn) {
     if (otlptraf::FRequest *first = otlptraf::zd_request_First(conn)) {
-        double left = 2.0 * otlptraf::_db.cmdline.timeout - algo::ToSecs(algo::CurrUnTime() - first->sent_time);
+        algo::UnTime start = first->sent_time.value > conn.answer_time.value ? first->sent_time : conn.answer_time;
+        double left = 2.0 * otlptraf::_db.cmdline.timeout - algo::ToSecs(algo::CurrUnTime() - start);
         hook_Set1(conn.th_answer, conn, OnAnswerTimeout);
         algo_lib::ThScheduleIn(conn.th_answer, algo::ToSchedTime(double_Max(left, 0)));
     } else {
@@ -404,6 +420,7 @@ void otlptraf::cd_conn_read_Step() {
         cstring err;
         kapicli::ResponseHeader *msg = request ? kapicli::ResponseHeaderMsgs_KafkaDecode(buf, request->api, request->ver, err) : NULL;
         otlptraf::in_SkipMsg(conn);
+        conn.answer_time = algo::CurrUnTime();
         // a handler may close CONN (SendHandshake), so the timer finds it again by node id
         i32 node_id = conn.node_id;
         otlptraf::_db.c_answer = request;

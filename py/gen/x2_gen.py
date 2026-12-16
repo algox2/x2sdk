@@ -2654,7 +2654,7 @@ class MemberHb:
         'member_id',  # ID of member
         'flags',
         'next_seq',  # Next seq for this member
-        'beg',  # Holder: oldest seq it holds, [beg,next_seq); a committer partition row: at least its applied floor
+        'beg',  # Holder: oldest seq it holds, [beg,next_seq); a committer's partition row: the floor its store applied
         'size_bytes',  # Size in bytes (optional)
         'load',  # Load of the member's owning proc: serve cursors on a receive proc, publish rate in K msg/s on a gateway
         'bpdemand',  # How hard this member asks publishers to be held, 0-255; 255 = withhold their credit until it advances

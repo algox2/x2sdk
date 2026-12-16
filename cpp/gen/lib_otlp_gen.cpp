@@ -31,16 +31,18 @@
 #include "include/gen/x2db_gen.inl.h"
 #include "include/gen/otlppb_gen.h"
 #include "include/gen/otlppb_gen.inl.h"
+#include "include/gen/lib_pb_gen.h"
+#include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/ams_gen.h"
 #include "include/gen/ams_gen.inl.h"
 #include "include/gen/x2_gen.h"
 #include "include/gen/x2_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
-#include "include/gen/lib_pb_gen.h"
-#include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
 #include "include/gen/lib_prot_gen.inl.h"
 #include "include/gen/lib_gzip_gen.h"
@@ -1631,6 +1633,62 @@ static void lib_otlp::fpbuf_LoadStatic() {
         ,{ "dmmeta.fpbuf  field:otlppb.ExportMetricsServiceResponse.partial_success  field_number:1  pb_type:message  packed:N  comment:\"\"" }
         ,{ "dmmeta.fpbuf  field:otlppb.ExportMetricsPartialSuccess.rejected_data_points  field_number:1  pb_type:int64  packed:N  comment:\"\"" }
         ,{ "dmmeta.fpbuf  field:otlppb.ExportMetricsPartialSuccess.error_message  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FileDescriptorSet.file  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FileDescriptorProto.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FileDescriptorProto.package  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FileDescriptorProto.message_type  field_number:4  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FileDescriptorProto.syntax  field_number:12  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.DescriptorProto.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.DescriptorProto.field  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.DescriptorProto.nested_type  field_number:3  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.DescriptorProto.oneof_decl  field_number:8  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.number  field_number:3  pb_type:int32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.label  field_number:4  pb_type:int32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.type  field_number:5  pb_type:int32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.type_name  field_number:6  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.options  field_number:8  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.oneof_index  field_number:9  pb_type:int32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.json_name  field_number:10  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.proto3_optional  field_number:17  pb_type:bool  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldOptions.packed  field_number:2  pb_type:bool  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldOptions.hex  field_number:50001  pb_type:bool  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.OneofDescriptorProto.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.WriteRequest.timeseries  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.WriteRequest.metadata  field_number:3  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.MetricMetadata.type  field_number:1  pb_type:enum  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.MetricMetadata.metric_family_name  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.MetricMetadata.help  field_number:4  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.MetricMetadata.unit  field_number:5  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Sample.value  field_number:1  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Sample.timestamp  field_number:2  pb_type:int64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Exemplar.labels  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Exemplar.value  field_number:2  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Exemplar.timestamp  field_number:3  pb_type:int64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.count_int  field_number:1  pb_type:uint64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.count_float  field_number:2  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.sum  field_number:3  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.schema  field_number:4  pb_type:sint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.zero_threshold  field_number:5  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.zero_count_int  field_number:6  pb_type:uint64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.zero_count_float  field_number:7  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.negative_spans  field_number:8  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.negative_deltas  field_number:9  pb_type:sint64  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.negative_counts  field_number:10  pb_type:double  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.positive_spans  field_number:11  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.positive_deltas  field_number:12  pb_type:sint64  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.positive_counts  field_number:13  pb_type:double  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.reset_hint  field_number:14  pb_type:enum  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.timestamp  field_number:15  pb_type:int64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.custom_values  field_number:16  pb_type:double  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.BucketSpan.offset  field_number:1  pb_type:sint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.BucketSpan.length  field_number:2  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.TimeSeries.labels  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.TimeSeries.samples  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.TimeSeries.exemplars  field_number:3  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.TimeSeries.histograms  field_number:4  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Label.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Label.value  field_number:2  pb_type:string  packed:N  comment:\"\"" }
         ,{NULL}
     };
     (void)data;
@@ -2007,6 +2065,10 @@ static void lib_otlp::fpbufcase_LoadStatic() {
         ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.Metric.summary/data  comment:\"\"" }
         ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.NumberDataPoint.as_double/value  comment:\"\"" }
         ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.NumberDataPoint.as_int/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:prompb.Histogram.count_int/count  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:prompb.Histogram.count_float/count  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:prompb.Histogram.zero_count_int/zero_count  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:prompb.Histogram.zero_count_float/zero_count  comment:\"\"" }
         ,{NULL}
     };
     (void)data;
@@ -2178,6 +2240,26 @@ static void lib_otlp::fpbufsub_LoadStatic() {
         ,{ "pbapidb.fpbufsub  field:otlppb.SummaryDataPoint.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
         ,{ "pbapidb.fpbufsub  field:otlppb.SummaryDataPoint.quantile_values  msg:otlppb.SummaryDataPoint_ValueAtQuantile  rep:Y  comment:\"\"" }
         ,{ "pbapidb.fpbufsub  field:otlppb.TracesData.resource_spans  msg:otlppb.ResourceSpans  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:pbdesc.DescriptorProto.field  msg:pbdesc.FieldDescriptorProto  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:pbdesc.DescriptorProto.nested_type  msg:pbdesc.DescriptorProto  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:pbdesc.DescriptorProto.oneof_decl  msg:pbdesc.OneofDescriptorProto  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:pbdesc.FieldDescriptorProto.options  msg:pbdesc.FieldOptions  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:pbdesc.FileDescriptorProto.message_type  msg:pbdesc.DescriptorProto  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:pbdesc.FileDescriptorSet.file  msg:pbdesc.FileDescriptorProto  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.Exemplar.labels  msg:prompb.Label  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.Histogram.custom_values  msg:\"\"  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.Histogram.negative_counts  msg:\"\"  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.Histogram.negative_deltas  msg:\"\"  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.Histogram.negative_spans  msg:prompb.BucketSpan  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.Histogram.positive_counts  msg:\"\"  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.Histogram.positive_deltas  msg:\"\"  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.Histogram.positive_spans  msg:prompb.BucketSpan  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.TimeSeries.exemplars  msg:prompb.Exemplar  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.TimeSeries.histograms  msg:prompb.Histogram  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.TimeSeries.labels  msg:prompb.Label  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.TimeSeries.samples  msg:prompb.Sample  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.WriteRequest.metadata  msg:prompb.MetricMetadata  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:prompb.WriteRequest.timeseries  msg:prompb.TimeSeries  rep:Y  comment:\"\"" }
         ,{NULL}
     };
     (void)data;
@@ -2945,6 +3027,26 @@ static void lib_otlp::pmaskfld_member_LoadStatic() {
         ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.TimeUnit.pmask/parquet.TimeUnit.millis  comment:\"\"" }
         ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.TimeUnit.pmask/parquet.TimeUnit.nanos  comment:\"\"" }
         ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.VariantType.pmask/parquet.VariantType.specification_version  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.DescriptorProto.pmask/pbdesc.DescriptorProto.name  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldDescriptorProto.pmask/pbdesc.FieldDescriptorProto.json_name  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldDescriptorProto.pmask/pbdesc.FieldDescriptorProto.label  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldDescriptorProto.pmask/pbdesc.FieldDescriptorProto.name  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldDescriptorProto.pmask/pbdesc.FieldDescriptorProto.number  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldDescriptorProto.pmask/pbdesc.FieldDescriptorProto.oneof_index  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldDescriptorProto.pmask/pbdesc.FieldDescriptorProto.options  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldDescriptorProto.pmask/pbdesc.FieldDescriptorProto.proto3_optional  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldDescriptorProto.pmask/pbdesc.FieldDescriptorProto.type  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldDescriptorProto.pmask/pbdesc.FieldDescriptorProto.type_name  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldOptions.pmask/pbdesc.FieldOptions.hex  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FieldOptions.pmask/pbdesc.FieldOptions.packed  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FileDescriptorProto.pmask/pbdesc.FileDescriptorProto.name  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FileDescriptorProto.pmask/pbdesc.FileDescriptorProto.package  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.FileDescriptorProto.pmask/pbdesc.FileDescriptorProto.syntax  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:pbdesc.OneofDescriptorProto.pmask/pbdesc.OneofDescriptorProto.name  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:prompb.Histogram.pmask/prompb.Histogram.count_float  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:prompb.Histogram.pmask/prompb.Histogram.count_int  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:prompb.Histogram.pmask/prompb.Histogram.zero_count_float  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:prompb.Histogram.pmask/prompb.Histogram.zero_count_int  comment:\"\"" }
         ,{NULL}
     };
     (void)data;

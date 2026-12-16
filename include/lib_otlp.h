@@ -185,14 +185,20 @@ namespace lib_otlp { // update-hdr
     // cpp/lib_otlp/split.cpp -- split an export request into requests of a bounded size
     //
 
+    // Return true when a split of an export of SIGNAL with BYTRACE (Split.bytrace) keys its
+    // requests: a trace export grouped by trace; a caller that keys gives up a key's room first.
+    bool SplitKeysQ(lib_otlp::FOtlpsignal &signal, bool bytrace);
+
     // Split PB, the export request of SIGNAL, a row of x2db.otlpsignal, into SPLIT.out: requests
     // of at most SPLIT.limit bytes, each a length-delimited value, which together hold every item
     // of PB that fits one, a metric's data points split across copies of the metric; count each
     // item (data point of a metric) that does not in SPLIT.nreject.  SPLIT.outkey holds each
     // request's key.  With SPLIT.bytrace, a trace export's requests each hold the spans of one
     // trace, keyed by its trace id (SpanTraceKey), the traces in the order the export first names
-    // each; any other export's requests hold its items in order, keyed by none.  Return false when PB does not
-    // decode, or the requests pass lib_otlp::BatchMax; SPLIT.out then holds no complete split.
+    // each; any other export's requests hold its items in order, keyed by none.  Return false, with
+    // SPLIT.error, when a level of PB the split reads does not decode (lib_otlp.bad_export), whatever
+    // an item's size, or the requests pass lib_otlp::BatchMax (lib_otlp.batch_max); SPLIT.out then
+    // holds no complete split.
     // Grouping costs a hash per span and a copy of each resource's and scope's fields per scope.
     bool SplitRequest(algo::memptr pb, lib_otlp::FOtlpsignal &signal, lib_otlp::Split &split);
 }

@@ -1,0 +1,37 @@
+# Values of the kubex2 chart: the controller, its CRD (crds/x2cluster.yaml, which
+# `kubex2 -crd` writes), and the cluster-scoped StorageClasses of csi storage, which every
+# X2Cluster uses.  A cluster is an X2Cluster
+# object, which x2sdk/conf/deploy/eks-cluster.yml writes from a cluster file.
+
+# The x2-server image of the release the clusters run.  kubex2 is a tool of that image,
+# so the controller runs x2topo, x2fs, x2cfg and x2cli of the same build as the nodes.
+image:
+  repository: ""        # <registry>/x2-server
+  tag: ""
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+# Namespace whose X2Clusters kubex2 reconciles; empty: every namespace (a ClusterRole).
+# Whoever may write an X2Cluster may have kubex2 run any workload where kubex2's role
+# reaches, so a set namespace confines that to one namespace (a Role).
+watchNamespace: ""
+
+# Seconds between passes over the clusters.
+resyncSec: 5
+
+# The controller dials every gateway's ctrl port (x2cli node -ssim) to know when a node is
+# up and each gateway answers.  On EKS the pod network reaches the ctrl addresses (CONTRACT.md); a test cluster
+# without that route can run the controller on the host network of a node that holds one.
+hostNetwork: false
+nodeSelector: {}
+tolerations: []
+
+resources:
+  requests: {cpu: 50m, memory: 128Mi}
+
+# csi storage: the StorageClasses <className> (the drives, gp3 at 16000 IOPS and 1000 MiB/s)
+# and <className>-instance (the instance claim, gp3's baseline), for the EBS CSI driver.
+# An X2Cluster names them in spec.storage.className, whose default is this one.
+storage:
+  create: true
+  className: x2-gp3

@@ -47,18 +47,6 @@ double lib_x2s3::RetryDelay(i64 nfail) {
     return 0.5*cap + algo::double_WeakRandom(0.5*cap);
 }
 
-// Value of RESP's header line named NAME, without the name or the colon, or
-// empty when the response carried no such header.
-static tempstr RespHeader(lib_curl::FResponse &resp, algo::strptr name) {
-    tempstr ret;
-    ind_beg(lib_curl::FResponse_headers_curs, header, resp) {
-        if (algo::StartsWithQ(header, tempstr() << name << ":", false)) {
-            ret = algo::Trimmed(algo::ch_RestFrom(header, ch_N(name) + 1));
-        }
-    }ind_end;
-    return ret;
-}
-
 // True when CALL came back as an S3 success.  The body is checked too, because a
 // complete-multipart request can answer 200 and report failure in the body.
 bool lib_x2s3::CallOkQ(lib_curl::FCall &call) {
@@ -477,7 +465,7 @@ static void OnPart(lib_x2s3::FPart &part, lib_curl::FCall &call) {
     algo::strptr step = put ? "put" : "part";
     UploadNoteFail(upload, step, call, ok, lost, refused);
     if (ok) {
-        part.etag = RespHeader(call.resp, "ETag");
+        part.etag = lib_curl::GetHeader(call.resp, "ETag");
         part.landed = true;
         upload.nattempt = 0;
         verblog("lib_x2s3.part"

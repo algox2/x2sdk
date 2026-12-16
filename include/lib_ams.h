@@ -520,13 +520,28 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
     // the host has no such file (the mac fabric, a cgroup v1 kernel).
     i64 OomKillCount();
 
+    // Keep the core that the death of host pid PID left: the crash handler wrote it in
+    // INITDIR/<pid>.core/ (algo::SetupFatalSignals), and a relay moved the directory to its own
+    // pid (ReaperRelay).  Move the file to INITDIR/core.<NAME>, which replaces the core an earlier
+    // incarnation of NAME left, and remove the directory, so the instance keeps one core per name.
+    // Return the kept core's name relative to INITDIR; empty when PID left none.  A NAME that is
+    // empty or holds a slash keeps the directory as written, and the return names the directory.
+    // The handler makes the directory before the kernel decides to write a core (ASan's one-byte
+    // limit and an absolute core_pattern write none there), so a directory with no file is removed
+    // and names nothing.
+    // The directory names the core by the host pid, so a pid namespace (a nested node's) and the
+    // file name core_pattern gives it change nothing; an absolute or piped core_pattern writes no
+    // core here.
+    tempstr KeepCore(strptr initdir, int pid, strptr name);
+
     // Classify the wait STATUS of child PID into BY, the actor that ended it, and REASON, plus the
-    // first line of INITDIR/<pid>.fatal that a fail-stop leaves; the read removes the file, so a
-    // later pid of that number reads no stale cause.  A SIGKILL is the out-of-memory killer's
+    // first line of INITDIR/<pid>.fatal that a fail-stop leaves.  The reap that calls it removes
+    // the file after its records, so a later pid of that number reads no stale cause.  A SIGKILL is the out-of-memory killer's
     // (by:oom) when COUNT (OomKillCount) exceeds BASE, the kills already given to deaths, and the
     // caller adds the kill it takes to BASE; -1 names none.  So N kills label at most N deaths, and
     // a kill that no death reports (a grandchild's) labels at most the next SIGKILL.
-    void DeathCause(strptr initdir, int pid, int status, i64 count, i64 base, cstring &by, cstring &reason);
+    // A death by signal names CORE, the name KeepCore returned for the core it kept, relative to INITDIR.
+    void DeathCause(strptr initdir, int pid, int status, i64 count, i64 base, strptr core, cstring &by, cstring &reason);
 
     // A segment's name belongs to the proc its grp id names, and only that proc's
     // death retires the name (ShmRetire, which leaves a tombstone for a late reader).

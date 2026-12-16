@@ -44,13 +44,9 @@ granted.
 <a href="#sample-output"></a>
 ```
 ls /public
-from       flags  path            target  owner  comment
-x2mon-0-0  srw    /public/anon            root
-x2mon-0-0  srw    /public/anon2           root
-x2mon-0-0  srw    /public/imdb            root
-x2mon-0-0  drwct  /public/synth           root   Rooms of the samp_synth demo; a visitor creates them, as anon or as ui
-x2mon-0-0  srw    /public/test-0          root
-x2mon-0-0  srw    /public/test-1          root
+from       flags  path          target  owner  comment
+x2mon-0-0  srw    /public/anon          root
+x2mon-0-0  srw    /public/imdb          root
 ```
 
 ### REST endpoint

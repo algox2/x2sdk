@@ -114,7 +114,8 @@ Coming soon: the figures of a cluster of more than four nodes, which no sample m
 
 x2topo prints each node's memory in its `x2db.x2node` row: `memmb`, the memory of
 the node's processes, `hugemb`, the part of it in huge pages, and `shmmb`, the
-shared memory between them.
+shared memory between them.  Only a `perf: Y` cluster keeps its heaps in huge
+pages, so a node of a cluster without perf has a `hugemb` near 0.
 
 ```bash
 x2topo -cfg:aws-amd64-4p -check | grep '^x2db.x2node' | head -1
@@ -124,26 +125,25 @@ x2topo -cfg:aws-amd64-4p -check | grep '^x2db.x2node' | head -1
 x2db.x2node  x2node:aws-amd64-4p.node-0  memmb:34458  hugemb:34458  shmmb:13665  ...
 ```
 
-A node of `aws-amd64-4` reads `memmb:11386` and `shmmb:355`.  The caches make most
+A node of `aws-amd64-4` reads `memmb:7210` and `shmmb:355`.  The caches make most
 of it: `rxcachemb`, the record cache of the node's txns; `cmtcachemb`, each
 committer's; `boardmb`, the shared-memory part of the record cache; and `dedupmb`.
 `maxpayload` grows every lane and so `shmmb`
 ([Size the record allowance](/txt/x2sdk/guides/cluster.md#size-the-record-allowance)).
 
-A host holds its nodes' `memmb` and `shmmb` plus 1 GB for itself.  x2topo checks
-that when the tree states the memory of the host type, in an `x2rdb.hwmodel` row,
-and cuts the caches to the largest share that fits, `cachepct`.  The SDK states no
-host type, so add the row of yours:
+A host holds its nodes' `memmb` and `shmmb` plus 1 GB for itself.  The cluster
+file states each host's RAM in GiB as `memgb`, beside `hostsize`: `memgb: 8` for
+c7a.xlarge, 128 for r8a.4xlarge.  x2topo checks the nodes against it, and cuts the
+caches to the largest share that fits, `cachepct`: `aws-amd64-4` on 8 GB hosts
+runs at `cachepct:37`.  A host with no `memgb`, in the file or in an
+`x2rdb.hwmodel` row of the inventory, is refused as `x2topo.hostram`.  The deploy
+holds the figure to the live host: it stops when a host's MemTotal lies outside
+90% to 100% of its `memgb`, before a node starts.  Change `memgb` with `hostsize`.
 
-```bash
-acr -insert -write <<'EOF'
-x2rdb.hwmodel  hwmodel:r8a.4xlarge/ec2  vcpu:16  memgb:128
-EOF
-```
-
-With 128 GB the 4p nodes keep every cache whole, `cachepct:100`.  The same file on
-a 32 GB host cuts the caches to 66%, to `memmb:23924` and `shmmb:9318`.  On an 8 GB
-host the caches cannot shrink enough, and the check refuses:
+With 128 GB, r8a.4xlarge, the 4p nodes keep every cache whole, `cachepct:100`.
+The same file on a 32 GB host, m7a.2xlarge with `memgb: 32`, cuts the caches to 66%, to
+`memmb:23924` and `shmmb:9318`.  On an 8 GB host, c7a.xlarge with `memgb: 8`,
+the caches cannot shrink enough, and the check refuses:
 
 ```
 x2topo.check  topo:aws-amd64-4p  comment:'x2topo.hostmem  host:aws-amd64-4p.h1  hwlimit:host  x2node:aws-amd64-4p.node-0  demand_mb:8847  capacity_mb:8589  comment:"the memmb and shmmb of the x2 nodes plus the host reserve exceed their memory even with the caches cut to cachepct; use a larger host or hwlimit, or fewer processes a node"'
@@ -332,4 +332,4 @@ and check, for a node host:
 
 Then `x2sdk/conf/tofu/capacity.sh` finds the zones that can start every machine of
 the cluster, and the deploy makes them
-([Make the machines](/txt/x2sdk/guides/deploy.md#make-the-machines)).
+([Make the ssh key and check the capacity](/txt/x2sdk/guides/deploy.md#make-the-ssh-key-and-check-the-capacity)).

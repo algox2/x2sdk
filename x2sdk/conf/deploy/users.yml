@@ -19,11 +19,6 @@
 
 - name: Make {{ user.name }} and keep its token
   vars:
-    x2exec:
-      docker: docker exec -i x2-{{ cluster }}
-      podman: podman exec -i x2-{{ cluster }}
-      kubelet: crictl exec -i $(crictl ps -q --name '^x2-{{ cluster }}$')
-      native: cd {{ x2_native }} &&
     x2cli: env X2INITDIR=/instance bin/x2cli -r -gw:first
   block:
     # the node may still be starting, so a refused dial is asked again; the answer

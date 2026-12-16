@@ -3272,13 +3272,16 @@ void atf_comp::comptest_amc_PbufRepeatedPmask() {
 // each field takes.
 // A singular field decodes into its own member.  Under pb_type message that member
 // holds the earlier occurrence, so the nested decoder merges into it (pbt.Msg.bare
-// and .sub).  A pmask member decodes in place and the decoder marks it present
-// (.opt, .sub); storing through Set would copy the value on every occurrence.
+// and .sub).  .bare and .computed carry no presence bit, so a dmmeta.fpbufalways row
+// declares each always written (amc.pbuf_presence refuses one without).  A pmask
+// member decodes in place and the decoder marks it present (.opt, .sub); storing through Set would copy the value on every occurrence.
 // Shapes with no member to decode into pay for a temporary: .slice (bitfld
 // accessors), .netval (byte-swapping pair) and .cond (Set moves the record between
 // fcond lists).  Only .computed seeds its temporary from the current value, because
 // it is both accessor-routed and a message, so Get is the merge's only way to see
-// the earlier occurrence.  pbt.Rep appends through Alloc in every branch.
+// the earlier occurrence.  pbt.Rep appends through Alloc in every branch, and
+// removes the element again when its decode fails.  Each store and presence mark
+// waits for a good decode.
 void atf_comp::comptest_amc_PbufStore() {
     atf_comp::FProc &proc = atf_comp::ProcStart("$bindir/amc -in_dir:- -out_dir: -report:N 'pbt.Msg..PbufDecode|pbt.Rep..PbufDecode' < <(cat test/amc/bootstrap.ssim -)");
     atf_comp::ProcWrite(proc, "dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''");
@@ -3331,6 +3334,8 @@ void atf_comp::comptest_amc_PbufStore() {
     atf_comp::ProcWrite(proc, "dmmeta.fpbuf  field:pbt.Msg.netval  field_number:6  pb_type:uint32  packed:N  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.fpbuf  field:pbt.Msg.computed  field_number:7  pb_type:message  packed:N  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.fpbuf  field:pbt.Msg.cond  field_number:8  pb_type:bool  packed:N  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fpbufalways  field:pbt.Msg.bare  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fpbufalways  field:pbt.Msg.computed  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:pbt.Rep  comment:\"the repeated controls: every occurrence appends through Alloc\"");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Rep.pmask  arg:u32  reftype:Val  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.pmaskfld  field:pbt.Rep.pmask  filter_print:N  comment:''");
@@ -3955,6 +3960,50 @@ void atf_comp::comptest_amc_BadPbufSyntax() {
     atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Unset.val  arg:u32  reftype:Val  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.cpbuf  ctype:pbt.Unset  syntax:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.fpbuf  field:pbt.Unset.val  field_number:1  pb_type:uint32  packed:N  comment:''");
+    atf_comp::ProcWriteEof(proc);
+}
+
+// Give amc four singular pb_type:message fields and one repeated one, and check that
+// amc reports amc.pbuf_presence for the one the encoder could not leave off the wire.
+// An empty submessage is still bytes, so only a presence bit tells the encoder that a
+// submessage is unset.  pbt.Msg.bare has none, and an unset one would go out as a
+// present empty submessage.  The controls draw no report: .masked is a member of a
+// pmask, .always is named by dmmeta.fpbufalways, .items is repeated, and pbt.All.sub
+// sits on a pmask with no member rows, which takes every field of its ctype.
+void atf_comp::comptest_amc_BadPbufPresence() {
+    atf_comp::FProc &proc = atf_comp::ProcStart("$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)");
+    atf_comp::ProcWrite(proc, "dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.pack  ctype:u32  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.FDb.malloc  arg:u8  reftype:Malloc  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.ns  ns:pbt  nstype:protocol  license:GPL  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.nscpp  ns:pbt  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:pbt.Sub  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Sub.val  arg:u32  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cpbuf  ctype:pbt.Sub  syntax:proto3  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fpbuf  field:pbt.Sub.val  field_number:1  pb_type:uint32  packed:N  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:pbt.Msg  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.pmask  arg:u32  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.pmaskfld  field:pbt.Msg.pmask  filter_print:N  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.bare  arg:pbt.Sub  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.masked  arg:pbt.Sub  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.pmaskfld_member  pmaskfld_member:pbt.Msg.pmask/pbt.Msg.masked  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.always  arg:pbt.Sub  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.items  arg:pbt.Sub  reftype:Tary  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.tary  field:pbt.Msg.items  aliased:N  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cpbuf  ctype:pbt.Msg  syntax:proto3  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fpbuf  field:pbt.Msg.bare  field_number:1  pb_type:message  packed:N  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fpbuf  field:pbt.Msg.masked  field_number:2  pb_type:message  packed:N  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fpbuf  field:pbt.Msg.always  field_number:3  pb_type:message  packed:N  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fpbuf  field:pbt.Msg.items  field_number:4  pb_type:message  packed:N  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fpbufalways  field:pbt.Msg.always  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:pbt.All  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.All.pmask  arg:u32  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.pmaskfld  field:pbt.All.pmask  filter_print:N  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.All.sub  arg:pbt.Sub  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cpbuf  ctype:pbt.All  syntax:proto3  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fpbuf  field:pbt.All.sub  field_number:1  pb_type:message  packed:N  comment:''");
     atf_comp::ProcWriteEof(proc);
 }
 

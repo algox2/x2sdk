@@ -182,17 +182,18 @@ static void LoadHelpFile(algo::strptr path, algo::strptr qualifier) {
 }
 
 // Return the help text amc generated for NAME in C++ namespace QUALIFIER, or empty.  The
-// first ask reads cpp/gen/<QUALIFIER>_gen.cpp, then cpp/gen/<QUALIFIER>_gen_2.cpp and on
-// while dev.gitfile lists the next one: amc splits a namespace with dmmeta.nscpp.ncpp above 1
-// into files numbered from 2 without a gap.
+// first ask reads cpp/gen/<QUALIFIER>_gen.cpp, then cpp/gen/<QUALIFIER>_gen_<prefix>.cpp for
+// each split point of the namespace (dmmeta.cppsplit), where amc puts the ctypes from that
+// prefix on.
 algo::strptr abt_md::GetHelp(algo::strptr qualifier, algo::strptr name) {
     if (!abt_md::ind_helpfile_Find(qualifier)) {
         abt_md::ind_helpfile_GetOrCreate(qualifier);
         LoadHelpFile(tempstr() << "cpp/gen/" << qualifier << "_gen.cpp", qualifier);
-        tempstr path(tempstr() << "cpp/gen/" << qualifier << "_gen_2.cpp");
-        for (int k = 3; abt_md::ind_gitfile_Find(path); k++) {
-            LoadHelpFile(path, qualifier);
-            path = tempstr() << "cpp/gen/" << qualifier << "_gen_" << k << ".cpp";
+        abt_md::FNs *ns = abt_md::ind_ns_Find(qualifier);
+        if (ns) {
+            ind_beg(abt_md::ns_c_cppsplit_curs, cppsplit, *ns) {
+                LoadHelpFile(tempstr() << "cpp/gen/" << qualifier << "_gen_" << prefix_Get(cppsplit) << ".cpp", qualifier);
+            }ind_end;
         }
     }
     abt_md::FHelp *help = abt_md::ind_help_Find(tempstr() << qualifier << "." << name);

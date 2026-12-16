@@ -11,7 +11,9 @@ team's directories and streams, users and roles.  The rules themselves are in
 
 Run each `x2cli` block as root (`x2cli -r`) unless the step names another user.
 The deploy prints the line that reaches each node
-([Deploy the cluster](/txt/x2sdk/guides/deploy.md#deploy-the-cluster)).
+([Deploy the cluster](/txt/x2sdk/guides/deploy-ssh.md#deploy-the-cluster) on the ssh
+target, [Reach the cluster from outside its VPC](/txt/x2sdk/guides/deploy.md#reach-the-cluster-from-outside-its-vpc)
+on both).
 
 ### What a new cluster allows
 <a href="#what-a-new-cluster-allows"></a>
@@ -22,7 +24,7 @@ Each principal comes from the cluster's genesis:
 | `root`    | the operator; passes every rule |
 | `anon`    | every connection that has not logged in |
 | `all`     | the role every user belongs to, `anon` included |
-| `ui`      | the console's read-only principal |
+| `ui`      | the principal of the console's sign-in link |
 | `bench`   | the benchmark tools; disabled until root enables it |
 | `admin`   | the role that holds every command capability |
 | `auditor` | the role that reads the audit stream |
@@ -33,28 +35,22 @@ These are the rules that genesis writes outside `/sys`:
 
 ```ssim
 inline-command: acr 'x2db.acl:(,|/[a-rt-z])%' -report:N | ssimfilt -t -field:acl -field:perm
-ACL               PERM
-,all              +r
-,root             +rwc
-/cut,all          +rwc
-/cut,ui           -wc
-/cut/nats,all     -c
-/cut/nats,root    +rwc
-/dev,all          +rw
-/dev,ui           -w
-/group,all        +r
-/home,all         -wc
-/home,root        +rwc
-/nats,all         +rwc
-/nats,ui          -wc
-/public,all       +rwc
-/public,ui        -wc
-/public/synth,ui  +rwc
-/topic,all        +rwc
-/topic,ui         -wc
-/tty,all          +c-rw
-/txn,all          +w
-/var,all          -rwc
+ACL             PERM
+,all            +r
+,root           +rwc
+/cut,all        +rwc
+/cut/nats,all   -c
+/cut/nats,root  +rwc
+/dev,all        +rw
+/group,all      +r
+/home,all       -wc
+/home,root      +rwc
+/nats,all       +rwc
+/public,all     +rwc
+/topic,all      +rwc
+/tty,all        +c-rw
+/txn,all        +w
+/var,all        -rwc
 
 ```
 
@@ -62,8 +58,8 @@ A rule's key is `<path>,<principal>`, and the path of the first two rows is the
 root of the tree.  `,all +r` lets every user read every stream outside `/sys`,
 and `anon` is a user.  `/public`, `/topic`, `/nats` and `/cut` grant `all`
 read, write and create, so a client that has not logged in can make streams
-and Kafka topics there.  The rows that name `ui` take write
-back from the console, so it only reads.
+and Kafka topics there.  The console's `ui` principal writes them as
+every other user does.
 
 Under `/sys`, genesis closes the tree and grants back what a client needs to
 see: the alarms, the list of capabilities, the schemas and the partition
@@ -116,19 +112,25 @@ reaches the cluster.
 
 ### The network fence
 <a href="#the-network-fence"></a>
-`admin_cidr` and the VPC reach every port of every machine: ssh, each
-gateway and the console
-([Make the machines](/txt/x2sdk/guides/deploy.md#make-the-machines)).  Give
-`admin_cidr` the addresses of your own hosts and nothing wider.
+`admin_cidr` and the VPC reach every port of every machine's ctrl and ext
+addresses: ssh, each gateway and the console
+([Reach the cluster from outside its VPC](/txt/x2sdk/guides/deploy.md#reach-the-cluster-from-outside-its-vpc)).  Give
+`admin_cidr` the addresses of your own hosts and nothing wider.  Only the int
+addresses reach an int address: a node admits a peer there by its address and
+the cluster cookie.
 
 - x2cli sends a token in cleartext only to its own host, so reach a node
-  through the ssh tunnel that the deploy prints.
+  through an ssh tunnel: `deploy.yml` prints the line on the ssh target, and the
+  same line serves the eks target
+  ([Reach the cluster from outside its VPC](/txt/x2sdk/guides/deploy.md#reach-the-cluster-from-outside-its-vpc)).
 - The console ([Serving and using the UI](/txt/x2sdk/guides/ui.md)) serves plain HTTP.  A token pasted into it crosses the network
   in cleartext, so open the console only from a network you trust or through
-  an ssh tunnel.
+  an ssh tunnel; on the eks target, where the console runs on the pod network,
+  through `kubectl port-forward`
+  ([The console](/txt/x2sdk/guides/deploy-eks.md#the-console)).
 - The console passes a browser that holds no token to the gateways as `anon`.
   The console port therefore opens the gateways to every address that reaches
-  it ([Deploy the cluster](/txt/x2sdk/guides/deploy.md#deploy-the-cluster)).
+  it ([Deploy the cluster](/txt/x2sdk/guides/deploy-ssh.md#deploy-the-cluster)).
 
 ### TLS
 <a href="#tls"></a>
@@ -292,6 +294,12 @@ acl /sys/txn -addperm:anon:-r
 
 A client that has not logged in then lists nothing and reads nothing, and the
 console shows nothing until its reader signs in.
+
+The `ui` principal of the console's sign-in link, whose token the playbook
+prints, holds what `all` holds, so these rows leave it writing `/public`,
+`/topic`, `/nats`, `/cut` and `/dev`.  Take write and create from `all` there
+and grant them back to the roles that write
+([Deploy the cluster](/txt/x2sdk/guides/deploy-ssh.md#deploy-the-cluster)).
 
 To keep users apart from one another, delete the root's read grant:
 

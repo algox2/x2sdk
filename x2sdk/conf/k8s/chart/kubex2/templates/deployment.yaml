@@ -1,0 +1,59 @@
+{{- /*
+One replica: kubex2 holds no lease yet, so a second one would race the first.  It runs as
+x2usr in the release directory of the x2-server image, where the x2 tools it runs are
+(bin/x2topo, bin/x2fs, bin/x2cfg, bin/x2cli).  Genesis works in /work, a memory emptyDir:
+the instance and its tokens pass through there and nowhere else.
+*/ -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubex2
+  namespace: {{ .Release.Namespace }}
+  labels: {app.kubernetes.io/name: kubex2, app.kubernetes.io/instance: {{ .Release.Name }}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: kubex2, app.kubernetes.io/instance: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: kubex2, app.kubernetes.io/instance: {{ .Release.Name }}}
+    spec:
+      serviceAccountName: kubex2
+      {{- if .Values.hostNetwork }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, runAsNonRoot: true}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: kubex2
+          image: {{ required "set image.repository" .Values.image.repository }}:{{ required "set image.tag" .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - bin/kubex2
+            - -resync:{{ .Values.resyncSec }}
+            - -workdir:/work
+            {{- with .Values.watchNamespace }}
+            - -ns:{{ . }}
+            {{- end }}
+          env:
+            - {name: HOME, value: /work}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+      volumes:
+        - name: work
+          emptyDir: {medium: Memory, sizeLimit: 256Mi}

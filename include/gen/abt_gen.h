@@ -134,7 +134,6 @@ namespace abt { struct _db_zs_srcfile_read_curs; }
 namespace abt { struct _db_targsyslib_curs; }
 namespace abt { struct _db_syslib_curs; }
 namespace abt { struct _db_include_curs; }
-namespace abt { struct _db_sysincl_curs; }
 namespace abt { struct _db_zs_origsel_target_curs; }
 namespace abt { struct _db_ns_curs; }
 namespace abt { struct _db_filestat_curs; }
@@ -450,9 +449,7 @@ struct FDb { // abt.FDb: In-memory database for abt
     abt::FInclude**       ind_include_buckets_elems;       // pointer to bucket array
     i32                   ind_include_buckets_n;           // number of elements in bucket array
     i32                   ind_include_n;                   // number of elements in the hash table
-    algo::cstring*        sysincl_elems;                   // pointer to elements
-    u64                   sysincl_n;                       // number of elements in array
-    u64                   sysincl_max;                     // max. capacity of array before realloc
+    algo::StringAry       sysincl;                         // Array of system include dirs to try
     abt::FTarget*         zs_origsel_target_head;          // zero-terminated singly linked list
     abt::FTarget*         zs_origsel_target_tail;          // pointer to last element
     abt::FNs*             ns_lary[36];                     // level array
@@ -1473,87 +1470,6 @@ void                 ind_include_Reserve(int n) __attribute__((nothrow));
 // func:abt.FDb.ind_include.AbsReserve
 void                 ind_include_AbsReserve(int n) __attribute__((nothrow));
 
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:abt.FDb.sysincl.Addary
-algo::aryptr<algo::cstring> sysincl_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:abt.FDb.sysincl.Alloc
-algo::cstring&       sysincl_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:abt.FDb.sysincl.AllocAt
-algo::cstring&       sysincl_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:abt.FDb.sysincl.AllocN
-algo::aryptr<algo::cstring> sysincl_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:abt.FDb.sysincl.AllocNAt
-algo::aryptr<algo::cstring> sysincl_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:abt.FDb.sysincl.EmptyQ
-inline bool          sysincl_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:abt.FDb.sysincl.Find
-inline algo::cstring* sysincl_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:abt.FDb.sysincl.Getary
-inline algo::aryptr<algo::cstring> sysincl_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:abt.FDb.sysincl.Last
-inline algo::cstring* sysincl_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:abt.FDb.sysincl.Max
-inline i64           sysincl_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:abt.FDb.sysincl.N
-inline i64           sysincl_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:abt.FDb.sysincl.Remove
-void                 sysincl_Remove(u64 i) __attribute__((nothrow));
-// func:abt.FDb.sysincl.RemoveAll
-void                 sysincl_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:abt.FDb.sysincl.RemoveLast
-void                 sysincl_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:abt.FDb.sysincl.Reserve
-inline void          sysincl_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:abt.FDb.sysincl.AbsReserve
-void                 sysincl_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:abt.FDb.sysincl.qFind
-inline algo::cstring& sysincl_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:abt.FDb.sysincl.qLast
-inline algo::cstring& sysincl_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:abt.FDb.sysincl.rowid_Get
-inline u64           sysincl_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:abt.FDb.sysincl.AllocNVal
-algo::aryptr<algo::cstring> sysincl_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:abt.FDb.sysincl.ReadStrptrMaybe
-bool                 sysincl_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:abt.FDb.sysincl.Insary
-void                 sysincl_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:abt.FDb.sysincl.RemRegion
-void                 sysincl_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
-
 // Return true if index is empty
 // func:abt.FDb.zs_origsel_target.EmptyQ
 inline bool          zs_origsel_target_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
@@ -2117,17 +2033,6 @@ inline void          _db_include_curs_Next(_db_include_curs &curs) __attribute__
 // item access
 // func:abt.FDb.include_curs.Access
 inline abt::FInclude& _db_include_curs_Access(_db_include_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:abt.FDb.sysincl_curs.Next
-inline void          _db_sysincl_curs_Next(_db_sysincl_curs &curs) __attribute__((nothrow));
-// func:abt.FDb.sysincl_curs.Reset
-inline void          _db_sysincl_curs_Reset(_db_sysincl_curs &curs, abt::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:abt.FDb.sysincl_curs.ValidQ
-inline bool          _db_sysincl_curs_ValidQ(_db_sysincl_curs &curs) __attribute__((nothrow));
-// item access
-// func:abt.FDb.sysincl_curs.Access
-inline algo::cstring& _db_sysincl_curs_Access(_db_sysincl_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:abt.FDb.zs_origsel_target_curs.Reset
 inline void          _db_zs_origsel_target_curs_Reset(_db_zs_origsel_target_curs &curs, abt::FDb &parent) __attribute__((nothrow));
@@ -3625,15 +3530,6 @@ struct _db_include_curs {// cursor
     abt::FDb *parent;
     i64 index;
     _db_include_curs(){ parent=NULL; index=0; }
-};
-
-
-struct _db_sysincl_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_sysincl_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

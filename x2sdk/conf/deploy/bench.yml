@@ -15,18 +15,19 @@
 #
 # x2bench runs where Ansible runs.  It reads the worker hosts from the
 # instance's data/atfdb/benchhost.ssim, and starts each worker with
-# `ssh <user>@<host> bash`, writing the worker's command to its stdin.
+# `ssh <user>@<host> bash -c '<command>'`, holding the session's stdin open
+# so that the worker ends when x2bench does.
 #
 # The workers' host keys are in the instance's known_hosts, which deploy.yml
-# wrote from the OpenTofu output, workers included.  Every ssh the run opens,
-# Ansible's, the tunnel's and x2bench's, only reads the file and checks the key
-# strictly; the run writes nothing under ~/.ssh but the login key, made only
+# (eks-instance.yml on the eks target) wrote from the OpenTofu output, workers
+# included.  Every ssh the run opens, Ansible's, the tunnel's and x2bench's,
+# only reads the file and checks the key strictly; the run writes nothing under ~/.ssh but the login key, made only
 # when there is none.
 #
 # 1. Locally: check that known_hosts holds each worker, write benchhost.ssim,
 #    one row per worker, and make the ssh key x2bench logs in with.
-# 2. On each worker: podman, the interfaces, and the stock x2-server image run
-#    as a container of the bench file's user, with the instance mounted.  The
+# 2. On each worker: podman, the interfaces, the TSC rate (x2tune), and the stock
+#    x2-server image run as a container of the bench file's user, with the instance mounted.  The
 #    user's login with x2bench's key is forced into that container, so the
 #    worker's command runs in the container's release.
 # 3. Locally: open an ssh tunnel from a free local port to the first node's
@@ -66,7 +67,7 @@
       ansible.builtin.assert:
         that: missing | length == 0
         fail_msg: >-
-          bench.no_hostkey  workers:{{ missing | join(',') }}  file:{{ known_hosts }}  comment:'run deploy.yml -e cluster={{ cluster }} again after tofu apply -var bench={{ bench }}, which records the host key of each machine'
+          bench.no_hostkey  workers:{{ missing | join(',') }}  file:{{ known_hosts }}  comment:'run deploy.yml (eks-instance.yml on the eks target) -e cluster={{ cluster }} again after tofu apply -var bench={{ bench }}, which records the host key of each machine'
       vars:
         missing: "{{ workerkeys.results | rejectattr('rc', 'equalto', 0) | map(attribute='item') | list }}"
 
@@ -144,6 +145,23 @@
         owner: "{{ x2_user }}"
         mode: preserve
 
+    # A worker times its load on the TSC, so x2tune states the rate in
+    # /etc/x2.d/tscfreq_khz, which the worker container mounts, as it does on a
+    # node's host; root's runtime runs it, with the image host-podman.yml pulled.
+    - name: State the TSC rate for the workers
+      ansible.builtin.include_tasks: run-{{ host_runtime }}.yml
+      vars:
+        ctr:
+          name: x2tune
+          image: "{{ x2_image }}"
+          user: root
+          privileged: true
+          once: true
+          volumes:
+            - /etc/x2.d:/etc/x2.d
+            - "{{ hostdir }}:/instance:ro"
+          command: bin/x2tune -tuneparam:tscfreq -in:/instance/x2tune.ssim
+
     # on stdin, as host-podman.yml logs in, so the token is on no command line
     - name: Log in to the image's registry for the user
       ansible.builtin.command:
@@ -202,17 +220,23 @@
       become_user: "{{ x2_user }}"
       when: not podman
 
-    # The login of x2bench's key runs bash in the container, as the container's
-    # root, which owns the files the user owns on the host; with the native
-    # runtime, bash in the user's copy of the release, as the user.
+    # The login of x2bench's key runs the command x2bench sent in the container,
+    # as the container's root, which owns the files the user owns on the host;
+    # with the native runtime, in the user's copy of the release, as the user.
+    # sshd puts the command in SSH_ORIGINAL_COMMAND and runs the forced command
+    # with the login shell, which passes it whole to bash -c.  The stdin stays
+    # x2bench's (podman exec -i), so the worker ends at its EOF.  Inside
+    # command="...", authorized_keys takes a quote as \".
     - name: Force the login of x2bench's key into the container
       ansible.posix.authorized_key:
         user: "{{ x2_user }}"
         key: "{{ pubkey }}"
         key_options: >-
-          command="{{ 'podman exec -i --user root -w /home/x2usr/release x2-bench bash' if podman
-          else 'cd ' ~ user_release ~ ' && X2INITDIR=' ~ hostdir ~ ' exec bash' }}",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty
+          command="{{ ('podman exec -i --user root -w /home/x2usr/release x2-bench ' if podman
+          else 'cd ' ~ user_release ~ ' && X2INITDIR=' ~ hostdir ~ ' exec ') ~ run_original }}",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty
         exclusive: true
+      vars:
+        run_original: 'bash -c \"$SSH_ORIGINAL_COMMAND\"'
 
 - name: Run the benchmark
   hosts: localhost

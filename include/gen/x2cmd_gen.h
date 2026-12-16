@@ -85,6 +85,7 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_max_fire
     ,x2cmd_FieldId_every
     ,x2cmd_FieldId_periodsec
+    ,x2cmd_FieldId_forsec
     ,x2cmd_FieldId_when
     ,x2cmd_FieldId_faultpt
     ,x2cmd_FieldId_mc
@@ -252,7 +253,7 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_value
 };
 
-enum { x2cmd_FieldIdEnum_N = 223 };
+enum { x2cmd_FieldIdEnum_N = 224 };
 
 namespace x2cmd { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -1218,6 +1219,7 @@ struct fault { // x2cmd.fault: Make one IO call site misbehave on purpose, for a
     u32                max_fire;    //   0  (with -create) Firings per object before the fault goes dormant; 0 = no limit
     u32                every;       //   1  (with -create) Fire on every Nth matching event
     double             periodsec;   //   0  (with -create) Re-arm and fire again every this many seconds; 0 = never
+    double             forsec;      //   0  (with -create) Stop firing this many seconds after the row applies; 0 = no limit
     algo::cstring      when;        //   ""  (with -create) Tuple of attr:regx pairs the event must match
     algo::cstring      comment;     //   ""  (with -create) Why the fault stands
     bool               faultpt;     //   false  Show the fault points, their actions, and whether this build admits each

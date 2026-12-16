@@ -41,6 +41,8 @@
 #include "include/gen/dev_gen.inl.h"
 #include "include/gen/ams_gen.h"
 #include "include/gen/ams_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -78,6 +80,7 @@
 algo_lib::FDb     algo_lib::_db;      // dependency found via dev.targdep
 lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
 lib_pb::FDb       lib_pb::_db;        // dependency found via dev.targdep
+lib_prot::FDb     lib_prot::_db;      // dependency found via dev.targdep
 lib_ams::FDb      lib_ams::_db;       // dependency found via dev.targdep
 lib_cred::FDb     lib_cred::_db;      // dependency found via dev.targdep
 lib_curl::FDb     lib_curl::_db;      // dependency found via dev.targdep
@@ -108,6 +111,12 @@ namespace x2bench { // gen:ns_print_proto
     // Load statically available data into tables, register tables and database.
     // func:x2bench.FDb._db.InitReflection
     static void          InitReflection();
+    // func:x2bench.FDb.toponetstackvar.InputMaybe
+    static bool          toponetstackvar_InputMaybe(x2db::Toponetstackvar &elem) __attribute__((nothrow));
+    // func:x2bench.FDb.netstackvar.InputMaybe
+    static bool          netstackvar_InputMaybe(x2db::Netstackvar &elem) __attribute__((nothrow));
+    // func:x2bench.FDb.netstack.InputMaybe
+    static bool          netstack_InputMaybe(x2db::Netstack &elem) __attribute__((nothrow));
     // Swap values elem_a and elem_b
     // func:x2bench.FDb.c_roster.Swap
     inline static void   c_roster_Swap(x2bench::FChild* &elem_a, x2bench::FChild* &elem_b) __attribute__((nothrow));
@@ -1511,7 +1520,7 @@ static void x2bench::InitReflection() {
 
     // -- load signatures of existing dispatches --
     algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'x2bench.In'  signature:'84a365c09c55946669306ee2d2a40bc063e2c880'");
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'x2bench.Input'  signature:'66a233e258bd1364b275532b46ed580f768bcf27'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'x2bench.Input'  signature:'eb0ef663b0e96d873f2604ac6622162335fd52a2'");
     algo_lib::step_call_qFind(62) = lib_ams::cd_fdin_eof_Call; // fstep:lib_ams.FDb.cd_fdin_eof
     algo_lib::step_call_qFind(63) = lib_curl::zd_call_data_Call; // fstep:lib_curl.FDb.zd_call_data
 }
@@ -1524,6 +1533,24 @@ bool x2bench::InsertStrptrMaybe(algo::strptr str) {
     x2bench::TableId table_id(-1);
     value_SetStrptrMaybe(table_id, algo::GetTypeTag(str));
     switch (value_GetEnum(table_id)) {
+        case x2bench_TableId_x2db_Toponetstackvar: { // finput:x2bench.FDb.toponetstackvar
+            x2db::Toponetstackvar elem;
+            retval = x2db::Toponetstackvar_ReadStrptrMaybe(elem, str);
+            retval = retval && toponetstackvar_InputMaybe(elem);
+            break;
+        }
+        case x2bench_TableId_x2db_Netstackvar: { // finput:x2bench.FDb.netstackvar
+            x2db::Netstackvar elem;
+            retval = x2db::Netstackvar_ReadStrptrMaybe(elem, str);
+            retval = retval && netstackvar_InputMaybe(elem);
+            break;
+        }
+        case x2bench_TableId_x2db_Netstack: { // finput:x2bench.FDb.netstack
+            x2db::Netstack elem;
+            retval = x2db::Netstack_ReadStrptrMaybe(elem, str);
+            retval = retval && netstack_InputMaybe(elem);
+            break;
+        }
         case x2bench_TableId_atfdb_Benchtest: { // finput:x2bench.FDb.benchtest
             atfdb::Benchtest elem;
             retval = atfdb::Benchtest_ReadStrptrMaybe(elem, str);
@@ -1608,7 +1635,10 @@ bool x2bench::LoadTuplesMaybe(algo::strptr root, bool recursive) {
     } else if (root == "-") {
         retval = x2bench::LoadTuplesFd(algo::Fildes(0),"(stdin)",recursive);
     } else if (DirectoryQ(root)) {
+        retval = retval && x2bench::LoadTuplesFile(algo::SsimFname(root,"x2db.netstack"),recursive);
+        retval = retval && x2bench::LoadTuplesFile(algo::SsimFname(root,"x2db.toponetstackvar"),recursive);
         retval = retval && x2bench::LoadTuplesFile(algo::SsimFname(root,"x2db.tlsconf"),recursive);
+        retval = retval && x2bench::LoadTuplesFile(algo::SsimFname(root,"x2db.netstackvar"),recursive);
         retval = retval && x2bench::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispsigcheck"),recursive);
         retval = retval && x2bench::LoadTuplesFile(algo::SsimFname(root,"dev.netprotocarrier"),recursive);
         retval = retval && x2bench::LoadTuplesFile(algo::SsimFname(root,"atfdb.impl"),recursive);
@@ -1727,6 +1757,24 @@ bool x2bench::RemoveStrptrMaybe(algo::strptr str) {
     x2bench::TableId table_id(-1);
     value_SetStrptrMaybe(table_id, algo::GetTypeTag(str));
     switch (value_GetEnum(table_id)) {
+        case x2bench_TableId_x2db_Toponetstackvar: { // finput:x2bench.FDb.toponetstackvar
+            // finput x2bench.FDb.toponetstackvar: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case x2bench_TableId_x2db_Netstackvar: { // finput:x2bench.FDb.netstackvar
+            // finput x2bench.FDb.netstackvar: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case x2bench_TableId_x2db_Netstack: { // finput:x2bench.FDb.netstack
+            // finput x2bench.FDb.netstack: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
         case x2bench_TableId_atfdb_Benchtest: { // finput:x2bench.FDb.benchtest
             // finput x2bench.FDb.benchtest: random delete unsupported
             // (need reftype del:Y plus a Thash on the pkey)
@@ -2019,6 +2067,454 @@ void x2bench::ind_stream_AbsReserve(int n) {
         _db.ind_stream_buckets_elems = new_buckets;
         _db.ind_stream_buckets_n = new_nbuckets;
     }
+}
+
+// --- x2bench.FDb.toponetstackvar.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+x2bench::FToponetstackvar& x2bench::toponetstackvar_Alloc() {
+    x2bench::FToponetstackvar* row = toponetstackvar_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("x2bench.out_of_mem  field:x2bench.FDb.toponetstackvar  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- x2bench.FDb.toponetstackvar.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+x2bench::FToponetstackvar* x2bench::toponetstackvar_AllocMaybe() {
+    x2bench::FToponetstackvar *row = (x2bench::FToponetstackvar*)toponetstackvar_AllocMem();
+    if (row) {
+        new (row) x2bench::FToponetstackvar; // call constructor
+    }
+    return row;
+}
+
+// --- x2bench.FDb.toponetstackvar.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+x2bench::FToponetstackvar* x2bench::toponetstackvar_InsertMaybe(const x2db::Toponetstackvar &value) {
+    x2bench::FToponetstackvar *row = &toponetstackvar_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    toponetstackvar_CopyIn(*row,const_cast<x2db::Toponetstackvar&>(value));
+    bool ok = toponetstackvar_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        toponetstackvar_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- x2bench.FDb.toponetstackvar.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* x2bench::toponetstackvar_AllocMem() {
+    u64 new_nelems     = _db.toponetstackvar_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    x2bench::FToponetstackvar*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.toponetstackvar_lary[bsr];
+        if (!lev) {
+            lev=(x2bench::FToponetstackvar*)algo_lib::malloc_AllocMem(sizeof(x2bench::FToponetstackvar) * (u64(1)<<bsr));
+            _db.toponetstackvar_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.toponetstackvar_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- x2bench.FDb.toponetstackvar.RemoveAll
+// Remove all elements from Lary
+void x2bench::toponetstackvar_RemoveAll() {
+    for (u64 n = _db.toponetstackvar_n; n>0; ) {
+        n--;
+        toponetstackvar_qFind(u64(n)).~FToponetstackvar(); // destroy last element
+        _db.toponetstackvar_n = i64(n);
+    }
+}
+
+// --- x2bench.FDb.toponetstackvar.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void x2bench::toponetstackvar_RemoveLast() {
+    u64 n = _db.toponetstackvar_n;
+    if (n > 0) {
+        n -= 1;
+        toponetstackvar_qFind(u64(n)).~FToponetstackvar();
+        _db.toponetstackvar_n = i64(n);
+    }
+}
+
+// --- x2bench.FDb.toponetstackvar.InputMaybe
+static bool x2bench::toponetstackvar_InputMaybe(x2db::Toponetstackvar &elem) {
+    bool retval = true;
+    retval = toponetstackvar_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- x2bench.FDb.toponetstackvar.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool x2bench::toponetstackvar_XrefMaybe(x2bench::FToponetstackvar &row) {
+    bool retval = true;
+    (void)row;
+    x2bench::FNetstack* p_netstack = x2bench::ind_netstack_Find(netstack_Get(row));
+    if (UNLIKELY(!p_netstack)) {
+        algo_lib::ResetErrtext() << "x2bench.bad_xref  index:x2bench.FDb.ind_netstack" << Keyval("key", netstack_Get(row));
+        return false;
+    }
+    // insert toponetstackvar into index c_toponetstackvar
+    if (true) { // user-defined insert condition
+        c_toponetstackvar_Insert(*p_netstack, row);
+    }
+    return retval;
+}
+
+// --- x2bench.FDb.ind_netstack.Find
+// Find row by key. Return NULL if not found.
+x2bench::FNetstack* x2bench::ind_netstack_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_netstack_buckets_n - 1);
+    x2bench::FNetstack *ret = _db.ind_netstack_buckets_elems[index];
+    for (; ret && !((*ret).netstack == key); ret = ret->ind_netstack_next) {
+    }
+    return ret;
+}
+
+// --- x2bench.FDb.ind_netstack.FindX
+// Look up row by key and return reference. Throw exception if not found
+x2bench::FNetstack& x2bench::ind_netstack_FindX(const algo::strptr& key) {
+    x2bench::FNetstack* ret = ind_netstack_Find(key);
+    vrfy(ret, tempstr() << "x2bench.key_error  table:ind_netstack  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- x2bench.FDb.ind_netstack.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+x2bench::FNetstack& x2bench::ind_netstack_GetOrCreate(const algo::strptr& key) {
+    x2bench::FNetstack* ret = ind_netstack_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &netstack_Alloc();
+        (*ret).netstack = key;
+        bool good = netstack_XrefMaybe(*ret);
+        if (!good) {
+            netstack_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "x2bench.create_error  table:ind_netstack  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    return *ret;
+}
+
+// --- x2bench.FDb.ind_netstack.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool x2bench::ind_netstack_InsertMaybe(x2bench::FNetstack& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_netstack_next == (x2bench::FNetstack*)-1)) {// check if in hash already
+        row.ind_netstack_hashval = algo::Smallstr50_Hash(0, row.netstack);
+        ind_netstack_Reserve(1);
+        u32 index = row.ind_netstack_hashval & (_db.ind_netstack_buckets_n - 1);
+        x2bench::FNetstack* *prev = &_db.ind_netstack_buckets_elems[index];
+        do {
+            x2bench::FNetstack* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).netstack == row.netstack) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_netstack_next;
+        } while (true);
+        if (retval) {
+            row.ind_netstack_next = *prev;
+            _db.ind_netstack_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- x2bench.FDb.ind_netstack.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void x2bench::ind_netstack_Remove(x2bench::FNetstack& row) {
+    if (LIKELY(row.ind_netstack_next != (x2bench::FNetstack*)-1)) {// check if in hash already
+        u32 index = row.ind_netstack_hashval & (_db.ind_netstack_buckets_n - 1);
+        x2bench::FNetstack* *prev = &_db.ind_netstack_buckets_elems[index]; // addr of pointer to current element
+        while (x2bench::FNetstack *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_netstack_next; // unlink (singly linked list)
+                _db.ind_netstack_n--;
+                row.ind_netstack_next = (x2bench::FNetstack*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_netstack_next;
+        }
+    }
+}
+
+// --- x2bench.FDb.ind_netstack.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void x2bench::ind_netstack_Reserve(int n) {
+    ind_netstack_AbsReserve(_db.ind_netstack_n + n);
+}
+
+// --- x2bench.FDb.ind_netstack.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void x2bench::ind_netstack_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_netstack_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(x2bench::FNetstack*);
+        u32 new_size = new_nbuckets * sizeof(x2bench::FNetstack*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        x2bench::FNetstack* *new_buckets = (x2bench::FNetstack**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("x2bench.out_of_memory  field:x2bench.FDb.ind_netstack");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_netstack_buckets_n; i++) {
+            x2bench::FNetstack* elem = _db.ind_netstack_buckets_elems[i];
+            while (elem) {
+                x2bench::FNetstack &row        = *elem;
+                x2bench::FNetstack* next       = row.ind_netstack_next;
+                u32 index          = row.ind_netstack_hashval & (new_nbuckets-1);
+                row.ind_netstack_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_netstack_buckets_elems, old_size);
+        _db.ind_netstack_buckets_elems = new_buckets;
+        _db.ind_netstack_buckets_n = new_nbuckets;
+    }
+}
+
+// --- x2bench.FDb.netstackvar.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+x2bench::FNetstackvar& x2bench::netstackvar_Alloc() {
+    x2bench::FNetstackvar* row = netstackvar_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("x2bench.out_of_mem  field:x2bench.FDb.netstackvar  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- x2bench.FDb.netstackvar.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+x2bench::FNetstackvar* x2bench::netstackvar_AllocMaybe() {
+    x2bench::FNetstackvar *row = (x2bench::FNetstackvar*)netstackvar_AllocMem();
+    if (row) {
+        new (row) x2bench::FNetstackvar; // call constructor
+    }
+    return row;
+}
+
+// --- x2bench.FDb.netstackvar.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+x2bench::FNetstackvar* x2bench::netstackvar_InsertMaybe(const x2db::Netstackvar &value) {
+    x2bench::FNetstackvar *row = &netstackvar_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    netstackvar_CopyIn(*row,const_cast<x2db::Netstackvar&>(value));
+    bool ok = netstackvar_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        netstackvar_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- x2bench.FDb.netstackvar.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* x2bench::netstackvar_AllocMem() {
+    u64 new_nelems     = _db.netstackvar_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    x2bench::FNetstackvar*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.netstackvar_lary[bsr];
+        if (!lev) {
+            lev=(x2bench::FNetstackvar*)algo_lib::malloc_AllocMem(sizeof(x2bench::FNetstackvar) * (u64(1)<<bsr));
+            _db.netstackvar_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.netstackvar_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- x2bench.FDb.netstackvar.RemoveAll
+// Remove all elements from Lary
+void x2bench::netstackvar_RemoveAll() {
+    for (u64 n = _db.netstackvar_n; n>0; ) {
+        n--;
+        netstackvar_qFind(u64(n)).~FNetstackvar(); // destroy last element
+        _db.netstackvar_n = i64(n);
+    }
+}
+
+// --- x2bench.FDb.netstackvar.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void x2bench::netstackvar_RemoveLast() {
+    u64 n = _db.netstackvar_n;
+    if (n > 0) {
+        n -= 1;
+        netstackvar_qFind(u64(n)).~FNetstackvar();
+        _db.netstackvar_n = i64(n);
+    }
+}
+
+// --- x2bench.FDb.netstackvar.InputMaybe
+static bool x2bench::netstackvar_InputMaybe(x2db::Netstackvar &elem) {
+    bool retval = true;
+    retval = netstackvar_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- x2bench.FDb.netstackvar.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool x2bench::netstackvar_XrefMaybe(x2bench::FNetstackvar &row) {
+    bool retval = true;
+    (void)row;
+    x2bench::FNetstack* p_netstack = x2bench::ind_netstack_Find(netstack_Get(row));
+    if (UNLIKELY(!p_netstack)) {
+        algo_lib::ResetErrtext() << "x2bench.bad_xref  index:x2bench.FDb.ind_netstack" << Keyval("key", netstack_Get(row));
+        return false;
+    }
+    // insert netstackvar into index c_netstackvar
+    if (true) { // user-defined insert condition
+        c_netstackvar_Insert(*p_netstack, row);
+    }
+    return retval;
+}
+
+// --- x2bench.FDb.netstack.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+x2bench::FNetstack& x2bench::netstack_Alloc() {
+    x2bench::FNetstack* row = netstack_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("x2bench.out_of_mem  field:x2bench.FDb.netstack  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- x2bench.FDb.netstack.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+x2bench::FNetstack* x2bench::netstack_AllocMaybe() {
+    x2bench::FNetstack *row = (x2bench::FNetstack*)netstack_AllocMem();
+    if (row) {
+        new (row) x2bench::FNetstack; // call constructor
+    }
+    return row;
+}
+
+// --- x2bench.FDb.netstack.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+x2bench::FNetstack* x2bench::netstack_InsertMaybe(const x2db::Netstack &value) {
+    x2bench::FNetstack *row = &netstack_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    netstack_CopyIn(*row,const_cast<x2db::Netstack&>(value));
+    bool ok = netstack_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        netstack_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- x2bench.FDb.netstack.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* x2bench::netstack_AllocMem() {
+    u64 new_nelems     = _db.netstack_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    x2bench::FNetstack*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.netstack_lary[bsr];
+        if (!lev) {
+            lev=(x2bench::FNetstack*)algo_lib::malloc_AllocMem(sizeof(x2bench::FNetstack) * (u64(1)<<bsr));
+            _db.netstack_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.netstack_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- x2bench.FDb.netstack.RemoveAll
+// Remove all elements from Lary
+void x2bench::netstack_RemoveAll() {
+    for (u64 n = _db.netstack_n; n>0; ) {
+        n--;
+        netstack_qFind(u64(n)).~FNetstack(); // destroy last element
+        _db.netstack_n = i64(n);
+    }
+}
+
+// --- x2bench.FDb.netstack.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void x2bench::netstack_RemoveLast() {
+    u64 n = _db.netstack_n;
+    if (n > 0) {
+        n -= 1;
+        netstack_qFind(u64(n)).~FNetstack();
+        _db.netstack_n = i64(n);
+    }
+}
+
+// --- x2bench.FDb.netstack.InputMaybe
+static bool x2bench::netstack_InputMaybe(x2db::Netstack &elem) {
+    bool retval = true;
+    retval = netstack_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- x2bench.FDb.netstack.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool x2bench::netstack_XrefMaybe(x2bench::FNetstack &row) {
+    bool retval = true;
+    (void)row;
+    // insert netstack into index ind_netstack
+    if (true) { // user-defined insert condition
+        bool success = ind_netstack_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "x2bench.duplicate_key  xref:x2bench.FDb.ind_netstack"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
 }
 
 // --- x2bench.FDb.gwproto.Alloc
@@ -7684,204 +8180,6 @@ void x2bench::ind_benchrun_AbsReserve(int n) {
     }
 }
 
-// --- x2bench.FDb.baserun.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<algo::cstring> x2bench::baserun_Addary(algo::aryptr<algo::cstring> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.baserun_elems && rhs.elems < _db.baserun_elems + _db.baserun_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("x2bench.tary_alias  field:x2bench.FDb.baserun  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    i64 nnew = rhs.n_elems;
-    baserun_Reserve(nnew); // reserve space
-    i64 at = _db.baserun_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (_db.baserun_elems + at + i) algo::cstring(rhs[i]);
-        _db.baserun_n++;
-    }
-    return algo::aryptr<algo::cstring>(_db.baserun_elems + at, nnew);
-}
-
-// --- x2bench.FDb.baserun.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-algo::cstring& x2bench::baserun_Alloc() {
-    baserun_Reserve(1);
-    i64 n  = _db.baserun_n;
-    i64 at = n;
-    algo::cstring *elems = _db.baserun_elems;
-    new (elems + at) algo::cstring(); // construct new element, default initializer
-    _db.baserun_n = n+1;
-    return elems[at];
-}
-
-// --- x2bench.FDb.baserun.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::cstring& x2bench::baserun_AllocAt(i64 at) {
-    baserun_Reserve(1);
-    i64 n  = _db.baserun_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("x2bench.bad_alloc_at  field:x2bench.FDb.baserun  comment:'index out of range'");
-    }
-    algo::cstring *elems = _db.baserun_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
-    new (elems + at) algo::cstring(); // construct element, default initializer
-    _db.baserun_n = n+1;
-    return elems[at];
-}
-
-// --- x2bench.FDb.baserun.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> x2bench::baserun_AllocN(i64 n_elems) {
-    baserun_Reserve(n_elems);
-    i64 old_n  = _db.baserun_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = _db.baserun_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(); // construct new element, default initialize
-    }
-    _db.baserun_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- x2bench.FDb.baserun.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<algo::cstring> x2bench::baserun_AllocNAt(i64 n_elems, i64 at) {
-    baserun_Reserve(n_elems);
-    i64 n  = _db.baserun_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("x2bench.bad_alloc_n_at  field:x2bench.FDb.baserun  comment:'index out of range'");
-    }
-    algo::cstring *elems = _db.baserun_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) algo::cstring(); // construct new element, default initialize
-    }
-    _db.baserun_n = n+n_elems;
-    return algo::aryptr<algo::cstring>(elems+at,n_elems);
-}
-
-// --- x2bench.FDb.baserun.Remove
-// Remove item by index. If index outside of range, do nothing.
-void x2bench::baserun_Remove(u64 i) {
-    u64 lim = _db.baserun_n;
-    algo::cstring *elems = _db.baserun_elems;
-    if (i < lim) {
-        elems[i].~cstring(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
-        _db.baserun_n = lim - 1;
-    }
-}
-
-// --- x2bench.FDb.baserun.RemoveAll
-void x2bench::baserun_RemoveAll() {
-    u64 n = _db.baserun_n;
-    for (u64 i=0; i<n; i++) {
-        _db.baserun_elems[i].~cstring();
-    }
-    _db.baserun_n = 0;
-}
-
-// --- x2bench.FDb.baserun.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void x2bench::baserun_RemoveLast() {
-    u64 n = _db.baserun_n;
-    if (n > 0) {
-        n -= 1;
-        baserun_qFind(u64(n)).~cstring();
-        _db.baserun_n = n;
-    }
-}
-
-// --- x2bench.FDb.baserun.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void x2bench::baserun_AbsReserve(i64 n) {
-    u64 old_max  = _db.baserun_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(_db.baserun_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("x2bench.tary_nomem  field:x2bench.FDb.baserun  comment:'out of memory'");
-        }
-        _db.baserun_elems = (algo::cstring*)new_mem;
-        _db.baserun_max = new_max;
-    }
-}
-
-// --- x2bench.FDb.baserun.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> x2bench::baserun_AllocNVal(i64 n_elems, const algo::cstring& val) {
-    baserun_Reserve(n_elems);
-    i64 old_n  = _db.baserun_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = _db.baserun_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(val);
-    }
-    _db.baserun_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- x2bench.FDb.baserun.ReadStrptrMaybe
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-bool x2bench::baserun_ReadStrptrMaybe(algo::strptr in_str) {
-    bool retval = true;
-    algo::cstring &elem = baserun_Alloc();
-    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
-    if (!retval) {
-        baserun_RemoveLast();
-    }
-    return retval;
-}
-
-// --- x2bench.FDb.baserun.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void x2bench::baserun_Insary(algo::aryptr<algo::cstring> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.baserun_elems && rhs.elems < _db.baserun_elems + _db.baserun_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("x2bench.tary_alias  field:x2bench.FDb.baserun  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(_db.baserun_n+1))) {
-        FatalErrorExit("x2bench.bad_insary  field:x2bench.FDb.baserun  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = _db.baserun_n - at;
-    baserun_Reserve(nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (_db.baserun_elems + at + nnew + i) algo::cstring(_db.baserun_elems[at + i]);
-        _db.baserun_elems[at + i].~cstring(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (_db.baserun_elems + at + i) algo::cstring(rhs[i]);
-    }
-    _db.baserun_n += nnew;
-}
-
-// --- x2bench.FDb.baserun.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void x2bench::baserun_RemRegion(i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, _db.baserun_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            _db.baserun_elems[i].~cstring();
-        }
-        memmove(_db.baserun_elems+beg, _db.baserun_elems+end, sizeof(algo::cstring) * (_db.baserun_n-end));
-        _db.baserun_n -= n;
-    }
-}
-
 // --- x2bench.FDb.ind_benchhost.Find
 // Find row by key. Return NULL if not found.
 x2bench::FBenchhost* x2bench::ind_benchhost_Find(const algo::strptr& key) {
@@ -9804,6 +10102,47 @@ void x2bench::FDb_Init() {
         FatalErrorExit("out of memory"); // (x2bench.FDb.ind_stream)
     }
     memset(_db.ind_stream_buckets_elems, 0, sizeof(x2bench::FStream*)*_db.ind_stream_buckets_n); // (x2bench.FDb.ind_stream)
+    // initialize LAry toponetstackvar (x2bench.FDb.toponetstackvar)
+    _db.toponetstackvar_n = 0;
+    memset(_db.toponetstackvar_lary, 0, sizeof(_db.toponetstackvar_lary)); // zero out all level pointers
+    x2bench::FToponetstackvar* toponetstackvar_first = (x2bench::FToponetstackvar*)algo_lib::malloc_AllocMem(sizeof(x2bench::FToponetstackvar) * (u64(1)<<4));
+    if (!toponetstackvar_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.toponetstackvar_lary[i]  = toponetstackvar_first;
+        toponetstackvar_first    += 1ULL<<i;
+    }
+    // initialize hash table for x2bench::FNetstack;
+    _db.ind_netstack_n             	= 0; // (x2bench.FDb.ind_netstack)
+    _db.ind_netstack_buckets_n     	= 4; // (x2bench.FDb.ind_netstack)
+    _db.ind_netstack_buckets_elems 	= (x2bench::FNetstack**)algo_lib::malloc_AllocMem(sizeof(x2bench::FNetstack*)*_db.ind_netstack_buckets_n); // initial buckets (x2bench.FDb.ind_netstack)
+    if (!_db.ind_netstack_buckets_elems) {
+        FatalErrorExit("out of memory"); // (x2bench.FDb.ind_netstack)
+    }
+    memset(_db.ind_netstack_buckets_elems, 0, sizeof(x2bench::FNetstack*)*_db.ind_netstack_buckets_n); // (x2bench.FDb.ind_netstack)
+    // initialize LAry netstackvar (x2bench.FDb.netstackvar)
+    _db.netstackvar_n = 0;
+    memset(_db.netstackvar_lary, 0, sizeof(_db.netstackvar_lary)); // zero out all level pointers
+    x2bench::FNetstackvar* netstackvar_first = (x2bench::FNetstackvar*)algo_lib::malloc_AllocMem(sizeof(x2bench::FNetstackvar) * (u64(1)<<4));
+    if (!netstackvar_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.netstackvar_lary[i]  = netstackvar_first;
+        netstackvar_first    += 1ULL<<i;
+    }
+    // initialize LAry netstack (x2bench.FDb.netstack)
+    _db.netstack_n = 0;
+    memset(_db.netstack_lary, 0, sizeof(_db.netstack_lary)); // zero out all level pointers
+    x2bench::FNetstack* netstack_first = (x2bench::FNetstack*)algo_lib::malloc_AllocMem(sizeof(x2bench::FNetstack) * (u64(1)<<4));
+    if (!netstack_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.netstack_lary[i]  = netstack_first;
+        netstack_first    += 1ULL<<i;
+    }
     // initialize LAry gwproto (x2bench.FDb.gwproto)
     _db.gwproto_n = 0;
     memset(_db.gwproto_lary, 0, sizeof(_db.gwproto_lary)); // zero out all level pointers
@@ -10200,9 +10539,6 @@ void x2bench::FDb_Init() {
         FatalErrorExit("out of memory"); // (x2bench.FDb.ind_benchrun)
     }
     memset(_db.ind_benchrun_buckets_elems, 0, sizeof(x2bench::FBenchrun*)*_db.ind_benchrun_buckets_n); // (x2bench.FDb.ind_benchrun)
-    _db.baserun_elems 	= 0; // (x2bench.FDb.baserun)
-    _db.baserun_n     	= 0; // (x2bench.FDb.baserun)
-    _db.baserun_max   	= 0; // (x2bench.FDb.baserun)
     // initialize hash table for x2bench::FBenchhost;
     _db.ind_benchhost_n             	= 0; // (x2bench.FDb.ind_benchhost)
     _db.ind_benchhost_buckets_n     	= 4; // (x2bench.FDb.ind_benchhost)
@@ -10332,12 +10668,6 @@ void x2bench::FDb_Uninit() {
 
     // x2bench.FDb.ind_benchhost.Uninit (Thash)  //
     // skip destruction of ind_benchhost in global scope
-
-    // x2bench.FDb.baserun.Uninit (Tary)  //Scratch: run ids of one benchcap key, newest first, for its baseline
-    // remove all elements from x2bench.FDb.baserun
-    baserun_RemoveAll();
-    // free memory for Tary x2bench.FDb.baserun
-    algo_lib::malloc_FreeMem(_db.baserun_elems, sizeof(algo::cstring)*_db.baserun_max); // (x2bench.FDb.baserun)
 
     // x2bench.FDb.ind_benchrun.Uninit (Thash)  //
     // skip destruction of ind_benchrun in global scope
@@ -10472,6 +10802,18 @@ void x2bench::FDb_Uninit() {
     // skip destruction of ind_gwproto in global scope
 
     // x2bench.FDb.gwproto.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // x2bench.FDb.netstack.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // x2bench.FDb.netstackvar.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // x2bench.FDb.ind_netstack.Uninit (Thash)  //
+    // skip destruction of ind_netstack in global scope
+
+    // x2bench.FDb.toponetstackvar.Uninit (Lary)  //
     // skip destruction in global scope
 
     // x2bench.FDb.ind_stream.Uninit (Thash)  //
@@ -10675,6 +11017,215 @@ void x2bench::netprotocarrier_CopyIn(x2bench::FNetprotocarrier &row, dev::Netpro
 // --- x2bench.FNetprotocarrier..Uninit
 void x2bench::FNetprotocarrier_Uninit(x2bench::FNetprotocarrier& parent) {
     ind_netprotocarrier_Remove(parent); // remove netprotocarrier from index ind_netprotocarrier
+}
+
+// --- x2bench.FNetstack.base.CopyOut
+// Copy fields out of row
+void x2bench::netstack_CopyOut(x2bench::FNetstack &row, x2db::Netstack &out) {
+    out.netstack = row.netstack;
+    out.preload = row.preload;
+    out.memmb = row.memmb;
+    out.signalok = row.signalok;
+    out.spawnok = row.spawnok;
+    out.zerocopy = row.zerocopy;
+    out.threadcpuvar = row.threadcpuvar;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- x2bench.FNetstack.base.CopyIn
+// Copy fields in to row
+void x2bench::netstack_CopyIn(x2bench::FNetstack &row, x2db::Netstack &in) {
+    row.netstack = in.netstack;
+    row.preload = in.preload;
+    row.memmb = in.memmb;
+    row.signalok = in.signalok;
+    row.spawnok = in.spawnok;
+    row.zerocopy = in.zerocopy;
+    row.threadcpuvar = in.threadcpuvar;
+    row.comment = in.comment;
+}
+
+// --- x2bench.FNetstack.c_netstackvar.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void x2bench::c_netstackvar_Insert(x2bench::FNetstack& parent, x2bench::FNetstackvar& row) {
+    if (!row.netstack_c_netstackvar_in_ary) {
+        c_netstackvar_Reserve(parent, 1);
+        u64 n  = parent.c_netstackvar_n++;
+        parent.c_netstackvar_elems[n] = &row;
+        row.netstack_c_netstackvar_in_ary = true;
+    }
+}
+
+// --- x2bench.FNetstack.c_netstackvar.InsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+bool x2bench::c_netstackvar_InsertMaybe(x2bench::FNetstack& parent, x2bench::FNetstackvar& row) {
+    bool retval = !netstack_c_netstackvar_InAryQ(row);
+    c_netstackvar_Insert(parent,row); // check is performed in _Insert again
+    return retval;
+}
+
+// --- x2bench.FNetstack.c_netstackvar.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void x2bench::c_netstackvar_Remove(x2bench::FNetstack& parent, x2bench::FNetstackvar& row) {
+    i64 n = parent.c_netstackvar_n;
+    if (bool_Update(row.netstack_c_netstackvar_in_ary,false)) {
+        x2bench::FNetstackvar* *elems = parent.c_netstackvar_elems;
+        // search backward, so that most recently added element is found first.
+        // if found, shift array.
+        for (i64 i = n-1; i>=0; i--) {
+            x2bench::FNetstackvar* elem = elems[i]; // fetch element
+            if (elem == &row) {
+                i64 j = i + 1;
+                size_t nbytes = sizeof(x2bench::FNetstackvar*) * (n - j);
+                memmove(elems + i, elems + j, nbytes);
+                parent.c_netstackvar_n = n - 1;
+                break;
+            }
+        }
+    }
+}
+
+// --- x2bench.FNetstack.c_netstackvar.Reserve
+// Reserve space in index for N more elements;
+void x2bench::c_netstackvar_Reserve(x2bench::FNetstack& parent, u64 n) {
+    u64 old_max = parent.c_netstackvar_max;
+    if (UNLIKELY(parent.c_netstackvar_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_netstackvar_n + n), 4);
+        u64 old_size = old_max * sizeof(x2bench::FNetstackvar*);
+        u64 new_size = new_max * sizeof(x2bench::FNetstackvar*);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.c_netstackvar_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("x2bench.out_of_memory  field:x2bench.FNetstack.c_netstackvar");
+        }
+        parent.c_netstackvar_elems = (x2bench::FNetstackvar**)new_mem;
+        parent.c_netstackvar_max = new_max;
+    }
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void x2bench::c_toponetstackvar_Insert(x2bench::FNetstack& parent, x2bench::FToponetstackvar& row) {
+    if (!row.netstack_c_toponetstackvar_in_ary) {
+        c_toponetstackvar_Reserve(parent, 1);
+        u64 n  = parent.c_toponetstackvar_n++;
+        parent.c_toponetstackvar_elems[n] = &row;
+        row.netstack_c_toponetstackvar_in_ary = true;
+    }
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.InsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+bool x2bench::c_toponetstackvar_InsertMaybe(x2bench::FNetstack& parent, x2bench::FToponetstackvar& row) {
+    bool retval = !netstack_c_toponetstackvar_InAryQ(row);
+    c_toponetstackvar_Insert(parent,row); // check is performed in _Insert again
+    return retval;
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void x2bench::c_toponetstackvar_Remove(x2bench::FNetstack& parent, x2bench::FToponetstackvar& row) {
+    i64 n = parent.c_toponetstackvar_n;
+    if (bool_Update(row.netstack_c_toponetstackvar_in_ary,false)) {
+        x2bench::FToponetstackvar* *elems = parent.c_toponetstackvar_elems;
+        // search backward, so that most recently added element is found first.
+        // if found, shift array.
+        for (i64 i = n-1; i>=0; i--) {
+            x2bench::FToponetstackvar* elem = elems[i]; // fetch element
+            if (elem == &row) {
+                i64 j = i + 1;
+                size_t nbytes = sizeof(x2bench::FToponetstackvar*) * (n - j);
+                memmove(elems + i, elems + j, nbytes);
+                parent.c_toponetstackvar_n = n - 1;
+                break;
+            }
+        }
+    }
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.Reserve
+// Reserve space in index for N more elements;
+void x2bench::c_toponetstackvar_Reserve(x2bench::FNetstack& parent, u64 n) {
+    u64 old_max = parent.c_toponetstackvar_max;
+    if (UNLIKELY(parent.c_toponetstackvar_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_toponetstackvar_n + n), 4);
+        u64 old_size = old_max * sizeof(x2bench::FToponetstackvar*);
+        u64 new_size = new_max * sizeof(x2bench::FToponetstackvar*);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.c_toponetstackvar_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("x2bench.out_of_memory  field:x2bench.FNetstack.c_toponetstackvar");
+        }
+        parent.c_toponetstackvar_elems = (x2bench::FToponetstackvar**)new_mem;
+        parent.c_toponetstackvar_max = new_max;
+    }
+}
+
+// --- x2bench.FNetstack..Init
+// Set all fields to initial values.
+void x2bench::FNetstack_Init(x2bench::FNetstack& parent) {
+    parent.preload = algo::strptr("");
+    parent.memmb = u32(0);
+    parent.signalok = bool(false);
+    parent.spawnok = bool(false);
+    parent.zerocopy = bool(false);
+    parent.c_netstackvar_elems = NULL; // (x2bench.FNetstack.c_netstackvar)
+    parent.c_netstackvar_n = 0; // (x2bench.FNetstack.c_netstackvar)
+    parent.c_netstackvar_max = 0; // (x2bench.FNetstack.c_netstackvar)
+    parent.c_toponetstackvar_elems = NULL; // (x2bench.FNetstack.c_toponetstackvar)
+    parent.c_toponetstackvar_n = 0; // (x2bench.FNetstack.c_toponetstackvar)
+    parent.c_toponetstackvar_max = 0; // (x2bench.FNetstack.c_toponetstackvar)
+    parent.ind_netstack_next = (x2bench::FNetstack*)-1; // (x2bench.FDb.ind_netstack) not-in-hash
+    parent.ind_netstack_hashval = 0; // stored hash value
+}
+
+// --- x2bench.FNetstack..Uninit
+void x2bench::FNetstack_Uninit(x2bench::FNetstack& parent) {
+    ind_netstack_Remove(parent); // remove netstack from index ind_netstack
+
+    // x2bench.FNetstack.c_toponetstackvar.Uninit (Ptrary)  //
+    algo_lib::malloc_FreeMem(parent.c_toponetstackvar_elems, sizeof(x2bench::FToponetstackvar*)*parent.c_toponetstackvar_max); // (x2bench.FNetstack.c_toponetstackvar)
+
+    // x2bench.FNetstack.c_netstackvar.Uninit (Ptrary)  //
+    algo_lib::malloc_FreeMem(parent.c_netstackvar_elems, sizeof(x2bench::FNetstackvar*)*parent.c_netstackvar_max); // (x2bench.FNetstack.c_netstackvar)
+}
+
+// --- x2bench.FNetstackvar.base.CopyOut
+// Copy fields out of row
+void x2bench::netstackvar_CopyOut(x2bench::FNetstackvar &row, x2db::Netstackvar &out) {
+    out.netstackvar = row.netstackvar;
+    out.value = row.value;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- x2bench.FNetstackvar.base.CopyIn
+// Copy fields in to row
+void x2bench::netstackvar_CopyIn(x2bench::FNetstackvar &row, x2db::Netstackvar &in) {
+    row.netstackvar = in.netstackvar;
+    row.value = in.value;
+    row.comment = in.comment;
+}
+
+// --- x2bench.FNetstackvar.netstack.Get
+algo::strptr x2bench::netstack_Get(x2bench::FNetstackvar& parent) {
+    return algo::Pathcomp(parent.netstackvar, "/LL");
+}
+
+// --- x2bench.FNetstackvar.name.Get
+algo::strptr x2bench::name_Get(x2bench::FNetstackvar& parent) {
+    return algo::Pathcomp(parent.netstackvar, "/LR");
+}
+
+// --- x2bench.FNetstackvar..Uninit
+void x2bench::FNetstackvar_Uninit(x2bench::FNetstackvar& parent) {
+    x2bench::FNetstack* p_netstack = x2bench::ind_netstack_Find(netstack_Get(parent));
+    if (p_netstack)  {
+        c_netstackvar_Remove(*p_netstack, parent);// remove netstackvar from index c_netstackvar
+    }
 }
 
 // --- x2bench.FOtlptoken..Uninit
@@ -10955,6 +11506,45 @@ void x2bench::FStreamgrp_Uninit(x2bench::FStreamgrp& parent) {
 
     // x2bench.FStreamgrp.c_stream.Uninit (Ptrary)  //Streams in this group, for round-robin per-stage assignment
     algo_lib::malloc_FreeMem(parent.c_stream_elems, sizeof(x2bench::FStream*)*parent.c_stream_max); // (x2bench.FStreamgrp.c_stream)
+}
+
+// --- x2bench.FToponetstackvar.base.CopyOut
+// Copy fields out of row
+void x2bench::toponetstackvar_CopyOut(x2bench::FToponetstackvar &row, x2db::Toponetstackvar &out) {
+    out.toponetstackvar = row.toponetstackvar;
+    out.value = row.value;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- x2bench.FToponetstackvar.base.CopyIn
+// Copy fields in to row
+void x2bench::toponetstackvar_CopyIn(x2bench::FToponetstackvar &row, x2db::Toponetstackvar &in) {
+    row.toponetstackvar = in.toponetstackvar;
+    row.value = in.value;
+    row.comment = in.comment;
+}
+
+// --- x2bench.FToponetstackvar.topo.Get
+algo::strptr x2bench::topo_Get(x2bench::FToponetstackvar& parent) {
+    return algo::Pathcomp(parent.toponetstackvar, "/LL");
+}
+
+// --- x2bench.FToponetstackvar.netstack.Get
+algo::strptr x2bench::netstack_Get(x2bench::FToponetstackvar& parent) {
+    return algo::Pathcomp(parent.toponetstackvar, "/LR/LL");
+}
+
+// --- x2bench.FToponetstackvar.name.Get
+algo::strptr x2bench::name_Get(x2bench::FToponetstackvar& parent) {
+    return algo::Pathcomp(parent.toponetstackvar, "/RR");
+}
+
+// --- x2bench.FToponetstackvar..Uninit
+void x2bench::FToponetstackvar_Uninit(x2bench::FToponetstackvar& parent) {
+    x2bench::FNetstack* p_netstack = x2bench::ind_netstack_Find(netstack_Get(parent));
+    if (p_netstack)  {
+        c_toponetstackvar_Remove(*p_netstack, parent);// remove toponetstackvar from index c_toponetstackvar
+    }
 }
 
 // --- x2bench.FTraf..Init
@@ -11642,6 +12232,9 @@ const char* x2bench::value_ToCstr(const x2bench::TableId& parent) {
         case x2bench_TableId_atfdb_Benchtest: ret = "atfdb.Benchtest";  break;
         case x2bench_TableId_atfdb_Benchtopo: ret = "atfdb.Benchtopo";  break;
         case x2bench_TableId_dev_Netprotocarrier: ret = "dev.Netprotocarrier";  break;
+        case x2bench_TableId_x2db_Netstack : ret = "x2db.Netstack";  break;
+        case x2bench_TableId_x2db_Netstackvar: ret = "x2db.Netstackvar";  break;
+        case x2bench_TableId_x2db_Toponetstackvar: ret = "x2db.Toponetstackvar";  break;
     }
     return ret;
 }
@@ -11665,6 +12258,19 @@ void x2bench::value_Print(const x2bench::TableId& parent, algo::cstring &lhs) {
 bool x2bench::value_SetStrptrMaybe(x2bench::TableId& parent, algo::strptr rhs) {
     bool ret = false;
     switch (elems_N(rhs)) {
+        case 13: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','d','b','.','N','e','t'): {
+                    if (memcmp(rhs.elems+8,"stack",5)==0) { value_SetEnum(parent,x2bench_TableId_x2db_Netstack); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','d','b','.','n','e','t'): {
+                    if (memcmp(rhs.elems+8,"stack",5)==0) { value_SetEnum(parent,x2bench_TableId_x2db_netstack); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
         case 14: {
             switch (algo::ReadLE64(rhs.elems)) {
                 case LE_STR8('a','t','f','d','b','.','B','e'): {
@@ -11711,6 +12317,14 @@ bool x2bench::value_SetStrptrMaybe(x2bench::TableId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"nchratio",8)==0) { value_SetEnum(parent,x2bench_TableId_atfdb_benchratio); ret = true; break; }
                     break;
                 }
+                case LE_STR8('x','2','d','b','.','N','e','t'): {
+                    if (memcmp(rhs.elems+8,"stackvar",8)==0) { value_SetEnum(parent,x2bench_TableId_x2db_Netstackvar); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','d','b','.','n','e','t'): {
+                    if (memcmp(rhs.elems+8,"stackvar",8)==0) { value_SetEnum(parent,x2bench_TableId_x2db_netstackvar); ret = true; break; }
+                    break;
+                }
             }
             break;
         }
@@ -11748,6 +12362,19 @@ bool x2bench::value_SetStrptrMaybe(x2bench::TableId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('d','e','v','.','n','e','t','p'): {
                     if (memcmp(rhs.elems+8,"rotocarrier",11)==0) { value_SetEnum(parent,x2bench_TableId_dev_netprotocarrier); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 20: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','d','b','.','T','o','p'): {
+                    if (memcmp(rhs.elems+8,"onetstackvar",12)==0) { value_SetEnum(parent,x2bench_TableId_x2db_Toponetstackvar); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','d','b','.','t','o','p'): {
+                    if (memcmp(rhs.elems+8,"onetstackvar",12)==0) { value_SetEnum(parent,x2bench_TableId_x2db_toponetstackvar); ret = true; break; }
                     break;
                 }
             }
@@ -11998,6 +12625,7 @@ int main(int argc, char **argv) {
         algo_lib::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_prot::FDb_Init();
         lib_ams::FDb_Init();
         lib_cred::FDb_Init();
         lib_curl::FDb_Init();
@@ -12040,6 +12668,7 @@ int main(int argc, char **argv) {
         lib_curl::FDb_Uninit();
         lib_cred::FDb_Uninit();
         lib_ams::FDb_Uninit();
+        lib_prot::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();

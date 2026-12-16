@@ -217,14 +217,13 @@ dmmeta.nstype  nstype:exe  comment:Executable
       dmmeta.field  field:atf_nrun.FEntry.pid      arg:i32           reftype:Val   dflt:""  comment:"Pid of running bash job"
 
     dmmeta.main  ns:atf_nrun  ismodule:N
+    dmmeta.nscpp  ns:atf_nrun  comment:""
     dmmeta.nsx  ns:atf_nrun  genthrow:Y  correct_getorcreate:Y  pool:algo_lib.FDb.malloc  sortxref:Y  pack:N  comment:""
     gendb.tracerec  tracerec:atf_nrun.trace  comment:""
       gendb.tracefld  tracefld:atf_nrun.trace.step_ind_running         comment:""
       gendb.tracefld  tracefld:atf_nrun.trace.step_ind_running_cycles  comment:""
       gendb.tracefld  tracefld:atf_nrun.trace.step_zd_todo             comment:""
       gendb.tracefld  tracefld:atf_nrun.trace.step_zd_todo_cycles      comment:""
-
-    dmmeta.nscpp  ns:atf_nrun  ncpp:1  comment:""
 
 dev.llruletarget  llruletarget:atf_nrun/atf_nrun  comment:""
 ```

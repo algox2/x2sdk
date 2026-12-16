@@ -35,6 +35,8 @@
 #include <sched.h>
 #include <sys/syscall.h>
 #endif
+// the process environment; glibc's unistd.h declares it, macOS's declares nothing
+extern char **environ;
 #ifdef _COVERAGE
 extern "C" void __gcov_dump(void);// gcc coverage runtime: write .gcda for counters accumulated so far
 extern "C" void __gcov_reset(void);// gcc coverage runtime: zero the counters and re-enable dumping
@@ -140,8 +142,8 @@ int algo_lib::SpawnRedirect(algo_lib::Spawn &spawn, strptr redirect, int dst_fd,
     return rc;
 }
 
-// Make SPAWN ready for a child to read in place: resolve its path against PATH, and end the path
-// and every arg with a zero byte.  SpawnStart calls this in the parent.  A caller that makes the
+// Make SPAWN ready for a child to read in place: resolve its path against PATH, and end the path,
+// every arg and every environment entry with a zero byte.  SpawnStart calls this in the parent.  A caller that makes the
 // child some other way calls it before the fork.
 void algo_lib::SpawnPrep(algo_lib::Spawn &spawn) {
     if (spawn.path != "") {
@@ -151,6 +153,61 @@ void algo_lib::SpawnPrep(algo_lib::Spawn &spawn) {
     ind_beg(algo::StringAry_ary_curs, arg, spawn.args) {
         (void)Zeroterm(arg);
     }ind_end;
+    ind_beg(algo::StringAry_ary_curs, entry, spawn.env) {
+        (void)Zeroterm(entry);
+    }ind_end;
+}
+
+// Give the child of SPAWN the parent's environment with ALGOFATALDIR set to DIR, and have the
+// child set ALGOFATALPID to its own pid at the exec (Spawn.pidenv), so the child and a process
+// it runs in place write their fatal record in DIR, and a process either one forks, whose pid
+// differs, writes none (FatalPidQ).
+static void SpawnFatalEnv(algo_lib::Spawn &spawn, algo::strptr dir) {
+    algo::strptr name[] = {algo_lib::dev_envvar_ALGOFATALDIR, algo_lib::dev_envvar_ALGOFATALPID};
+    ary_RemoveAll(spawn.env);
+    for (char **env = environ; *env != NULL; env++) {
+        algo::strptr entry(*env);
+        algo::strptr key(algo::Pathcomp(entry, "=LL"));
+        if (key != name[0] && key != name[1]) {
+            ary_Alloc(spawn.env) = entry;
+        }
+    }
+    ary_Alloc(spawn.env) << name[0] << "=" << dir;
+    spawn.pidenv = name[1];
+}
+
+// Put ENTRY, NAME=VALUE, into ENVP of N entries: in place of the entry with the same NAME, or
+// at the end, which grows N.  It writes only ENVP and N, so a spawned child may call it on arrays
+// on its stack.
+static void SpawnEnvpSet(char **envp, int &n, char *entry) {
+    int keylen = 0;
+    while (entry[keylen] != 0 && entry[keylen] != '=') {
+        keylen++;
+    }
+    int at = n;
+    for (int i = 0; i < n && at == n; i++) {
+        if (strncmp(envp[i], entry, keylen + 1) == 0) {
+            at = i;
+        }
+    }
+    envp[at] = entry;
+    n = at == n ? n + 1 : n;
+}
+
+// Write NAME=<the pid of this process> into BUF of SIZE bytes, zero-terminated, and return BUF.
+// It writes only BUF, so a spawned child that shares its parent's memory may call it with a
+// buffer on its stack.  u64_FmtBuf writes up to 24 bytes, so a NAME longer than SIZE less 26
+// leaves the value empty.
+static char *SpawnPidEntry(algo::strptr name, char *buf, int size) {
+    int n = 0;
+    if (name.n_elems + 26 <= size) {
+        memcpy(buf, name.elems, name.n_elems);
+        n = name.n_elems;
+        buf[n++] = '=';
+        n += int(algo::u64_FmtBuf(u64(getpid()), (u8*)buf + n));
+    }
+    buf[n] = 0;
+    return buf;
 }
 
 // Fill SET with the CPUs of CPUS and return true; false when a CPU lies outside 0..CPU_SETSIZE-1.
@@ -299,7 +356,7 @@ void algo_lib::CpuMaskPrint(algo::I32RangeAry &cpus, algo::cstring &out) {
 // but its own stack, and it changes only state that is its own: the memory map, and every flag
 // that lives on it, is the parent's.  A child made by SpawnStart shares its parent's memory until the
 // exec, so any other write would land in the parent, and an allocation would take a block the
-// parent never gets back.  argv is built on this stack from the strings SpawnPrep ended.
+// parent never gets back.  argv and envp are built on this stack from the strings SpawnPrep ended.
 //
 // A signal sent to the child before the reset waits for it.  The parent blocked every signal
 // before the child existed, and ResetChildSignal unblocks them only once each has its default
@@ -342,6 +399,20 @@ int algo_lib::SpawnExec(algo_lib::Spawn &spawn) {
         rlim.rlim_max = rlim.rlim_cur;
         (void)setrlimit(RLIMIT_DATA, &rlim);
     }
+    if (err == 0 && spawn.corelimitmb > 0) {
+        // a ceiling on the child's core file, soft and hard.  The kernel writes a core in
+        // address order and stops at the ceiling, and the stacks lie at the top, so a ceiling
+        // below the child's memory leaves a core without a backtrace.  An unprivileged
+        // process cannot raise its hard limit, so the ceiling stops at the inherited one.
+        struct rlimit rlim;
+        rlim_t want = rlim_t(spawn.corelimitmb) * 1000000;
+        if (getrlimit(RLIMIT_CORE, &rlim) == 0 && rlim.rlim_max != RLIM_INFINITY && rlim.rlim_max < want) {
+            want = rlim.rlim_max;
+        }
+        rlim.rlim_cur = want;
+        rlim.rlim_max = want;
+        (void)setrlimit(RLIMIT_CORE, &rlim);
+    }
     if (err == 0 && ary_N(spawn.coreaffinity) > 0) {
         // a CPU the kernel refuses fails the start, so a child never runs on CPUs nobody asked for
         bool ok = algo_lib::SetAffinityMaybe(spawn.coreaffinity);
@@ -367,13 +438,36 @@ int algo_lib::SpawnExec(algo_lib::Spawn &spawn) {
             argv[ind_curs(arg).index] = arg.ch_elems;
         }ind_end;
         argv[ary_N(spawn.args)] = NULL;
+        char **envp = environ;
+        char pidbuf[128];
+        if (ary_N(spawn.env) > 0) {
+            envp = (char**)alloca((ary_N(spawn.env) + 3) * sizeof(char*));
+            ind_beg(algo::StringAry_ary_curs, entry, spawn.env) {
+                envp[ind_curs(entry).index] = entry.ch_elems;
+            }ind_end;
+            int nenv = ary_N(spawn.env);
+            if (spawn.pidenv != "") {
+                SpawnEnvpSet(envp, nenv, SpawnPidEntry(spawn.pidenv, pidbuf, int(sizeof(pidbuf))));
+            }
+#ifndef __linux__
+            // off Linux the child is forked, and DieWithParent above set ALGO_DIE_WITH in the
+            // child's own environment, which the parent's copy in SPAWN.env lacks
+            int keylen = int(strlen(algo_lib::dev_envvar_ALGO_DIE_WITH));
+            for (char **env = environ; *env != NULL; env++) {
+                if (strncmp(*env, algo_lib::dev_envvar_ALGO_DIE_WITH, keylen) == 0 && (*env)[keylen] == '=') {
+                    SpawnEnvpSet(envp, nenv, *env);
+                }
+            }
+#endif
+            envp[nenv] = NULL;
+        }
 #ifdef __linux__
         // the system call itself, because a coverage build turns a call to execv into one
         // that first writes the profile counters, which here are the parent's, and marks
         // them written, so the parent's own counts after this spawn would never be saved
-        (void)syscall(SYS_execve, spawn.path.ch_elems, argv, environ);
+        (void)syscall(SYS_execve, spawn.path.ch_elems, argv, envp);
 #else
-        (void)execv(spawn.path.ch_elems, argv);
+        (void)execve(spawn.path.ch_elems, argv, envp);
 #endif
         err = errno;
     }
@@ -417,8 +511,8 @@ static int SpawnChild(void *arg) {
 // host whose pool other processes drained the kernel answers with SIGBUS.  The child dies before
 // it execs.  A child that copies no page asks the pool for nothing.  So on Linux the child is made
 // with clone(CLONE_VM|CLONE_VFORK).  It runs on a stack of its own in the parent's memory, and the
-// parent's thread waits until the child has exec'd or exited.  The stack holds argv, so its size
-// is a fixed floor plus a pointer per arg.  Off Linux there are no hugetlb pools, and the child is
+// parent's thread waits until the child has exec'd or exited.  The stack holds argv and envp, so
+// its size is a fixed floor plus a pointer per arg and per environment entry.  Off Linux there are no hugetlb pools, and the child is
 // forked.
 //
 // The child reports a failed step through a pipe that closes at exec, on every platform.  The
@@ -454,7 +548,7 @@ int algo_lib::SpawnStart(algo_lib::Spawn &spawn) {
     (void)sigprocmask(SIG_SETMASK, &all, &old);
     int pid = -1;
 #ifdef __linux__
-    size_t nbyte = (65536 + (ary_N(spawn.args) + 1) * sizeof(char*) + 4095) & ~size_t(4095);
+    size_t nbyte = (65536 + (ary_N(spawn.args) + ary_N(spawn.env) + 4) * sizeof(char*) + 4095) & ~size_t(4095);
     void *stack = err == 0 ? mmap(NULL, nbyte, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_STACK, -1, 0) : MAP_FAILED;
     if (stack != MAP_FAILED) {
         pid = clone(SpawnChild, (u8*)stack + nbyte, CLONE_VM | CLONE_VFORK | SIGCHLD, &spawn);
@@ -531,7 +625,7 @@ static int ProcStartReaper(algo_lib::FProc &proc, algo_lib::Spawn &spawn, i32 &c
         if (ary_N(spawn.coreaffinity) > 0) {
             (void)algo_lib::SetAffinityMaybe(spawn.coreaffinity);
         }
-        algo_lib::ReaperFork(report_pipe[1]);
+        algo_lib::ReaperFork(report_pipe[1], proc.fataldir);
         int err = algo_lib::SpawnExec(spawn);
         prerr("algo_lib.proc_execv"
               <<Keyval("errno",err)
@@ -598,8 +692,12 @@ int algo_lib::ProcStart(algo_lib::FProc &proc) {
         spawn.pgid = proc.pgroup && !proc.reaper ? 0 : -1;
         spawn.timeout = proc.timeout;
         spawn.memlimitmb = proc.memlimitmb;
+        spawn.corelimitmb = proc.corelimitmb;
         spawn.coreaffinity = proc.coreaffinity;
         spawn.closefd = proc.closefd;
+        if (proc.fataldir != "") {
+            SpawnFatalEnv(spawn, proc.fataldir);
+        }
         // stdout is redirected before stderr, so fstderr=">&1" merges stderr into the stdout pipe
         (void)algo_lib::SpawnRedirect(spawn, proc.fstdin, 0, proc.to_stdin);
         (void)algo_lib::SpawnRedirect(spawn, proc.fstdout, 1, proc.from_stdout);
@@ -830,8 +928,9 @@ static void ReaperInitRun(pid_t command, int status_fd) {
 // command by its pid in the relay's namespace.  It never signals a group it is in, so
 // a SIGSTOP leaves it free to serve the SIGCONT or SIGKILL.  An init that exits
 // without a status was killed, and the relay reports SIGKILL.  The relay renames the
-// command's death record to its own host pid, which the supervisor reads.
-static void ReaperRelayRun(pid_t init, pid_t cmdpid, int status_fd) {
+// command's death record and core directory in DIR to its own host pid, which the supervisor
+// reads.
+static void ReaperRelayRun(pid_t init, pid_t cmdpid, int status_fd, algo::strptr dir) {
     sigset_t mask;
     sigemptyset(&mask);
     sigaddset(&mask, SIGCHLD);
@@ -861,13 +960,17 @@ static void ReaperRelayRun(pid_t init, pid_t cmdpid, int status_fd) {
     if (nread != ssize_t(sizeof(command_status))) {
         command_status = SIGKILL;
     }
-    algo::strptr dir = algo::strptr(getenv(algo_lib::dev_envvar_ALGOFATALDIR));
+    // DIR is the directory the spawner gave the command (algo_lib.FProc.fataldir); a spawner
+    // that gave none moves nothing
     if (ch_N(dir) > 0) {
-        tempstr from;
-        from << dir << "/" << cmdpid << ".fatal";
-        tempstr to;
-        to << dir << "/" << algo_lib::GetHostPid() << ".fatal";
-        (void)rename(algo::Zeroterm(from), algo::Zeroterm(to));
+        // the command's record and core directory move to the relay's pid, which the supervisor
+        // reaps (lib_ams::DeathCause, lib_ams::KeepCore)
+        algo::strptr ext[] = {"fatal", "core"};
+        for (int i = 0; i < 2; i++) {
+            tempstr from(algo_lib::GetDeathFile(dir, cmdpid, ext[i]));
+            tempstr to(algo_lib::GetDeathFile(dir, algo_lib::GetHostPid(), ext[i]));
+            (void)rename(algo::Zeroterm(from), algo::Zeroterm(to));
+        }
     }
     ReaperExitAs(command_status);
 }
@@ -954,10 +1057,11 @@ bool algo_lib::ProbeReaper() {
 // parent reads, and returns.  Until the reset the command ignores what the relay
 // ignores, so the report marks the moment a signal can reach it.  The relay and init
 // close every other descriptor.  A host that refuses the namespaces
-// gets no incarnation: the relay writes the reason to its death record and exits 127,
+// gets no incarnation: the relay writes the reason to its death record in FATALDIR, the
+// directory the spawner gave the command, and exits 127,
 // as a failed exec does, and the parent's read sees EOF.
 // Off Linux this child is the command: it reports its own pid and returns at once.
-void algo_lib::ReaperFork(int report_fd) {
+void algo_lib::ReaperFork(int report_fd, algo::strptr fataldir) {
 #ifdef __linux__
     uid_t uid = getuid();
     gid_t gid = getgid();
@@ -984,11 +1088,9 @@ void algo_lib::ReaperFork(int report_fd) {
         tempstr reason;
         reason << "algo_lib.reaper_namespace" << Keyval("errno", err) << Keyval("errstr", strerror(err))
                << Keyval("remedy", algo_lib::GetReaperRemedy(algo_lib::ContainerQ())) << eol;
-        tempstr path;
         // a death record is named by the host pid, which is the pid the supervisor reads it by
-        path << getenv(algo_lib::dev_envvar_ALGOFATALDIR) << "/" << relay_host << ".fatal";
-        if (getenv(algo_lib::dev_envvar_ALGOFATALDIR)) {
-            (void)ReaperFileWrite(path, reason);
+        if (ch_N(fataldir) > 0) {
+            (void)ReaperFileWrite(algo_lib::GetDeathFile(fataldir, relay_host, "fatal"), reason);
         }
         ssize_t nwrite = write(2, reason.ch_elems, reason.ch_n);
         (void)nwrite;
@@ -1028,12 +1130,14 @@ void algo_lib::ReaperFork(int report_fd) {
         i32 cmdpid = 0;
         ssize_t nread = read(status_fd, &cmdpid, sizeof(cmdpid));
         (void)nread;
-        ReaperRelayRun(init, cmdpid, status_fd);
+        ReaperRelayRun(init, cmdpid, status_fd, fataldir);
     } else {
         _exit(127);
     }
 #else
-    // no namespace here: this child is the command, and it reports its own pid
+    // no namespace here: this child is the command, and it reports its own pid; no relay
+    // writes a death record, so FATALDIR goes unused
+    (void)fataldir;
     i32 self = algo_lib::GetHostPid();
     ssize_t nreport = write(report_fd, &self, sizeof(self));
     (void)nreport;

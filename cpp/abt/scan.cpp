@@ -49,7 +49,7 @@ static abt::FInclude *FindInclude(abt::FSrcfile &srcfile, strptr incl, bool is_s
         found = abt::GetFilestat(fname).exists;
     }
     if (!found && is_sys) {
-        ind_beg(abt::_db_sysincl_curs,sysincl,abt::_db) {
+        ind_beg(algo::StringAry_ary_curs,sysincl,abt::_db.sysincl) {
             fname = tempstr() << sysincl << algo::MaybeDirSep << incl;
             found = abt::GetFilestat(fname).exists;
             if (found) {
@@ -102,7 +102,7 @@ static void ComputeSysincl() {
             strptr path = Trimmed(line);
             if (inside && abt::
                 GetFilestat(path).isdir) {
-                abt::sysincl_Alloc() = Trimmed(path);
+                ary_Alloc(abt::_db.sysincl) = Trimmed(path);
             }
         }ind_end;
         vrfy(success,

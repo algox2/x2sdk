@@ -119,7 +119,7 @@ export interface Benchhost {
     imgtag: string; // Image a worker runs in under podman; empty runs it on the host
     runopt: string; // Podman options of the node's imgdb.rspec row, as x2rel renders them
     netns: string; // Network namespace the worker container joins; host: the host's network; a row with an image needs one
-    vfpci: string; // PCI addresses, comma-separated, of the functions whose uverbs it gets
+    vfpci: string; // PCI addresses, comma-separated, of the functions whose uverbs devices the container gets
     slice: string; // Systemd slice the container runs under (--cgroup-parent)
     cpuset: string; // CPUs the container runs on (--cpuset-cpus), from the node's poolcpu
     mems: string; // Memory node the container allocates on (--cpuset-mems)

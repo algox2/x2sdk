@@ -713,8 +713,9 @@ int algo_lib::ForkChild() {
 }
 
 // Block SIGPIPE in this process, so a write to a gone reader answers EPIPE.  A
-// daemon calls this first in Main, before starting a thread, because a thread takes
-// its mask from its creator; a library, client and tool keep the default.  Never
+// daemon, and a tool whose run outlives a peer it writes to (a gateway socket, a
+// child's stdin pipe), calls this first in Main, before starting a thread, because a
+// thread takes its mask from its creator; a library and any other tool keep the default.  Never
 // unblock SIGPIPE afterward or wait with a mask that leaves it unblocked: the
 // pending signal would be delivered and end the process.  A child starts with an
 // empty mask (ResetChildSignal).
@@ -1233,6 +1234,40 @@ bool algo_lib::ProcKernelState(int pid, algo::cstring &state, algo::cstring &wch
 
 // -----------------------------------------------------------------------------
 
+// Return TRUE when process PID is on its way to a core of signal SIGNO: the kernel reports it
+// writing a core (CoreDumping), or, unless DUMPING asks for that alone, SIGNO is pending or
+// caught and blocked, which is how it reads while its handler runs.  A SIGKILL in that time
+// cuts the core short, so a caller that would re-kill a process lets this one finish.  FALSE
+// for a gone pid, one that ignores SIGNO, and a platform with no /proc.
+bool algo_lib::CoreDumpQ(int pid, int signo, bool dumping DFLTVAL(false)) {
+    bool ret = false;
+#ifdef __linux__
+    u64 bit = signo > 0 && signo <= 64 ? u64(1) << (signo - 1) : 0;
+    u64 pend = 0, blk = 0, cgt = 0;
+    ind_beg(algo::FileLine_curs, line, tempstr() << "/proc/" << pid << "/status") {
+        algo::strptr key = Pathcomp(line, ":LL");
+        algo::strptr val = Trimmed(Pathcomp(line, ":LR"));
+        tempstr hex(val);
+        u64 mask = strtoull(Zeroterm(hex), NULL, 16);
+        if (key == "CoreDumping") {
+            ret = ret || val == "1";
+        } else if (key == "SigPnd" || key == "ShdPnd") {
+            pend |= mask;
+        } else if (key == "SigBlk") {
+            blk = mask;
+        } else if (key == "SigCgt") {
+            cgt = mask;
+        }
+    }ind_end;
+    ret = ret || (!dumping && ((pend & bit) != 0 || ((blk & bit) != 0 && (cgt & bit) != 0)));
+#else
+    (void)pid;
+    (void)signo;
+    (void)dumping;
+#endif
+    return ret;
+}
+
 // Return the name of the program process PID runs, as the kernel keeps it, or "" when
 // PID is gone.  Linux reads /proc/<pid>/comm; macOS uses libproc.
 tempstr algo_lib::GetProcName(i32 pid) {
@@ -1533,7 +1568,7 @@ bool algo_lib::MatchPatternQ(algo::strptr pattern, algo::strptr value) {
 
 // Enter sandbox directory remember previous directory
 void algo_lib::PushDir(algo::strptr dir) {
-    algo_lib::dirstack_Alloc()=algo::GetCurDir();
+    ary_Alloc(algo_lib::_db.dirstack)=algo::GetCurDir();
     verblog("pushd "<<dir);
     errno_vrfy(chdir(Zeroterm(tempstr()<<dir))==0, "chdir");
 }
@@ -1542,10 +1577,10 @@ void algo_lib::PushDir(algo::strptr dir) {
 
 // Change to the directory that was current before sandbox mode.  Balance with PushDir.
 void algo_lib::PopDir() {
-    if (algo_lib::dirstack_N()) {
+    if (ary_N(algo_lib::_db.dirstack)) {
         verblog("popd");
-        errno_vrfy(chdir(Zeroterm(dirstack_qLast()))==0, "chdir");
-        dirstack_RemoveLast();
+        errno_vrfy(chdir(Zeroterm(ary_qLast(algo_lib::_db.dirstack)))==0, "chdir");
+        ary_RemoveLast(algo_lib::_db.dirstack);
     }
 }
 
@@ -1590,24 +1625,67 @@ static bool SetuidQ() {
     return ret;
 }
 
-// Name the file a fail-stop writes its report to, in the directory the supervisor
-// put in ALGOFATALDIR, one file per pid.
+// Return whether PID, the value of ALGOFATALPID, is the pid of this process as it sees it, which
+// the spawn of a child its supervisor reaps wrote at the exec (algo_lib.Spawn.pidenv).  An exec
+// keeps the pid, so a process the child runs in place (bash -c running one command) passes; any
+// fork changes it, so a descendant fails, whoever its parent becomes.
+bool algo_lib::FatalPidQ(algo::strptr pid) {
+    return ch_N(pid) > 0 && algo::ParseI64(pid, -1) == i64(getpid());
+}
+
+// Name the file a fail-stop writes its report to, in the directory ALGOFATALDIR names, one file
+// per pid, when ALGOFATALPID names this process (FatalPidQ).
 // Stderr belongs to the spawner, and a supervised process's report would land in the
 // supervisor's log and miss the records its cluster reads.  The supervisor reaps the
 // pid, so it can read back what the pid wrote about its death.
 // The path is composed and zero-terminated here, while memory is plentiful, because
-// the writer runs after an allocation failed.  An unset ALGOFATALDIR leaves the field
-// empty and the report goes to stderr alone.
+// the writer runs after an allocation failed.  An unset ALGOFATALDIR, or an ALGOFATALPID that
+// names another process, leaves the field empty and the report goes to stderr alone.
 // A set-user-id program names no record: the caller controls the environment and
 // could link the created file to any path.  It reports to stderr alone.
+// A supervisor names the directory and the child's pid to each child it reaps
+// (algo_lib.FProc.fataldir), so a descendant the child starts writes no record there, where no
+// reap would read or remove it.  A descendant also sets its soft core limit to 0, for itself and
+// what it starts: no reap keeps its core, and the ceiling it inherited is a module's memory.
 static void FatalRecordInit() {
+    algo_lib::_db.fatalerr_pid = getpid();
     algo::strptr dir = algo::strptr(getenv(algo_lib::dev_envvar_ALGOFATALDIR));
+    algo::strptr pid = algo::strptr(getenv(algo_lib::dev_envvar_ALGOFATALPID));
     if (SetuidQ()) {
         // the caller chose the environment; report to stderr alone
-    } else if (ch_N(dir) > 0) {
-        algo_lib::_db.fatalerr_file << dir << "/" << algo_lib::GetHostPid() << ".fatal";
+    } else if (ch_N(dir) > 0 && algo_lib::FatalPidQ(pid)) {
+        // absolute, because the crash handler enters the core directory before it writes the record
+        tempstr absdir(algo::GetFullPath(dir));
+        algo::strptr base = ch_N(absdir) > 0 ? algo::strptr(absdir) : dir;
+        algo_lib::_db.fatalerr_file << algo_lib::GetDeathFile(base, algo_lib::GetHostPid(), "fatal");
         algo::Zeroterm(algo_lib::_db.fatalerr_file);
+        algo_lib::_db.fatalerr_coredir << algo_lib::GetDeathFile(base, algo_lib::GetHostPid(), "core");
+        algo::Zeroterm(algo_lib::_db.fatalerr_coredir);
+    } else if (ch_N(dir) > 0 && ch_N(pid) > 0) {
+        // a descendant of a reaped process: no reap keeps its core
+        struct rlimit rlim;
+        if (getrlimit(RLIMIT_CORE, &rlim) == 0) {
+            rlim.rlim_cur = 0;
+            (void)setrlimit(RLIMIT_CORE, &rlim);
+        }
     }
+}
+
+// Return DIR/<PID>.<EXT>, a file the death of host pid PID leaves in the supervisor's fatal
+// directory: EXT fatal names its record, EXT core the directory its core lands in.  The child,
+// its relay and the reap name each file by this function.
+tempstr algo_lib::GetDeathFile(algo::strptr dir, int pid, algo::strptr ext) {
+    tempstr ret;
+    ret << dir << "/" << pid << "." << ext;
+    return ret;
+}
+
+// Return the separate debug file of the binary at PATH: <dir>/.debug/<file>.debug, where the Linux
+// link writes it, -clean deletes it, and a packer finds it from the binary's path.
+tempstr algo_lib::GetDebugfile(algo::strptr path) {
+    tempstr ret;
+    ret << DirFileJoin(DirFileJoin(Pathcomp(path, "/RL"), ".debug"), Pathcomp(path, "/RR")) << ".debug";
+    return ret;
 }
 
 // Prepare this process's library state before the arguments are read: drop a

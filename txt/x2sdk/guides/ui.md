@@ -18,13 +18,12 @@ page offers, and `x2ui -help` lists its options.
 ### In the SDK image
 <a href="#in-the-sdk-image"></a>
 
-The image holds the built page and nginx.  It and the repository need the
-access and logins of [Access](/txt/x2sdk/README.md#access).  The quick start's
-`x2sdk-start` maps port 3000.  Start it from a clone, and in the image's shell,
-start the instance with `-ui`:
+The image holds the built page and nginx.  The quick start's `x2sdk-start`
+maps port 3000.  Start it from a clone, and in the image's shell, start the
+instance with `-ui`:
 
 ```bash
-gh repo clone algox2/x2sdk -- --depth 1
+git clone --depth 1 https://github.com/algox2/x2sdk.git
 cd x2sdk
 x2sdk/bin/x2sdk-start
 x2sup -temp -daemon -ui
@@ -50,11 +49,10 @@ settings.
 Each GitHub release carries an `x2-ui` tarball per platform, with the built page
 and the programs that serve it.  Unpack it over the tree that the `x2sdk` and
 `x2-server` tarballs made, as
-[Starting a local X2](/txt/x2sdk/guides/local.md#starting-a-local-x2) describes.
-`gh release download` takes the `gh` login of [Access](/txt/x2sdk/README.md#access):
+[Starting a local X2](/txt/x2sdk/guides/local.md#starting-a-local-x2) describes:
 
 ```bash
-gh release download <version> -R algox2/x2sdk -p 'x2-ui-*Linux-x86_64.tar.gz' -D ..
+curl -L -o ../x2-ui-<version>.Linux-x86_64.tar.gz https://github.com/algox2/x2sdk/releases/download/v<version>/x2-ui-<version>.Linux-x86_64.tar.gz
 tar -xzf ../x2-ui-<version>.Linux-x86_64.tar.gz
 ```
 
@@ -83,8 +81,7 @@ x2ui -initdir:temp/sdk
 
 The `x2-ui` image runs `x2ui` alone, for an instance whose directory you mount
 at `/instance`.  A local instance's gateways listen on the host, so run the
-image on the host's network, with docker logged in to ghcr.io as
-[Access](/txt/x2sdk/README.md#access) says:
+image on the host's network:
 
 ```bash
 docker run --rm --network host -v $PWD/temp/sdk:/instance ghcr.io/algox2/x2-ui:latest
@@ -93,11 +90,14 @@ docker run --rm --network host -v $PWD/temp/sdk:/instance ghcr.io/algox2/x2-ui:l
 ### On a deployed cluster
 <a href="#on-a-deployed-cluster"></a>
 
-The deploy kit serves the page on each host the cluster file lists under `ui`,
+On the ssh target the deploy serves the page on each host the cluster file lists under `ui`,
 and prints its address and the sign-in steps
-([Deploy the cluster](/txt/x2sdk/guides/deploy.md#deploy-the-cluster)).
+([Deploy the cluster](/txt/x2sdk/guides/deploy-ssh.md#deploy-the-cluster)).
 The page serves plain HTTP, so open it from a network you trust or through an
 ssh tunnel ([The network fence](/txt/x2sdk/guides/security.md#the-network-fence)).
+On the eks target kubex2 runs the page as the Deployment `<cluster>-console` on
+the system nodes
+([The console](/txt/x2sdk/guides/deploy-eks.md#the-console)).
 
 ### Signing in
 <a href="#signing-in"></a>

@@ -1373,6 +1373,8 @@ void lib_exec::FSyscmd_Init(lib_exec::FSyscmd& parent) {
     parent.bh_syscmd_idx = -1; // (lib_exec.FDb.bh_syscmd) not-in-heap
     parent.zd_started_next = (lib_exec::FSyscmd*)-1; // (lib_exec.FDb.zd_started) not-in-list
     parent.zd_started_prev = NULL; // (lib_exec.FDb.zd_started)
+    parent.h_complete = NULL;
+    parent.h_complete_ctx = 0;
 }
 
 // --- lib_exec.FSyscmd..Uninit
@@ -1448,6 +1450,12 @@ void lib_exec::FSyscmd_Print(lib_exec::FSyscmd& row, algo::cstring& str) {
 
     bool_Print(row.pty_in, temp);
     PrintAttrSpaceReset(str,"pty_in", temp);
+
+    algo::UnTime_Print(row.start_time, temp);
+    PrintAttrSpaceReset(str,"start_time", temp);
+
+    algo::UnDiff_Print(row.elapsed, temp);
+    PrintAttrSpaceReset(str,"elapsed", temp);
 }
 
 // --- lib_exec.FSyscmddep.base.CopyOut
@@ -1619,5 +1627,6 @@ inline static void lib_exec::SizeCheck() {
 
 // --- lib_exec...StaticCheck
 void lib_exec::StaticCheck() {
+    algo_assert(sizeof(lib_exec::syscmd_h_complete_hook) == 8); // csize:lib_exec.syscmd_h_complete_hook
     algo_assert(_offset_of(lib_exec::FieldId, value) + sizeof(((lib_exec::FieldId*)0)->value) == sizeof(lib_exec::FieldId));
 }

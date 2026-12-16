@@ -35,6 +35,8 @@
 #include "include/gen/command_gen.inl.h"
 #include "include/gen/dev_gen.h"
 #include "include/gen/dev_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -43,8 +45,6 @@
 #include "include/gen/lib_prot_gen.inl.h"
 #include "include/gen/lib_cred_gen.h"
 #include "include/gen/lib_cred_gen.inl.h"
-#include "include/gen/lib_amcdb_gen.h"
-#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_ctype_gen.h"
 #include "include/gen/lib_ctype_gen.inl.h"
 #include "include/gen/lib_git_gen.h"
@@ -56,6 +56,7 @@
 algo_lib::FDb    algo_lib::_db;     // dependency found via dev.targdep
 lib_json::FDb    lib_json::_db;     // dependency found via dev.targdep
 lib_pb::FDb      lib_pb::_db;       // dependency found via dev.targdep
+lib_prot::FDb    lib_prot::_db;     // dependency found via dev.targdep
 lib_cred::FDb    lib_cred::_db;     // dependency found via dev.targdep
 lib_ctype::FDb   lib_ctype::_db;    // dependency found via dev.targdep
 lib_git::FDb     lib_git::_db;      // dependency found via dev.targdep
@@ -9399,6 +9400,7 @@ int main(int argc, char **argv) {
         algo_lib::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_prot::FDb_Init();
         lib_cred::FDb_Init();
         lib_ctype::FDb_Init();
         lib_git::FDb_Init();
@@ -9421,6 +9423,7 @@ int main(int argc, char **argv) {
         lib_git::FDb_Uninit();
         lib_ctype::FDb_Uninit();
         lib_cred::FDb_Uninit();
+        lib_prot::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();

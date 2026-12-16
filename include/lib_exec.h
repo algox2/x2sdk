@@ -48,7 +48,15 @@ namespace lib_exec { // update-hdr
     //
     // Each command's stdout/stderr goes to temporary files.  A command that fails or
     // writes stderr has its output printed, and output appears in spawning order, so
-    // it is free of races between commands.
+    // it is free of races between commands; with complooo, in completion order.
+    // Each command's h_complete hook runs once as the command ends, started or not
+    // (dry run, failed prerequisite), in completion order, with its status, elapsed time
+    // and output files in place and before lib_exec shows its output.  It is a hook
+    // because this function blocks until the last command ends, so a caller that reports
+    // each command at its end runs inside it.
+    // A command with maxtime gets SIGALRM after that many seconds of wall time, and the
+    // algo_lib watcher kills its process group then, or once this process ends, however it
+    // ends (WatchGroupMaybe); it reads completed with status 1 and signal SIGALRM.
     // A command whose prerequisite failed fails too, with fail_prereq set.  A
     // dependency loop, or a child that never exits, throws.
     //
@@ -69,10 +77,25 @@ namespace lib_exec { // update-hdr
     void RefurbishStd(lib_exec::FSyscmd &cmd);
 
     // Decide whether an ssh connection must skip connection sharing.  With CONTROLMASTER other than
-    // "no", ssh binds its master socket at CONTROLPATH, and when the directory of CONTROLPATH
+    // "no" or "false", ssh binds its master socket at CONTROLPATH, and when the directory of CONTROLPATH
     // refuses the socket (a sandbox that guards ~/.ssh), ssh exits 255 before it runs the command.
     // CONTROLMASTER and CONTROLPATH are the values `ssh -G <host>` prints for them.
     // Return true when the caller should pass -o ControlMaster=no -o ControlPath=none.
     // The decision binds and removes a probe socket in that directory (ProbeSockCreate).
     bool ProbeSshFresh(strptr controlmaster, strptr controlpath);
+
+    // Decide connection sharing from CONFIG, the text `ssh -G <host>` prints: read its
+    // controlmaster and controlpath lines and return ProbeSshFresh's answer.  A CONFIG with
+    // neither line (ssh -G failed) answers false, and the connection shares as ssh decides.
+    bool ParseSshFresh(strptr config);
+
+    // Return whether an ssh connection to DEST (a host or user@host) must skip connection
+    // sharing: run `ssh -T -G DEST`, which reads the ssh config and connects nowhere, and
+    // decide from its output (ParseSshFresh).  The answer depends on the directory of the
+    // control path, so a caller asks once per destination per run.
+    bool GetSshFresh(strptr dest);
+
+    // Return the ssh options that skip connection sharing, which a caller passes to ssh and scp
+    // when GetSshFresh answers true.
+    strptr SshFreshOpts();
 }

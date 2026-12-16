@@ -1,0 +1,44 @@
+# Make the userproc that proc states, an entry of the cluster file's userprocs,
+# unless the cluster lists one of its name.  deploy.yml runs it on the host of
+# node 0, and eks-cluster.yml where Ansible runs; x2cli_cmd is the command
+# that runs x2cli as root in node 0's container: through the host's runtime on
+# the ssh target, through kubectl exec on EKS.
+#
+# x2cli runs `userproc <name> -create -cmd:'<cmd>'` with the entry's other keys
+# as options: user, lb, out, in, confine, maxrestart, and args, any other x2cli
+# options as one string.  A userproc that exists is left as it is: change it
+# with `userproc <name> -update`, or delete it and run the deploy again.  A
+# value holds no single quote.
+
+- name: Check the entry of userproc {{ proc.name }}
+  delegate_to: localhost
+  become: false
+  ansible.builtin.assert:
+    that:
+      - proc.name is defined and proc.cmd is defined
+      - "\"'\" not in (proc | to_json)"
+    fail_msg: "userprocs.bad_entry  userproc:{{ proc.name | default('') }}  comment:'an entry of userprocs needs name and cmd, and holds no single quote'"
+    quiet: true
+
+# the node may still be starting, so a refused dial is asked again
+- name: Look for userproc {{ proc.name }}
+  ansible.builtin.shell:
+    cmd: "{{ x2cli_cmd }}"
+    stdin: "userproc {{ proc.name }}"
+  register: uplist
+  until: uplist.rc == 0
+  retries: 30
+  delay: 5
+  changed_when: false
+
+- name: Make userproc {{ proc.name }}
+  when: uplist.stdout is not search('^x2rest\.Userproc  name:' ~ (proc.name | regex_escape) ~ '( |$)', multiline=True)
+  ansible.builtin.shell:
+    cmd: "{{ x2cli_cmd }} -e"
+    stdin: "userproc {{ proc.name }} -create -cmd:'{{ proc.cmd }}' {{ opts | join(' ') }}"
+  vars:
+    opts: >-
+      {{ (['user', 'lb', 'out', 'in', 'confine', 'maxrestart'] | select('in', proc) | map('regex_replace', '^(.*)$', '-\1:')
+          | zip(['user', 'lb', 'out', 'in', 'confine', 'maxrestart'] | select('in', proc) | map('extract', proc) | map('string'))
+          | map('join', '') | map('regex_replace', '^(-[a-z]+:)(.*)$', "\1'\2'") | list) + ([proc.args] if proc.args is defined else []) }}
+  changed_when: true

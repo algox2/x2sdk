@@ -264,11 +264,13 @@ A gRPC call gets the same answer as a gRPC status: 400 and 413 are `INVALID_ARGU
 | the user's open cap or bound is spent                                              | 429  | 5           | yes |
 | the partition is storage held, or the office is down                               | 503  | 5           | yes |
 | another session holds the stream for append                                        | 503  | 5           | yes |
-| the gateway's OTLP body budget is spent                                            | 503  | 5           | yes |
+| the gateway's ingest body budget is spent                                          | 503  | 5           | yes |
 | an append's ack did not come in time                                               | 504  |             | yes |
 
 - A span, log record or metric data point that alone passes the record limit is left out, and
-  the 200 carries `partial_success` with the count rejected.
+  the 200 carries `partial_success` with the count rejected and a message naming the bytes the
+  split let a message take: the record limit less the record's header block, and less a key's
+  room on a stream whose keyed index keeps history.
 - An export that holds no resource writes no record, and gets 200 at once.
 - A bearer the sign-in refuses on a body past the record limit gets 503, the same answer as a
   token the gateway has not seen yet, so the answer names no token id; the exporter retries
@@ -307,9 +309,10 @@ a row and leaves the first as it was.
 
 - An OTLP body takes up to 4 MiB as sent and 16 MiB inflated, the inflated cap under the spec's
   default of 64 MiB.  A JSON body takes at most 1 MiB inflated (otlp_maxjson); a larger export
-  goes as protobuf.  The gateway holds at most 64 MiB of OTLP
-  requests at once: a body past the record limit as it arrives, each request's body as sent
-  until the request goes, and each record from the split until its ack or timeout.
+  goes as protobuf.  The gateway holds at most 64 MiB of ingest requests at once, OTLP exports
+  and Prometheus remote_write requests ([remote_write](/txt/x2/remote_write.md)) together: a body
+  past the record limit as it arrives, each request's body as sent until the request goes, and
+  each record from the split until its ack or timeout.
 - A record holds at most the stream's record limit (64 KiB less the header reserve), so a reader
   that decodes one record spends bounded memory.
 

@@ -85,17 +85,14 @@ across nodes.
 ### A write, end to end
 <a href="#a-write-end-to-end"></a>
 
-```
- producer                                           readers
-    |                                                  ^
-    | 1. publish                           deliver at  |
-    v                                   chosen acklevel|
- +------+     +--------------------------------------------+
- | x2gw | --> | cluster:                                   |
- +------+     |   2. assign seq and timestamp (acklevel 1) |
-              |   3. copy to a second node    (acklevel 2) |
-              |   4. write to disk and update indexes      |
-              +--------------------------------------------+
+```mermaid
+flowchart TD
+    producer([producer]) -- "1. publish" --> gw[x2gw]
+    subgraph cluster
+        seq["2. assign seq and timestamp<br/>(acklevel 1)"] --> copy["3. copy to a second node<br/>(acklevel 2)"] --> disk["4. write to disk<br/>and update indexes"]
+    end
+    gw --> seq
+    cluster -- "deliver at the chosen acklevel" --> readers([readers])
 ```
 
 When a producer writes a record, the record moves through four stages in the

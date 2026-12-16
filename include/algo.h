@@ -2118,6 +2118,10 @@ namespace algo { // update-hdr
     inline u64 u128_BitScanReverse(u128 v);
     inline u32  CeilingLog2(u32 orig);
     inline u64  CeilingLog2(u64 orig);
+
+    // Return the bytes EncodeVLCLEU64 writes for V, 1 to 10: one per 7 bits up to the top set
+    // bit, and 1 for zero.
+    inline int VLCLEU64Bytes(u64 v);
     inline u32  FloorLog2(u32 i);
     inline u64  FloorLog2(u64 i);
     inline u32 BumpToPow2(u32 i);
@@ -2311,6 +2315,15 @@ namespace algo_lib { // update-hdr
     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
 
     // -------------------------------------------------------------------
+    // cpp/lib/algo/backtrace.cpp -- Print stack trace in case of crash
+    //
+
+    // Return the GNU build id of the ELF file at PATH, in hex: the NT_GNU_BUILD_ID note of a note
+    // section, which strip keeps; empty where none is read (no such file, no ELF64 file, no note,
+    // or a host without ELF).
+    tempstr GetBuildId(algo::strptr path);
+
+    // -------------------------------------------------------------------
     // cpp/lib/algo/bin_decode.cpp
     //
 
@@ -2338,6 +2351,13 @@ namespace algo_lib { // update-hdr
     // Whether CPUINFO declares the counter fixed-rate (the constant_tsc flag).  A guest often makes
     // no claim, so absence of the flag is not proof; a cpuinfo with no flags line passes.
     bool ConstantTscQ(strptr cpuinfo);
+
+    // The TSC rate in kHz that the kernel log LOG states, 0 when no line states it.  The kernel
+    // logs "tsc: Detected <MHz> MHz processor" early in a boot and, where it refines the figure
+    // against another clock, "tsc: Refined TSC clocksource calibration: <MHz> MHz" later; the
+    // last such line is the rate the kernel keeps (its tsc_khz).  LOG is /dev/kmsg's records
+    // or dmesg's lines: a line matches wherever its "tsc: " stands.
+    u64 TscKhzFromKernelLog(strptr log);
 
     // Return the counter's rate in Hz as the machine states it, or 0 when it states none: the
     // kernel's calibrated tsc_freq_khz on x86, cntfrq_el0 on Linux ARM, the Mach timebase on macOS.
@@ -2603,8 +2623,9 @@ namespace algo_lib { // update-hdr
     int ForkChild();
 
     // Block SIGPIPE in this process, so a write to a gone reader answers EPIPE.  A
-    // daemon calls this first in Main, before starting a thread, because a thread takes
-    // its mask from its creator; a library, client and tool keep the default.  Never
+    // daemon, and a tool whose run outlives a peer it writes to (a gateway socket, a
+    // child's stdin pipe), calls this first in Main, before starting a thread, because a
+    // thread takes its mask from its creator; a library and any other tool keep the default.  Never
     // unblock SIGPIPE afterward or wait with a mask that leaves it unblocked: the
     // pending signal would be delivered and end the process.  A child starts with an
     // empty mask (ResetChildSignal).
@@ -2738,6 +2759,13 @@ namespace algo_lib { // update-hdr
     // hold spaces and parentheses.  A wchan of `0` means not waiting.
     bool ProcKernelState(int pid, algo::cstring &state, algo::cstring &wchan);
 
+    // Return TRUE when process PID is on its way to a core of signal SIGNO: the kernel reports it
+    // writing a core (CoreDumping), or, unless DUMPING asks for that alone, SIGNO is pending or
+    // caught and blocked, which is how it reads while its handler runs.  A SIGKILL in that time
+    // cuts the core short, so a caller that would re-kill a process lets this one finish.  FALSE
+    // for a gone pid, one that ignores SIGNO, and a platform with no /proc.
+    bool CoreDumpQ(int pid, int signo, bool dumping = false);
+
     // Return the name of the program process PID runs, as the kernel keeps it, or "" when
     // PID is gone.  Linux reads /proc/<pid>/comm; macOS uses libproc.
     tempstr GetProcName(i32 pid);
@@ -2816,6 +2844,21 @@ namespace algo_lib { // update-hdr
     // For InlineOnce and TimeHookOnce steps, break out of the enclosing while loop over
     // timeouts.  Call it when the step learns that no further progress is possible.
     void EndStep();
+
+    // Return whether PID, the value of ALGOFATALPID, is the pid of this process as it sees it, which
+    // the spawn of a child its supervisor reaps wrote at the exec (algo_lib.Spawn.pidenv).  An exec
+    // keeps the pid, so a process the child runs in place (bash -c running one command) passes; any
+    // fork changes it, so a descendant fails, whoever its parent becomes.
+    bool FatalPidQ(algo::strptr pid);
+
+    // Return DIR/<PID>.<EXT>, a file the death of host pid PID leaves in the supervisor's fatal
+    // directory: EXT fatal names its record, EXT core the directory its core lands in.  The child,
+    // its relay and the reap name each file by this function.
+    tempstr GetDeathFile(algo::strptr dir, int pid, algo::strptr ext);
+
+    // Return the separate debug file of the binary at PATH: <dir>/.debug/<file>.debug, where the Linux
+    // link writes it, -clean deletes it, and a packer finds it from the binary's path.
+    tempstr GetDebugfile(algo::strptr path);
 
     // Prepare this process's library state before the arguments are read: drop a
     // set-user-id owner's uid, arm the fatal path, and install the signal handlers.
@@ -3063,8 +3106,8 @@ namespace algo_lib { // update-hdr
     // nothing, because a child that shares its parent's memory may not allocate.
     int SpawnRedirect(algo_lib::Spawn &spawn, strptr redirect, int dst_fd, algo::Fildes &pipe_end);
 
-    // Make SPAWN ready for a child to read in place: resolve its path against PATH, and end the path
-    // and every arg with a zero byte.  SpawnStart calls this in the parent.  A caller that makes the
+    // Make SPAWN ready for a child to read in place: resolve its path against PATH, and end the path,
+    // every arg and every environment entry with a zero byte.  SpawnStart calls this in the parent.  A caller that makes the
     // child some other way calls it before the fork.
     void SpawnPrep(algo_lib::Spawn &spawn);
 
@@ -3105,7 +3148,7 @@ namespace algo_lib { // update-hdr
     // but its own stack, and it changes only state that is its own: the memory map, and every flag
     // that lives on it, is the parent's.  A child made by SpawnStart shares its parent's memory until the
     // exec, so any other write would land in the parent, and an allocation would take a block the
-    // parent never gets back.  argv is built on this stack from the strings SpawnPrep ended.
+    // parent never gets back.  argv and envp are built on this stack from the strings SpawnPrep ended.
     //
     // A signal sent to the child before the reset waits for it.  The parent blocked every signal
     // before the child existed, and ResetChildSignal unblocks them only once each has its default
@@ -3133,8 +3176,8 @@ namespace algo_lib { // update-hdr
     // host whose pool other processes drained the kernel answers with SIGBUS.  The child dies before
     // it execs.  A child that copies no page asks the pool for nothing.  So on Linux the child is made
     // with clone(CLONE_VM|CLONE_VFORK).  It runs on a stack of its own in the parent's memory, and the
-    // parent's thread waits until the child has exec'd or exited.  The stack holds argv, so its size
-    // is a fixed floor plus a pointer per arg.  Off Linux there are no hugetlb pools, and the child is
+    // parent's thread waits until the child has exec'd or exited.  The stack holds argv and envp, so
+    // its size is a fixed floor plus a pointer per arg and per environment entry.  Off Linux there are no hugetlb pools, and the child is
     // forked.
     //
     // The child reports a failed step through a pipe that closes at exec, on every platform.  The
@@ -3232,10 +3275,11 @@ namespace algo_lib { // update-hdr
     // parent reads, and returns.  Until the reset the command ignores what the relay
     // ignores, so the report marks the moment a signal can reach it.  The relay and init
     // close every other descriptor.  A host that refuses the namespaces
-    // gets no incarnation: the relay writes the reason to its death record and exits 127,
+    // gets no incarnation: the relay writes the reason to its death record in FATALDIR, the
+    // directory the spawner gave the command, and exits 127,
     // as a failed exec does, and the parent's read sees EOF.
     // Off Linux this child is the command: it reports its own pid and returns at once.
-    void ReaperFork(int report_fd);
+    void ReaperFork(int report_fd, algo::strptr fataldir);
 
     // Ask the relay of an incarnation, process PID, to send SIG to its command.  Return
     // 0, or -1 with errno set.  GROUP sends SIG to every process of the incarnation;

@@ -7,7 +7,9 @@
 # any other runs as the systemd service <ctr.name>, which restarts it and starts it at
 # boot, with memlock unlimited when ctr.memlock asks.  The unit names the release, so a
 # new release restarts the service.  A change of runtime leaves the service running:
-# remove it with systemctl disable --now <ctr.name>.
+# remove it with systemctl disable --now <ctr.name>.  With ctr.stop, node.yml runs this
+# file in check mode: the service's unit reports whether the run would change it, and
+# systemctl stop then stops the running service, which the run restarts.
 
 - name: Link each volume's container path to its host path
   ansible.builtin.file:
@@ -62,4 +64,13 @@
     enabled: true
     state: "{{ 'restarted' if unit.changed else 'started' }}"
     daemon_reload: "{{ unit.changed }}"
-  when: not ctr.once | default(false)
+  when: not ctr.once | default(false) and not ctr.stop | default(false)
+
+# 5: no such unit, which a first run has not written yet
+- name: Stop {{ ctr.name }}, which this run restarts
+  ansible.builtin.command:
+    cmd: systemctl stop {{ ctr.name }}
+  check_mode: false
+  register: stop
+  failed_when: stop.rc not in [0, 5]
+  when: ctr.stop | default(false) and unit is changed

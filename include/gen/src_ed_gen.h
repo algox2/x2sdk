@@ -118,7 +118,6 @@ namespace src_ed { struct _db_badline_curs; }
 namespace src_ed { struct _db_c_badline_curs; }
 namespace src_ed { struct _db_include_curs; }
 namespace src_ed { struct _db_targdep_curs; }
-namespace src_ed { struct _db_printfield_curs; }
 namespace src_ed { struct _db_oldblock_curs; }
 namespace src_ed { struct gitfile_zd_block_curs; }
 namespace src_ed { struct gitfile_zd_include_curs; }
@@ -577,9 +576,7 @@ struct FDb { // src_ed.FDb: In-memory database for src_ed
     i64                    include_n;                     // number of elements in array
     src_ed::FTargdep*      targdep_lary[36];              // level array
     i64                    targdep_n;                     // number of elements in array
-    algo::cstring*         printfield_elems;              // pointer to elements
-    u64                    printfield_n;                  // number of elements in array
-    u64                    printfield_max;                // max. capacity of array before realloc
+    algo::StringAry        printfield;                    // Fields -field selects, in the order src_ed prints them
     src_ed::FOldblock*     oldblock_lary[36];             // level array
     i64                    oldblock_n;                    // number of elements in array
     src_ed::FOldblock**    ind_oldblock_buckets_elems;    // pointer to bucket array
@@ -1819,87 +1816,6 @@ inline src_ed::FTargdep& targdep_qFind(u64 t) __attribute__((nothrow, pure));
 // func:src_ed.FDb.targdep.XrefMaybe
 bool                 targdep_XrefMaybe(src_ed::FTargdep &row);
 
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:src_ed.FDb.printfield.Addary
-algo::aryptr<algo::cstring> printfield_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:src_ed.FDb.printfield.Alloc
-algo::cstring&       printfield_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:src_ed.FDb.printfield.AllocAt
-algo::cstring&       printfield_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:src_ed.FDb.printfield.AllocN
-algo::aryptr<algo::cstring> printfield_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:src_ed.FDb.printfield.AllocNAt
-algo::aryptr<algo::cstring> printfield_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:src_ed.FDb.printfield.EmptyQ
-inline bool          printfield_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:src_ed.FDb.printfield.Find
-inline algo::cstring* printfield_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:src_ed.FDb.printfield.Getary
-inline algo::aryptr<algo::cstring> printfield_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:src_ed.FDb.printfield.Last
-inline algo::cstring* printfield_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:src_ed.FDb.printfield.Max
-inline i64           printfield_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:src_ed.FDb.printfield.N
-inline i64           printfield_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:src_ed.FDb.printfield.Remove
-void                 printfield_Remove(u64 i) __attribute__((nothrow));
-// func:src_ed.FDb.printfield.RemoveAll
-void                 printfield_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:src_ed.FDb.printfield.RemoveLast
-void                 printfield_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:src_ed.FDb.printfield.Reserve
-inline void          printfield_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:src_ed.FDb.printfield.AbsReserve
-void                 printfield_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:src_ed.FDb.printfield.qFind
-inline algo::cstring& printfield_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:src_ed.FDb.printfield.qLast
-inline algo::cstring& printfield_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:src_ed.FDb.printfield.rowid_Get
-inline u64           printfield_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:src_ed.FDb.printfield.AllocNVal
-algo::aryptr<algo::cstring> printfield_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:src_ed.FDb.printfield.ReadStrptrMaybe
-bool                 printfield_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:src_ed.FDb.printfield.Insary
-void                 printfield_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:src_ed.FDb.printfield.RemRegion
-void                 printfield_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
-
 // Allocate memory for new default row.
 // If out of memory, process is killed.
 // func:src_ed.FDb.oldblock.Alloc
@@ -2247,17 +2163,6 @@ inline void          _db_targdep_curs_Next(_db_targdep_curs &curs) __attribute__
 // item access
 // func:src_ed.FDb.targdep_curs.Access
 inline src_ed::FTargdep& _db_targdep_curs_Access(_db_targdep_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:src_ed.FDb.printfield_curs.Next
-inline void          _db_printfield_curs_Next(_db_printfield_curs &curs) __attribute__((nothrow));
-// func:src_ed.FDb.printfield_curs.Reset
-inline void          _db_printfield_curs_Reset(_db_printfield_curs &curs, src_ed::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:src_ed.FDb.printfield_curs.ValidQ
-inline bool          _db_printfield_curs_ValidQ(_db_printfield_curs &curs) __attribute__((nothrow));
-// item access
-// func:src_ed.FDb.printfield_curs.Access
-inline algo::cstring& _db_printfield_curs_Access(_db_printfield_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:src_ed.FDb.oldblock_curs.Reset
 inline void          _db_oldblock_curs_Reset(_db_oldblock_curs &curs, src_ed::FDb &parent) __attribute__((nothrow));
@@ -3406,15 +3311,6 @@ struct _db_targdep_curs {// cursor
     src_ed::FDb *parent;
     i64 index;
     _db_targdep_curs(){ parent=NULL; index=0; }
-};
-
-
-struct _db_printfield_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_printfield_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

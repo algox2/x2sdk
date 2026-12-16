@@ -1,0 +1,7 @@
+# A bench file whose worker takes the name of a host of one-az-console.yaml, which the
+# network module refuses (run extra_name of placement.tftest.hcl).
+cluster: one-az-console
+hostsize: c7a.large
+hosts:
+  - {name: h1, ctrl: 10.20.1.21, ext: 10.20.2.21}
+workers: [h1]

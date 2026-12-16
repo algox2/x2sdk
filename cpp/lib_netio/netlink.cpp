@@ -38,14 +38,15 @@
 
 //------------------------------------------------------------------------------
 
-// Bind netlink route socket SOCK to the link group, so the kernel sends it every
-// interface change.  Return TRUE when bound.
+// Bind netlink route socket SOCK to the link and IPv4 address groups, so the kernel
+// sends it every interface change and every address added or deleted.  Return TRUE
+// when bound.
 bool lib_netio::BindNetlink(algo::Fildes sock) {
 #ifdef __linux__
     sockaddr_nl sa;
     algo::ZeroBytes(sa);
     sa.nl_family = AF_NETLINK;
-    sa.nl_groups = RTMGRP_LINK;
+    sa.nl_groups = RTMGRP_LINK | RTMGRP_IPV4_IFADDR;
     return bind(sock.value, (sockaddr *)&sa, sizeof sa) == 0;
 #else
     (void)sock;
@@ -100,12 +101,27 @@ static void NetlinkApplyLink(lib_netio::Netlink &netlink, nlmsghdr *nlh) {
         linkstate.up = (ifi->ifi_flags & IFF_RUNNING) != 0;
     }
 }
+
+// Append to NETLINK.addr the IPv4 address that address message NLH adds or deletes.
+// A message of another family, or with no IFA_LOCAL, is skipped.
+static void NetlinkApplyAddr(lib_netio::Netlink &netlink, nlmsghdr *nlh) {
+    ifaddrmsg *ifa = (ifaddrmsg*)NLMSG_DATA(nlh);
+    int attrlen = IFA_PAYLOAD(nlh);
+    for (rtattr *rta = IFA_RTA(ifa); RTA_OK(rta, attrlen); rta = RTA_NEXT(rta, attrlen)) {
+        if (ifa->ifa_family == AF_INET && rta->rta_type == IFA_LOCAL && RTA_PAYLOAD(rta) == 4) {
+            lib_netio::Addrstate &addrstate = addr_Alloc(netlink);
+            addrstate.ipv4 = ietf::Ipv4(ntohl(*(u32*)RTA_DATA(rta)));
+            addrstate.present = nlh->nlmsg_type == RTM_NEWADDR;
+        }
+    }
+}
 #endif
 
 // Take one read of a netlink route socket into NETLINK.  Return TRUE when the
 // read reported an overrun.  ERR is the read's errno, or 0 when BUF holds the
 // datagram.
-// Each link message in BUF appends its interface's state to NETLINK.link.
+// Each link message in BUF appends its interface's state to NETLINK.link, and each
+// address message its address's presence to NETLINK.addr.
 // NLMSG_DONE ends the dump in flight.  NLMSG_ERROR ends it too, and EBUSY in it
 // means the kernel ran another dump, so the dump is owed again.  ENOBUFS in ERR
 // means the kernel dropped events, so a dump is owed.
@@ -116,6 +132,8 @@ bool lib_netio::NetlinkApplyRead(lib_netio::Netlink &netlink, int err, strptr bu
     for (nlmsghdr *nlh = (nlmsghdr*)buf.elems; NLMSG_OK(nlh, len); nlh = NLMSG_NEXT(nlh, len)) {
         if (nlh->nlmsg_type == RTM_NEWLINK) {
             NetlinkApplyLink(netlink, nlh);
+        } else if (nlh->nlmsg_type == RTM_NEWADDR || nlh->nlmsg_type == RTM_DELADDR) {
+            NetlinkApplyAddr(netlink, nlh);
         } else if (nlh->nlmsg_type == NLMSG_DONE) {
             netlink.dump_inflight = false;
         } else if (nlh->nlmsg_type == NLMSG_ERROR) {
@@ -148,7 +166,7 @@ void lib_netio::NetlinkDumpMaybe(lib_netio::Netlink &netlink, algo::Fildes fd) {
 
 // Read every datagram waiting on non-blocking route socket FD into NETLINK, send
 // the link dump NETLINK then owes, and return the number of overruns reported.
-// NETLINK.link holds this call's link states only.
+// NETLINK.link and NETLINK.addr hold this call's states only.
 // An edge-triggered iohook wakes once for all waiting datagrams, so the reads go
 // on until the socket is empty, past an overrun and past a signal.  BUF holds the
 // largest datagram the kernel builds, since a cut datagram loses link messages.
@@ -157,6 +175,7 @@ u32 lib_netio::NetlinkRead(lib_netio::Netlink &netlink, algo::Fildes fd) {
     u32 n_overrun(0);
     bool more(true);
     link_RemoveAll(netlink);
+    addr_RemoveAll(netlink);
     while (more) {
         ssize_t n_read = read(fd.value, buf, sizeof buf);
         int err = n_read < 0 ? errno : 0;

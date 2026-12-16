@@ -293,6 +293,7 @@ const char* amcdb::value_ToCstr(const amcdb::FieldId& parent) {
         case amcdb_FieldId_gitfile         : ret = "gitfile";  break;
         case amcdb_FieldId_pbtype          : ret = "pbtype";  break;
         case amcdb_FieldId_wire_type       : ret = "wire_type";  break;
+        case amcdb_FieldId_descnum         : ret = "descnum";  break;
         case amcdb_FieldId_suffix          : ret = "suffix";  break;
         case amcdb_FieldId_encval          : ret = "encval";  break;
         case amcdb_FieldId_decval          : ret = "decval";  break;
@@ -470,6 +471,9 @@ bool amcdb::value_SetStrptrMaybe(amcdb::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR7('c','o','m','m','e','n','t'): {
                     value_SetEnum(parent,amcdb_FieldId_comment); ret = true; break;
+                }
+                case LE_STR7('d','e','s','c','n','u','m'): {
+                    value_SetEnum(parent,amcdb_FieldId_descnum); ret = true; break;
                 }
                 case LE_STR7('g','i','t','f','i','l','e'): {
                     value_SetEnum(parent,amcdb_FieldId_gitfile); ret = true; break;
@@ -787,6 +791,150 @@ void amcdb::Langsrc_Print(amcdb::Langsrc& row, algo::cstring& str) {
     PrintAttrSpaceReset(str,"comment", temp);
 }
 
+// --- amcdb.Pbtype.descnum.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* amcdb::descnum_ToCstr(const amcdb::Pbtype& parent) {
+    const char *ret = NULL;
+    switch(descnum_GetEnum(parent)) {
+        case amcdb_Pbtype_descnum_bool     : ret = "bool";  break;
+        case amcdb_Pbtype_descnum_bytes    : ret = "bytes";  break;
+        case amcdb_Pbtype_descnum_double   : ret = "double";  break;
+        case amcdb_Pbtype_descnum_enum     : ret = "enum";  break;
+        case amcdb_Pbtype_descnum_fixed32  : ret = "fixed32";  break;
+        case amcdb_Pbtype_descnum_fixed64  : ret = "fixed64";  break;
+        case amcdb_Pbtype_descnum_float    : ret = "float";  break;
+        case amcdb_Pbtype_descnum_int32    : ret = "int32";  break;
+        case amcdb_Pbtype_descnum_int64    : ret = "int64";  break;
+        case amcdb_Pbtype_descnum_message  : ret = "message";  break;
+        case amcdb_Pbtype_descnum_sfixed32 : ret = "sfixed32";  break;
+        case amcdb_Pbtype_descnum_sfixed64 : ret = "sfixed64";  break;
+        case amcdb_Pbtype_descnum_sint32   : ret = "sint32";  break;
+        case amcdb_Pbtype_descnum_sint64   : ret = "sint64";  break;
+        case amcdb_Pbtype_descnum_string   : ret = "string";  break;
+        case amcdb_Pbtype_descnum_uint32   : ret = "uint32";  break;
+        case amcdb_Pbtype_descnum_uint64   : ret = "uint64";  break;
+    }
+    return ret;
+}
+
+// --- amcdb.Pbtype.descnum.Print
+// Convert descnum to a string. First, attempt conversion to a known string.
+// If no string matches, print descnum as a numeric value.
+void amcdb::descnum_Print(const amcdb::Pbtype& parent, algo::cstring &lhs) {
+    const char *strval = descnum_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.descnum;
+    }
+}
+
+// --- amcdb.Pbtype.descnum.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool amcdb::descnum_SetStrptrMaybe(amcdb::Pbtype& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('b','o','o','l'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_bool); ret = true; break;
+                }
+                case LE_STR4('e','n','u','m'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_enum); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 5: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('b','y','t','e','s'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_bytes); ret = true; break;
+                }
+                case LE_STR5('f','l','o','a','t'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_float); ret = true; break;
+                }
+                case LE_STR5('i','n','t','3','2'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_int32); ret = true; break;
+                }
+                case LE_STR5('i','n','t','6','4'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_int64); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 6: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
+                case LE_STR6('d','o','u','b','l','e'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_double); ret = true; break;
+                }
+                case LE_STR6('s','i','n','t','3','2'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_sint32); ret = true; break;
+                }
+                case LE_STR6('s','i','n','t','6','4'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_sint64); ret = true; break;
+                }
+                case LE_STR6('s','t','r','i','n','g'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_string); ret = true; break;
+                }
+                case LE_STR6('u','i','n','t','3','2'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_uint32); ret = true; break;
+                }
+                case LE_STR6('u','i','n','t','6','4'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_uint64); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 7: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
+                case LE_STR7('f','i','x','e','d','3','2'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_fixed32); ret = true; break;
+                }
+                case LE_STR7('f','i','x','e','d','6','4'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_fixed64); ret = true; break;
+                }
+                case LE_STR7('m','e','s','s','a','g','e'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_message); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 8: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('s','f','i','x','e','d','3','2'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_sfixed32); ret = true; break;
+                }
+                case LE_STR8('s','f','i','x','e','d','6','4'): {
+                    descnum_SetEnum(parent,amcdb_Pbtype_descnum_sfixed64); ret = true; break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- amcdb.Pbtype.descnum.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void amcdb::descnum_SetStrptr(amcdb::Pbtype& parent, algo::strptr rhs, amcdb_Pbtype_descnum_Enum dflt) {
+    if (!descnum_SetStrptrMaybe(parent,rhs)) descnum_SetEnum(parent,dflt);
+}
+
+// --- amcdb.Pbtype.descnum.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool amcdb::descnum_ReadStrptrMaybe(amcdb::Pbtype& parent, algo::strptr rhs) {
+    bool retval = false;
+    retval = descnum_SetStrptrMaybe(parent,rhs); // try symbol conversion
+    if (!retval) { // didn't work? try reading as underlying type
+        retval = u8_ReadStrptrMaybe(parent.descnum,rhs);
+    }
+    return retval;
+}
+
 // --- amcdb.Pbtype..ReadFieldMaybe
 bool amcdb::Pbtype_ReadFieldMaybe(amcdb::Pbtype& parent, algo::strptr field, algo::strptr strval) {
     bool retval = true;
@@ -798,6 +946,9 @@ bool amcdb::Pbtype_ReadFieldMaybe(amcdb::Pbtype& parent, algo::strptr field, alg
         } break;
         case amcdb_FieldId_wire_type: {
             retval = u8_ReadStrptrMaybe(parent.wire_type, strval);
+        } break;
+        case amcdb_FieldId_descnum: {
+            retval = descnum_ReadStrptrMaybe(parent, strval);
         } break;
         case amcdb_FieldId_suffix: {
             retval = algo::Smallstr20_ReadStrptrMaybe(parent.suffix, strval);
@@ -845,6 +996,14 @@ bool amcdb::Pbtype_ReadStrptrMaybe(amcdb::Pbtype &parent, algo::strptr in_str) {
     return retval;
 }
 
+// --- amcdb.Pbtype..Init
+// Set all fields to initial values.
+void amcdb::Pbtype_Init(amcdb::Pbtype& parent) {
+    parent.wire_type = u8(0);
+    parent.descnum = u8(0);
+    parent.argtype = algo::strptr("");
+}
+
 // --- amcdb.Pbtype..Print
 // print string representation of ROW to string STR
 // cfmt:amcdb.Pbtype.String  printfmt:Tuple
@@ -857,6 +1016,9 @@ void amcdb::Pbtype_Print(amcdb::Pbtype& row, algo::cstring& str) {
 
     u8_Print(row.wire_type, temp);
     PrintAttrSpaceReset(str,"wire_type", temp);
+
+    amcdb::descnum_Print(row, temp);
+    PrintAttrSpaceReset(str,"descnum", temp);
 
     algo::Smallstr20_Print(row.suffix, temp);
     PrintAttrSpaceReset(str,"suffix", temp);

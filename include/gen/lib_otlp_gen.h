@@ -24,6 +24,7 @@
 #include "include/gen/pbapidb_gen.h"
 #include "include/gen/x2db_gen.h"
 #include "include/gen/otlppb_gen.h"
+#include "include/gen/lib_pb_gen.h"
 #include "include/gen/ams_gen.h"
 //#pragma endinclude
 // gen:ns_enums
@@ -1907,20 +1908,25 @@ inline void          Pbconv_Init(lib_otlp::Pbconv& parent);
 
 // --- lib_otlp.Split
 struct Split { // lib_otlp.Split: State of one split of an OTLP export request into bounded requests
-    algo::ByteAry   chunk;      // The request being packed: its closed resources
-    algo::ByteAry   out;        // The packed requests, each a length-delimited value
-    algo::ByteAry   outkey;     // Key of each packed request, length-delimited, empty for none
-    algo::cstring   key;        // Key of the request being packed: its trace id, or empty
-    algo::ByteAry   rhdr;       // The current resource without its scopes
-    algo::ByteAry   shdr;       // The current scope without its items
-    algo::ByteAry   rbody;      // Body of the open resource: its copy, then its closed scopes
-    algo::ByteAry   sbody;      // Body of the open scope: its copy, then its items
-    bool            ropen;      //   false  The current resource is open in the request being packed
-    bool            sopen;      //   false  The current scope is open in the request being packed
-    bool            bytrace;    //   false  Group a trace export's spans by trace id, and key each request
-    i64             limit;      //   0  Most bytes one packed request may take
-    i64             ncollect;   //   0  Bytes the grouping by trace holds: header copies and rows, at most BatchMax
-    i64             nreject;    //   0  Items, or data points of a metric, no request could hold
+    algo::memptr     pb;         // The export request being split, from which an error offset counts
+    algo::ByteAry    chunk;      // The request being packed: its closed resources
+    algo::ByteAry    out;        // The packed requests, each a length-delimited value
+    algo::ByteAry    outkey;     // Key of each packed request, length-delimited, empty for none
+    algo::cstring    key;        // Key of the request being packed: its trace id, or empty
+    lib_pb::Fields   req;        // Fields of the export request: its resources listed
+    lib_pb::Fields   res;        // Fields of the current resource: its scopes listed, the others copied into each copy
+    lib_pb::Fields   scope;      // Fields of the current scope: its items listed, the others copied into each copy
+    lib_pb::Fields   metric;     // Fields of the metric in hand: its data field listed, the others copied into each piece
+    lib_pb::Fields   data;       // Fields of the data of the metric in hand: its data points listed, the others copied into each piece
+    algo::ByteAry    rbody;      // Body of the open resource: its copy, then its closed scopes
+    algo::ByteAry    sbody;      // Body of the open scope: its copy, then its items
+    bool             ropen;      //   false  The current resource is open in the request being packed
+    bool             sopen;      //   false  The current scope is open in the request being packed
+    bool             bytrace;    //   false  Group a trace export's spans by trace id, and key each request
+    i64              limit;      //   0  Most bytes one packed request may take
+    i64              ncollect;   //   0  Bytes the grouping by trace holds: header copies and rows, at most BatchMax
+    i64              nreject;    //   0  Items, or data points of a metric, no request could hold
+    algo::cstring    error;      // Why the request does not split, a named error; empty when it splits
     // func:lib_otlp.Split..Ctor
     inline               Split() __attribute__((nothrow));
 };

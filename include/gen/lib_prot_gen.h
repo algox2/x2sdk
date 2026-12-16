@@ -20,6 +20,8 @@
 
 #pragma once
 #include "include/gen/algo_gen.h"
+#include "include/gen/pbdesc_gen.h"
+#include "include/gen/lib_pb_gen.h"
 #include "include/gen/ams_gen.h"
 //#pragma endinclude
 // gen:ns_enums
@@ -71,9 +73,21 @@ namespace lib_prot { // gen:ns_pkeytypedef
 namespace lib_prot { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
+namespace lib_prot { struct _db_protomsg_curs; }
+namespace lib_prot { struct _db_c_reach_curs; }
+namespace lib_prot { struct _db_protofld_curs; }
+namespace lib_prot { struct _db_protoscope_curs; }
+namespace lib_prot { struct protomsg_c_nested_curs; }
 namespace lib_prot { struct Client; }
+namespace lib_prot { struct trace; }
+namespace lib_prot { struct FDb; }
+namespace lib_prot { struct FProtofld; }
+namespace lib_prot { struct FProtomsg; }
+namespace lib_prot { struct FProtoscope; }
 namespace lib_prot { struct FieldId; }
 namespace lib_prot { struct Wrapalloc; }
+namespace pbdesc { struct DescriptorProto; }
+namespace lib_prot { extern struct lib_prot::FDb _db; }
 namespace lib_prot { // gen:ns_print_struct
 
 // --- lib_prot.Client
@@ -121,6 +135,560 @@ bool                 Client_ReadStrptrMaybe(lib_prot::Client &parent, algo::strp
 // Set all fields to initial values.
 // func:lib_prot.Client..Init
 inline void          Client_Init(lib_prot::Client& parent);
+
+// --- lib_prot.trace
+#pragma pack(push,1)
+struct trace { // lib_prot.trace
+    // func:lib_prot.trace..Ctor
+    inline               trace() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// print string representation of ROW to string STR
+// cfmt:lib_prot.trace.String  printfmt:Tuple
+// func:lib_prot.trace..Print
+void                 trace_Print(lib_prot::trace& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- lib_prot.FDb
+// create: lib_prot.FDb._db (Global)
+struct FDb { // lib_prot.FDb
+    lib_prot::FProtomsg*      protomsg_lary[36];              // level array
+    i64                       protomsg_n;                     // number of elements in array
+    lib_prot::FProtomsg**     ind_protomsg_buckets_elems;     // pointer to bucket array
+    i32                       ind_protomsg_buckets_n;         // number of elements in bucket array
+    i32                       ind_protomsg_n;                 // number of elements in the hash table
+    lib_prot::FProtomsg**     c_reach_elems;                  // array of pointers
+    u64                       c_reach_n;                      // current size
+    u64                       c_reach_max;                    // capacity of allocated array
+    lib_prot::FProtofld*      protofld_lary[36];              // level array
+    i64                       protofld_n;                     // number of elements in array
+    lib_prot::FProtofld**     ind_protofld_buckets_elems;     // pointer to bucket array
+    i32                       ind_protofld_buckets_n;         // number of elements in bucket array
+    i32                       ind_protofld_n;                 // number of elements in the hash table
+    lib_prot::FProtofld**     ind_protojson_buckets_elems;    // pointer to bucket array
+    i32                       ind_protojson_buckets_n;        // number of elements in bucket array
+    i32                       ind_protojson_n;                // number of elements in the hash table
+    lib_prot::FProtoscope*    protoscope_lary[36];            // level array
+    i64                       protoscope_n;                   // number of elements in array
+    lib_prot::FProtoscope**   ind_protoscope_buckets_elems;   // pointer to bucket array
+    i32                       ind_protoscope_buckets_n;       // number of elements in bucket array
+    i32                       ind_protoscope_n;               // number of elements in the hash table
+    lib_prot::FProtofld**     ind_protonum_buckets_elems;     // pointer to bucket array
+    i32                       ind_protonum_buckets_n;         // number of elements in bucket array
+    i32                       ind_protonum_n;                 // number of elements in the hash table
+    lib_prot::trace           trace;                          //
+};
+// Parse strptr into known type and add to database.
+// Return value is true unless an error occurs. If return value is false, algo_lib::_db.errtext has error text
+// func:lib_prot.FDb._db.InsertStrptrMaybe
+bool                 InsertStrptrMaybe(algo::strptr str);
+// Load all finputs from given directory.
+// func:lib_prot.FDb._db.LoadTuplesMaybe
+bool                 LoadTuplesMaybe(algo::strptr root, bool recursive) __attribute__((nothrow));
+// Load all finputs from given file.
+// Read tuples from file FNAME into this namespace's in-memory database.
+// If RECURSIVE is TRUE, then also load these tuples into any parent namespaces
+// It a file referred to by FNAME is missing, no error is reported (it's considered an empty set).
+// Function returns TRUE if all records were parsed and inserted without error.
+// If the function returns FALSE, use algo_lib::DetachBadTags() for error description
+// func:lib_prot.FDb._db.LoadTuplesFile
+bool                 LoadTuplesFile(algo::strptr fname, bool recursive) __attribute__((nothrow));
+// Load all finputs from given file descriptor.
+// func:lib_prot.FDb._db.LoadTuplesFd
+bool                 LoadTuplesFd(algo::Fildes fd, algo::strptr fname, bool recursive) __attribute__((nothrow));
+// Load specified ssimfile.
+// func:lib_prot.FDb._db.LoadSsimfileMaybe
+bool                 LoadSsimfileMaybe(algo::strptr fname, bool recursive) __attribute__((nothrow));
+// Parse strptr into known type and remove matching record from database.
+// Return value is true if the record was found and removed, false otherwise.
+// func:lib_prot.FDb._db.RemoveStrptrMaybe
+bool                 RemoveStrptrMaybe(algo::strptr str);
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_prot.FDb._db.XrefMaybe
+bool                 _db_XrefMaybe();
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_prot.FDb.protomsg.Alloc
+lib_prot::FProtomsg& protomsg_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_prot.FDb.protomsg.AllocMaybe
+lib_prot::FProtomsg* protomsg_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_prot.FDb.protomsg.AllocMem
+void*                protomsg_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_prot.FDb.protomsg.EmptyQ
+inline bool          protomsg_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_prot.FDb.protomsg.Find
+inline lib_prot::FProtomsg* protomsg_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_prot.FDb.protomsg.Last
+inline lib_prot::FProtomsg* protomsg_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_prot.FDb.protomsg.N
+inline i64           protomsg_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_prot.FDb.protomsg.RemoveAll
+void                 protomsg_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_prot.FDb.protomsg.RemoveLast
+void                 protomsg_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_prot.FDb.protomsg.qFind
+inline lib_prot::FProtomsg& protomsg_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_prot.FDb.protomsg.XrefMaybe
+bool                 protomsg_XrefMaybe(lib_prot::FProtomsg &row);
+
+// Return true if hash is empty
+// func:lib_prot.FDb.ind_protomsg.EmptyQ
+inline bool          ind_protomsg_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_prot.FDb.ind_protomsg.Find
+lib_prot::FProtomsg* ind_protomsg_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_prot.FDb.ind_protomsg.GetOrCreate
+lib_prot::FProtomsg& ind_protomsg_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_prot.FDb.ind_protomsg.N
+inline i32           ind_protomsg_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_prot.FDb.ind_protomsg.InsertMaybe
+bool                 ind_protomsg_InsertMaybe(lib_prot::FProtomsg& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_prot.FDb.ind_protomsg.Remove
+void                 ind_protomsg_Remove(lib_prot::FProtomsg& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_prot.FDb.ind_protomsg.Reserve
+void                 ind_protomsg_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_prot.FDb.ind_protomsg.AbsReserve
+void                 ind_protomsg_AbsReserve(int n) __attribute__((nothrow));
+
+// Return true if index is empty
+// func:lib_prot.FDb.c_reach.EmptyQ
+inline bool          c_reach_EmptyQ() __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:lib_prot.FDb.c_reach.Find
+inline lib_prot::FProtomsg* c_reach_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:lib_prot.FDb.c_reach.Getary
+inline algo::aryptr<lib_prot::FProtomsg*> c_reach_Getary() __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:lib_prot.FDb.c_reach.Insert
+void                 c_reach_Insert(lib_prot::FProtomsg& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+// func:lib_prot.FDb.c_reach.InsertMaybe
+bool                 c_reach_InsertMaybe(lib_prot::FProtomsg& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:lib_prot.FDb.c_reach.N
+inline i64           c_reach_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:lib_prot.FDb.c_reach.Remove
+void                 c_reach_Remove(lib_prot::FProtomsg& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_prot.FDb.c_reach.RemoveAll
+inline void          c_reach_RemoveAll() __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:lib_prot.FDb.c_reach.Reserve
+void                 c_reach_Reserve(u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:lib_prot.FDb.c_reach.qFind
+inline lib_prot::FProtomsg& c_reach_qFind(u64 idx) __attribute__((nothrow));
+// True if row is in any ptrary instance
+// func:lib_prot.FDb.c_reach.InAryQ
+inline bool          c_reach_InAryQ(lib_prot::FProtomsg& row) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:lib_prot.FDb.c_reach.qLast
+inline lib_prot::FProtomsg& c_reach_qLast() __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_prot.FDb.protofld.Alloc
+lib_prot::FProtofld& protofld_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_prot.FDb.protofld.AllocMaybe
+lib_prot::FProtofld* protofld_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_prot.FDb.protofld.AllocMem
+void*                protofld_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_prot.FDb.protofld.EmptyQ
+inline bool          protofld_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_prot.FDb.protofld.Find
+inline lib_prot::FProtofld* protofld_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_prot.FDb.protofld.Last
+inline lib_prot::FProtofld* protofld_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_prot.FDb.protofld.N
+inline i64           protofld_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_prot.FDb.protofld.RemoveAll
+void                 protofld_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_prot.FDb.protofld.RemoveLast
+void                 protofld_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_prot.FDb.protofld.qFind
+inline lib_prot::FProtofld& protofld_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_prot.FDb.protofld.XrefMaybe
+bool                 protofld_XrefMaybe(lib_prot::FProtofld &row);
+
+// Return true if hash is empty
+// func:lib_prot.FDb.ind_protofld.EmptyQ
+inline bool          ind_protofld_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_prot.FDb.ind_protofld.Find
+lib_prot::FProtofld* ind_protofld_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_prot.FDb.ind_protofld.GetOrCreate
+lib_prot::FProtofld* ind_protofld_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_prot.FDb.ind_protofld.N
+inline i32           ind_protofld_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_prot.FDb.ind_protofld.InsertMaybe
+bool                 ind_protofld_InsertMaybe(lib_prot::FProtofld& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_prot.FDb.ind_protofld.Remove
+void                 ind_protofld_Remove(lib_prot::FProtofld& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_prot.FDb.ind_protofld.Reserve
+void                 ind_protofld_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_prot.FDb.ind_protofld.AbsReserve
+void                 ind_protofld_AbsReserve(int n) __attribute__((nothrow));
+
+// Return true if hash is empty
+// func:lib_prot.FDb.ind_protojson.EmptyQ
+inline bool          ind_protojson_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_prot.FDb.ind_protojson.Find
+lib_prot::FProtofld* ind_protojson_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_prot.FDb.ind_protojson.GetOrCreate
+lib_prot::FProtofld* ind_protojson_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_prot.FDb.ind_protojson.N
+inline i32           ind_protojson_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_prot.FDb.ind_protojson.InsertMaybe
+bool                 ind_protojson_InsertMaybe(lib_prot::FProtofld& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_prot.FDb.ind_protojson.Remove
+void                 ind_protojson_Remove(lib_prot::FProtofld& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_prot.FDb.ind_protojson.Reserve
+void                 ind_protojson_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_prot.FDb.ind_protojson.AbsReserve
+void                 ind_protojson_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_prot.FDb.protoscope.Alloc
+lib_prot::FProtoscope& protoscope_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_prot.FDb.protoscope.AllocMaybe
+lib_prot::FProtoscope* protoscope_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_prot.FDb.protoscope.AllocMem
+void*                protoscope_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_prot.FDb.protoscope.EmptyQ
+inline bool          protoscope_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_prot.FDb.protoscope.Find
+inline lib_prot::FProtoscope* protoscope_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_prot.FDb.protoscope.Last
+inline lib_prot::FProtoscope* protoscope_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_prot.FDb.protoscope.N
+inline i64           protoscope_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_prot.FDb.protoscope.RemoveAll
+void                 protoscope_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_prot.FDb.protoscope.RemoveLast
+void                 protoscope_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_prot.FDb.protoscope.qFind
+inline lib_prot::FProtoscope& protoscope_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_prot.FDb.protoscope.XrefMaybe
+bool                 protoscope_XrefMaybe(lib_prot::FProtoscope &row);
+
+// Return true if hash is empty
+// func:lib_prot.FDb.ind_protoscope.EmptyQ
+inline bool          ind_protoscope_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_prot.FDb.ind_protoscope.Find
+lib_prot::FProtoscope* ind_protoscope_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_prot.FDb.ind_protoscope.GetOrCreate
+lib_prot::FProtoscope& ind_protoscope_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_prot.FDb.ind_protoscope.N
+inline i32           ind_protoscope_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_prot.FDb.ind_protoscope.InsertMaybe
+bool                 ind_protoscope_InsertMaybe(lib_prot::FProtoscope& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_prot.FDb.ind_protoscope.Remove
+void                 ind_protoscope_Remove(lib_prot::FProtoscope& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_prot.FDb.ind_protoscope.Reserve
+void                 ind_protoscope_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_prot.FDb.ind_protoscope.AbsReserve
+void                 ind_protoscope_AbsReserve(int n) __attribute__((nothrow));
+
+// Return true if hash is empty
+// func:lib_prot.FDb.ind_protonum.EmptyQ
+inline bool          ind_protonum_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_prot.FDb.ind_protonum.Find
+lib_prot::FProtofld* ind_protonum_Find(u32 key) __attribute__((__warn_unused_result__, nothrow));
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_prot.FDb.ind_protonum.GetOrCreate
+lib_prot::FProtofld* ind_protonum_GetOrCreate(u32 key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_prot.FDb.ind_protonum.N
+inline i32           ind_protonum_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_prot.FDb.ind_protonum.InsertMaybe
+bool                 ind_protonum_InsertMaybe(lib_prot::FProtofld& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_prot.FDb.ind_protonum.Remove
+void                 ind_protonum_Remove(lib_prot::FProtofld& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_prot.FDb.ind_protonum.Reserve
+void                 ind_protonum_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_prot.FDb.ind_protonum.AbsReserve
+void                 ind_protonum_AbsReserve(int n) __attribute__((nothrow));
+
+// cursor points to valid item
+// func:lib_prot.FDb.protomsg_curs.Reset
+inline void          _db_protomsg_curs_Reset(_db_protomsg_curs &curs, lib_prot::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_prot.FDb.protomsg_curs.ValidQ
+inline bool          _db_protomsg_curs_ValidQ(_db_protomsg_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_prot.FDb.protomsg_curs.Next
+inline void          _db_protomsg_curs_Next(_db_protomsg_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_prot.FDb.protomsg_curs.Access
+inline lib_prot::FProtomsg& _db_protomsg_curs_Access(_db_protomsg_curs &curs) __attribute__((nothrow));
+// func:lib_prot.FDb.c_reach_curs.Reset
+inline void          _db_c_reach_curs_Reset(_db_c_reach_curs &curs, lib_prot::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_prot.FDb.c_reach_curs.ValidQ
+inline bool          _db_c_reach_curs_ValidQ(_db_c_reach_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_prot.FDb.c_reach_curs.Next
+inline void          _db_c_reach_curs_Next(_db_c_reach_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_prot.FDb.c_reach_curs.Access
+inline lib_prot::FProtomsg& _db_c_reach_curs_Access(_db_c_reach_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_prot.FDb.protofld_curs.Reset
+inline void          _db_protofld_curs_Reset(_db_protofld_curs &curs, lib_prot::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_prot.FDb.protofld_curs.ValidQ
+inline bool          _db_protofld_curs_ValidQ(_db_protofld_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_prot.FDb.protofld_curs.Next
+inline void          _db_protofld_curs_Next(_db_protofld_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_prot.FDb.protofld_curs.Access
+inline lib_prot::FProtofld& _db_protofld_curs_Access(_db_protofld_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_prot.FDb.protoscope_curs.Reset
+inline void          _db_protoscope_curs_Reset(_db_protoscope_curs &curs, lib_prot::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_prot.FDb.protoscope_curs.ValidQ
+inline bool          _db_protoscope_curs_ValidQ(_db_protoscope_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_prot.FDb.protoscope_curs.Next
+inline void          _db_protoscope_curs_Next(_db_protoscope_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_prot.FDb.protoscope_curs.Access
+inline lib_prot::FProtoscope& _db_protoscope_curs_Access(_db_protoscope_curs &curs) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:lib_prot.FDb..Init
+void                 FDb_Init();
+// func:lib_prot.FDb..Uninit
+void                 FDb_Uninit() __attribute__((nothrow));
+
+// --- lib_prot.FProtofld
+// create: lib_prot.FDb.protofld (Lary)
+// global access: protofld (Lary, by rowid)
+// global access: ind_protofld (Thash, hash field protofld)
+// global access: ind_protojson (Thash, hash field json)
+// global access: ind_protonum (Thash, hash field number)
+struct FProtofld { // lib_prot.FProtofld: A field of the message ProtosetPbmsg checks
+    lib_prot::FProtofld*   ind_protofld_next;       // hash next
+    lib_prot::FProtofld*   ind_protojson_next;      // hash next
+    lib_prot::FProtofld*   ind_protonum_next;       // hash next
+    algo::cstring          protofld;                // Protobuf name of the field
+    algo::cstring          json;                    // JSON key: json_name, else the camelCase name
+    u32                    ind_protofld_hashval;    // hash value
+    u32                    ind_protojson_hashval;   // hash value
+    u32                    ind_protonum_hashval;    // hash value
+    u32                    number;                  //   0  Field number
+    // func:lib_prot.FProtofld..AssignOp
+    inline lib_prot::FProtofld& operator =(const lib_prot::FProtofld &rhs) = delete;
+    // func:lib_prot.FProtofld..CopyCtor
+    inline               FProtofld(const lib_prot::FProtofld &rhs) = delete;
+private:
+    // func:lib_prot.FProtofld..Ctor
+    inline               FProtofld() __attribute__((nothrow));
+    // func:lib_prot.FProtofld..Dtor
+    inline               ~FProtofld() __attribute__((nothrow));
+    friend lib_prot::FProtofld& protofld_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_prot::FProtofld* protofld_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 protofld_RemoveAll() __attribute__((nothrow));
+    friend void                 protofld_RemoveLast() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_prot.FProtofld..Init
+inline void          FProtofld_Init(lib_prot::FProtofld& parent);
+// func:lib_prot.FProtofld..Uninit
+void                 FProtofld_Uninit(lib_prot::FProtofld& parent) __attribute__((nothrow));
+
+// --- lib_prot.FProtomsg
+// create: lib_prot.FDb.protomsg (Lary)
+// global access: protomsg (Lary, by rowid)
+// global access: ind_protomsg (Thash, hash field protomsg)
+// global access: c_reach (Ptrary)
+// access: lib_prot.FProtomsg.c_nested (Ptrary)
+struct FProtomsg { // lib_prot.FProtomsg: A message of the FileDescriptorSet ProtosetPbmsg reads, by full name
+    lib_prot::FProtomsg*       ind_protomsg_next;          // hash next
+    algo::cstring              protomsg;                   // Full name, package and enclosing messages first, such as otlppb.Span.Event
+    pbdesc::DescriptorProto*   p_desc;                     // The message's record in the decoded set. optional pointer
+    lib_pb::FPbmsg*            p_pbmsg;                    // The stated message PbmsgProtoset writes. optional pointer
+    lib_prot::FProtomsg**      c_nested_elems;             // array of pointers
+    u64                        c_nested_n;                 // current size
+    u64                        c_nested_max;               // capacity of allocated array
+    algo::cstring              parent;                     // Full name of the message PbmsgProtoset writes this one in; empty at the top of the file
+    u32                        ind_protomsg_hashval;       // hash value
+    bool                       proto3;                     //   false  The message's file is proto3: a singular scalar without oneof or optional has no presence
+    bool                       c_reach_in_ary;             //   false  membership flag
+    bool                       protomsg_c_nested_in_ary;   //   false  membership flag
+    // reftype Ptrary of lib_prot.FProtomsg.c_nested prohibits copy
+    // func:lib_prot.FProtomsg..AssignOp
+    inline lib_prot::FProtomsg& operator =(const lib_prot::FProtomsg &rhs) = delete;
+    // reftype Ptrary of lib_prot.FProtomsg.c_nested prohibits copy
+    // func:lib_prot.FProtomsg..CopyCtor
+    inline               FProtomsg(const lib_prot::FProtomsg &rhs) = delete;
+private:
+    // func:lib_prot.FProtomsg..Ctor
+    inline               FProtomsg() __attribute__((nothrow));
+    // func:lib_prot.FProtomsg..Dtor
+    inline               ~FProtomsg() __attribute__((nothrow));
+    friend lib_prot::FProtomsg& protomsg_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_prot::FProtomsg* protomsg_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 protomsg_RemoveAll() __attribute__((nothrow));
+    friend void                 protomsg_RemoveLast() __attribute__((nothrow));
+};
+// Return true if index is empty
+// func:lib_prot.FProtomsg.c_nested.EmptyQ
+inline bool          c_nested_EmptyQ(lib_prot::FProtomsg& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:lib_prot.FProtomsg.c_nested.Find
+inline lib_prot::FProtomsg* c_nested_Find(lib_prot::FProtomsg& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:lib_prot.FProtomsg.c_nested.Getary
+inline algo::aryptr<lib_prot::FProtomsg*> c_nested_Getary(lib_prot::FProtomsg& parent) __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:lib_prot.FProtomsg.c_nested.Insert
+void                 c_nested_Insert(lib_prot::FProtomsg& parent, lib_prot::FProtomsg& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+// func:lib_prot.FProtomsg.c_nested.InsertMaybe
+bool                 c_nested_InsertMaybe(lib_prot::FProtomsg& parent, lib_prot::FProtomsg& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:lib_prot.FProtomsg.c_nested.N
+inline i64           c_nested_N(const lib_prot::FProtomsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:lib_prot.FProtomsg.c_nested.Remove
+void                 c_nested_Remove(lib_prot::FProtomsg& parent, lib_prot::FProtomsg& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_prot.FProtomsg.c_nested.RemoveAll
+inline void          c_nested_RemoveAll(lib_prot::FProtomsg& parent) __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:lib_prot.FProtomsg.c_nested.Reserve
+void                 c_nested_Reserve(lib_prot::FProtomsg& parent, u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:lib_prot.FProtomsg.c_nested.qFind
+inline lib_prot::FProtomsg& c_nested_qFind(lib_prot::FProtomsg& parent, u64 idx) __attribute__((nothrow));
+// True if row is in any ptrary instance
+// func:lib_prot.FProtomsg.c_nested.InAryQ
+inline bool          protomsg_c_nested_InAryQ(lib_prot::FProtomsg& row) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:lib_prot.FProtomsg.c_nested.qLast
+inline lib_prot::FProtomsg& c_nested_qLast(lib_prot::FProtomsg& parent) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_prot.FProtomsg..Init
+inline void          FProtomsg_Init(lib_prot::FProtomsg& parent);
+// func:lib_prot.FProtomsg.c_nested_curs.Reset
+inline void          protomsg_c_nested_curs_Reset(protomsg_c_nested_curs &curs, lib_prot::FProtomsg &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_prot.FProtomsg.c_nested_curs.ValidQ
+inline bool          protomsg_c_nested_curs_ValidQ(protomsg_c_nested_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_prot.FProtomsg.c_nested_curs.Next
+inline void          protomsg_c_nested_curs_Next(protomsg_c_nested_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_prot.FProtomsg.c_nested_curs.Access
+inline lib_prot::FProtomsg& protomsg_c_nested_curs_Access(protomsg_c_nested_curs &curs) __attribute__((nothrow));
+// func:lib_prot.FProtomsg..Uninit
+void                 FProtomsg_Uninit(lib_prot::FProtomsg& parent) __attribute__((nothrow));
+
+// --- lib_prot.FProtoscope
+// create: lib_prot.FDb.protoscope (Lary)
+// global access: protoscope (Lary, by rowid)
+// global access: ind_protoscope (Thash, hash field protoscope)
+struct FProtoscope { // lib_prot.FProtoscope: A scope ProtosetPbmsg stated a set under
+    lib_prot::FProtoscope*   ind_protoscope_next;      // hash next
+    algo::cstring            protoscope;               // Scope, the prefix of each stated message name
+    algo::ByteAry            set;                      // Bytes of the FileDescriptorSet stated under the scope
+    u32                      ind_protoscope_hashval;   // hash value
+    // func:lib_prot.FProtoscope..AssignOp
+    inline lib_prot::FProtoscope& operator =(const lib_prot::FProtoscope &rhs) = delete;
+    // func:lib_prot.FProtoscope..CopyCtor
+    inline               FProtoscope(const lib_prot::FProtoscope &rhs) = delete;
+private:
+    // func:lib_prot.FProtoscope..Ctor
+    inline               FProtoscope() __attribute__((nothrow));
+    // func:lib_prot.FProtoscope..Dtor
+    inline               ~FProtoscope() __attribute__((nothrow));
+    friend lib_prot::FProtoscope& protoscope_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_prot::FProtoscope* protoscope_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 protoscope_RemoveAll() __attribute__((nothrow));
+    friend void                 protoscope_RemoveLast() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_prot.FProtoscope..Init
+inline void          FProtoscope_Init(lib_prot::FProtoscope& parent);
+// func:lib_prot.FProtoscope..Uninit
+void                 FProtoscope_Uninit(lib_prot::FProtoscope& parent) __attribute__((nothrow));
 
 // --- lib_prot.FieldId
 #pragma pack(push,1)
@@ -187,9 +755,56 @@ struct Wrapalloc { // lib_prot.Wrapalloc: An allocator that leaves room for a wr
 // func:lib_prot.Wrapalloc..Init
 inline void          Wrapalloc_Init(lib_prot::Wrapalloc& parent);
 } // gen:ns_print_struct
+namespace lib_prot { // gen:ns_curstext
+
+struct _db_protomsg_curs {// cursor
+    typedef lib_prot::FProtomsg ChildType;
+    lib_prot::FDb *parent;
+    i64 index;
+    _db_protomsg_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_c_reach_curs {// fcurs:lib_prot.FDb.c_reach/curs
+    typedef lib_prot::FProtomsg ChildType;
+    lib_prot::FProtomsg** elems;
+    u64 n_elems;
+    u64 index;
+    _db_c_reach_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct _db_protofld_curs {// cursor
+    typedef lib_prot::FProtofld ChildType;
+    lib_prot::FDb *parent;
+    i64 index;
+    _db_protofld_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_protoscope_curs {// cursor
+    typedef lib_prot::FProtoscope ChildType;
+    lib_prot::FDb *parent;
+    i64 index;
+    _db_protoscope_curs(){ parent=NULL; index=0; }
+};
+
+
+struct protomsg_c_nested_curs {// fcurs:lib_prot.FProtomsg.c_nested/curs
+    typedef lib_prot::FProtomsg ChildType;
+    lib_prot::FProtomsg** elems;
+    u64 n_elems;
+    u64 index;
+    protomsg_c_nested_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+} // gen:ns_curstext
 namespace lib_prot { // gen:ns_func
+// func:lib_prot...StaticCheck
+void                 StaticCheck();
 } // gen:ns_func
 // gen:ns_operators
 namespace algo {
+inline algo::cstring &operator <<(algo::cstring &str, const lib_prot::trace &row);// cfmt:lib_prot.trace.String
 inline algo::cstring &operator <<(algo::cstring &str, const lib_prot::FieldId &row);// cfmt:lib_prot.FieldId.String
 }

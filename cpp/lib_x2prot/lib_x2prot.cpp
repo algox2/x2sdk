@@ -23,6 +23,8 @@
 #include "include/lib_prot.h"
 #include "include/gen/x2_gen.h"
 #include "include/gen/x2_gen.inl.h"
+#include "include/gen/x2rest_gen.h"
+#include "include/gen/x2rest_gen.inl.h"
 
 // -----------------------------------------------------------------------------
 
@@ -848,6 +850,86 @@ double lib_x2prot::CmdDeadline() {
         }
     }
     return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// True when a gateway answered its node -ssim probe: its x2cli exited (STATUS, a wait
+// status) with at least one x2rest.Node row in OUT.  The exit code does not count: with a
+// node recorded down, every live gateway's reply holds that node's processes' errors and
+// x2cli exits 1, while the reply still gives the cluster's node view.  A child killed on
+// its timeout ends on a signal and never answers.
+static bool GwAnswerQ(i32 status, algo::strptr out) {
+    bool ret = false;
+    ind_beg(algo::Line_curs, line, out) {
+        x2rest::Node row;
+        ret = ret || (WIFEXITED(status) && x2rest::Node_ReadStrptrMaybe(row, line));
+    }ind_end;
+    return ret;
+}
+
+// Set the state of each row of NODE from OUT, one gateway's node -ssim reply: the worst
+// state any x2rest.Node row gives the node (a row other than up overrides), as x2diag's
+// node diagnostic reads it, and unknown for a node the reply does not name.  x2 names a
+// node without its topology, so TOPO qualifies the name to a key of x2db.x2node.
+static void ReadNodeView(algo::strptr topo, algo::strptr out, algo::aryptr<report::x2diag_node> node) {
+    for (int i = 0; i < elems_N(node); i++) {
+        node[i].state = "";
+    }
+    ind_beg(algo::Line_curs, line, out) {
+        x2rest::Node row;
+        if (x2rest::Node_ReadStrptrMaybe(row, line)) {
+            tempstr key(tempstr() << topo << "." << row.node);
+            for (int i = 0; i < elems_N(node); i++) {
+                bool take = node[i].node == key && (node[i].state == "" || row.state != "up");
+                if (take) {
+                    node[i].state = row.state;
+                }
+            }
+        }
+    }ind_end;
+    for (int i = 0; i < elems_N(node); i++) {
+        if (node[i].state == "") {
+            node[i].state = "unknown";
+        }
+    }
+}
+
+// Judge the gateways of topology TOPO from one node -ssim probe each, the gate a roll waits
+// on (x2diag gateway).  PROBE holds one row per
+// gateway: the gateway and its node, its x2cli's exit status and the reply; NODE one row per
+// node of the topology.  A gateway answers when GwAnswerQ.  The node view is the reply of the
+// first gateway in PROBE order that answered (ReadNodeView); with none, every node is unknown.
+// A gateway that does not answer is silent when its node reads up, else down: a gateway can
+// stop answering commands while x2 records its node up (seen on EKS: cmd_stall after a pod
+// restart), and only a command to that gateway shows it.  Set the state of each row of PROBE
+// and NODE, and HEALTH: healthy when a gateway answered, every node reads up and every
+// gateway answers.
+void lib_x2prot::JudgeGwprobe(algo::strptr topo, algo::aryptr<lib_x2prot::Gwprobe> probe, algo::aryptr<report::x2diag_node> node, report::x2diag_gwhealth &health) {
+    lib_x2prot::Gwprobe *view = NULL;
+    for (int i = 0; i < elems_N(probe); i++) {
+        if (!view && GwAnswerQ(probe[i].status, probe[i].out)) {
+            view = &probe[i];
+        }
+    }
+    ReadNodeView(topo, view ? strptr(view->out) : strptr(), node);
+    health = report::x2diag_gwhealth();
+    health.ngw = elems_N(probe);
+    health.nnode = elems_N(node);
+    for (int i = 0; i < elems_N(node); i++) {
+        health.nup += node[i].state == "up";
+    }
+    for (int i = 0; i < elems_N(probe); i++) {
+        report::x2diag_gw &gw = probe[i].gw;
+        bool nodeup = false;
+        for (int j = 0; j < elems_N(node); j++) {
+            nodeup = nodeup || (node[j].node == gw.node && node[j].state == "up");
+        }
+        bool answered = GwAnswerQ(probe[i].status, probe[i].out);
+        gw.state = answered ? "answers" : nodeup ? "silent" : "down";
+        health.nanswer += answered;
+    }
+    health.healthy = health.nanswer > 0 && health.nup == health.nnode && health.nanswer == health.ngw;
 }
 
 // -----------------------------------------------------------------------------

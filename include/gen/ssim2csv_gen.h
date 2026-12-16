@@ -40,8 +40,6 @@ namespace ssim2csv { // gen:ns_tclass_field
 // gen:ns_fwddecl2
 namespace ssim2csv { struct _db_expand_curs; }
 namespace ssim2csv { struct _db_outfile_curs; }
-namespace ssim2csv { struct _db_name_curs; }
-namespace ssim2csv { struct _db_value_curs; }
 namespace ssim2csv { struct _db_flatten_curs; }
 namespace ssim2csv { struct trace; }
 namespace ssim2csv { struct FDb; }
@@ -84,12 +82,8 @@ struct FDb { // ssim2csv.FDb: In-memory database for ssim2csv
     ssim2csv::FOutfile**   ind_outfile_buckets_elems;   // pointer to bucket array
     i32                    ind_outfile_buckets_n;       // number of elements in bucket array
     i32                    ind_outfile_n;               // number of elements in the hash table
-    algo::cstring*         name_elems;                  // pointer to elements
-    u64                    name_n;                      // number of elements in array
-    u64                    name_max;                    // max. capacity of array before realloc
-    algo::cstring*         value_elems;                 // pointer to elements
-    u64                    value_n;                     // number of elements in array
-    u64                    value_max;                   // max. capacity of array before realloc
+    algo::StringAry        name;                        //
+    algo::StringAry        value;                       //
     ssim2csv::FFlatten*    flatten_elems;               // pointer to elements
     u64                    flatten_n;                   // number of elements in array
     u64                    flatten_max;                 // max. capacity of array before realloc
@@ -271,168 +265,6 @@ void                 ind_outfile_AbsReserve(int n) __attribute__((nothrow));
 // Reserve space (this may move memory). Insert N element at the end.
 // Return aryptr to newly inserted block.
 // If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:ssim2csv.FDb.name.Addary
-algo::aryptr<algo::cstring> name_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:ssim2csv.FDb.name.Alloc
-algo::cstring&       name_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:ssim2csv.FDb.name.AllocAt
-algo::cstring&       name_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:ssim2csv.FDb.name.AllocN
-algo::aryptr<algo::cstring> name_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:ssim2csv.FDb.name.AllocNAt
-algo::aryptr<algo::cstring> name_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:ssim2csv.FDb.name.EmptyQ
-inline bool          name_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:ssim2csv.FDb.name.Find
-inline algo::cstring* name_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:ssim2csv.FDb.name.Getary
-inline algo::aryptr<algo::cstring> name_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:ssim2csv.FDb.name.Last
-inline algo::cstring* name_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:ssim2csv.FDb.name.Max
-inline i64           name_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:ssim2csv.FDb.name.N
-inline i64           name_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:ssim2csv.FDb.name.Remove
-void                 name_Remove(u64 i) __attribute__((nothrow));
-// func:ssim2csv.FDb.name.RemoveAll
-void                 name_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:ssim2csv.FDb.name.RemoveLast
-void                 name_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:ssim2csv.FDb.name.Reserve
-inline void          name_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:ssim2csv.FDb.name.AbsReserve
-void                 name_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:ssim2csv.FDb.name.qFind
-inline algo::cstring& name_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:ssim2csv.FDb.name.qLast
-inline algo::cstring& name_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:ssim2csv.FDb.name.rowid_Get
-inline u64           name_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:ssim2csv.FDb.name.AllocNVal
-algo::aryptr<algo::cstring> name_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:ssim2csv.FDb.name.ReadStrptrMaybe
-bool                 name_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:ssim2csv.FDb.name.Insary
-void                 name_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:ssim2csv.FDb.name.RemRegion
-void                 name_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
-
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:ssim2csv.FDb.value.Addary
-algo::aryptr<algo::cstring> value_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:ssim2csv.FDb.value.Alloc
-algo::cstring&       value_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:ssim2csv.FDb.value.AllocAt
-algo::cstring&       value_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:ssim2csv.FDb.value.AllocN
-algo::aryptr<algo::cstring> value_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:ssim2csv.FDb.value.AllocNAt
-algo::aryptr<algo::cstring> value_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:ssim2csv.FDb.value.EmptyQ
-inline bool          value_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:ssim2csv.FDb.value.Find
-inline algo::cstring* value_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:ssim2csv.FDb.value.Getary
-inline algo::aryptr<algo::cstring> value_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:ssim2csv.FDb.value.Last
-inline algo::cstring* value_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:ssim2csv.FDb.value.Max
-inline i64           value_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:ssim2csv.FDb.value.N
-inline i64           value_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:ssim2csv.FDb.value.Remove
-void                 value_Remove(u64 i) __attribute__((nothrow));
-// func:ssim2csv.FDb.value.RemoveAll
-void                 value_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:ssim2csv.FDb.value.RemoveLast
-void                 value_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:ssim2csv.FDb.value.Reserve
-inline void          value_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:ssim2csv.FDb.value.AbsReserve
-void                 value_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:ssim2csv.FDb.value.qFind
-inline algo::cstring& value_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:ssim2csv.FDb.value.qLast
-inline algo::cstring& value_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:ssim2csv.FDb.value.rowid_Get
-inline u64           value_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:ssim2csv.FDb.value.AllocNVal
-algo::aryptr<algo::cstring> value_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:ssim2csv.FDb.value.ReadStrptrMaybe
-bool                 value_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:ssim2csv.FDb.value.Insary
-void                 value_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:ssim2csv.FDb.value.RemRegion
-void                 value_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
-
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
 // func:ssim2csv.FDb.flatten.Addary
 algo::aryptr<ssim2csv::FFlatten> flatten_Addary(algo::aryptr<ssim2csv::FFlatten> rhs) __attribute__((nothrow));
 // Reserve space. Insert element at the end
@@ -530,28 +362,6 @@ inline void          _db_outfile_curs_Next(_db_outfile_curs &curs) __attribute__
 // item access
 // func:ssim2csv.FDb.outfile_curs.Access
 inline ssim2csv::FOutfile& _db_outfile_curs_Access(_db_outfile_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:ssim2csv.FDb.name_curs.Next
-inline void          _db_name_curs_Next(_db_name_curs &curs) __attribute__((nothrow));
-// func:ssim2csv.FDb.name_curs.Reset
-inline void          _db_name_curs_Reset(_db_name_curs &curs, ssim2csv::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:ssim2csv.FDb.name_curs.ValidQ
-inline bool          _db_name_curs_ValidQ(_db_name_curs &curs) __attribute__((nothrow));
-// item access
-// func:ssim2csv.FDb.name_curs.Access
-inline algo::cstring& _db_name_curs_Access(_db_name_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:ssim2csv.FDb.value_curs.Next
-inline void          _db_value_curs_Next(_db_value_curs &curs) __attribute__((nothrow));
-// func:ssim2csv.FDb.value_curs.Reset
-inline void          _db_value_curs_Reset(_db_value_curs &curs, ssim2csv::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:ssim2csv.FDb.value_curs.ValidQ
-inline bool          _db_value_curs_ValidQ(_db_value_curs &curs) __attribute__((nothrow));
-// item access
-// func:ssim2csv.FDb.value_curs.Access
-inline algo::cstring& _db_value_curs_Access(_db_value_curs &curs) __attribute__((nothrow));
 // proceed to next item
 // func:ssim2csv.FDb.flatten_curs.Next
 inline void          _db_flatten_curs_Next(_db_flatten_curs &curs) __attribute__((nothrow));
@@ -716,24 +526,6 @@ struct _db_outfile_curs {// cursor
     ssim2csv::FDb *parent;
     i64 index;
     _db_outfile_curs(){ parent=NULL; index=0; }
-};
-
-
-struct _db_name_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_name_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct _db_value_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_value_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

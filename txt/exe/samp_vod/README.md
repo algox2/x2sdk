@@ -114,9 +114,10 @@ the running one is refused with `samp_vod.chan_other`.
 | `view`          | x2ui's viewers   | one record per seek, clip pick or page of chat read back |
 | `snap/<role>`   | each userproc    | its checkpoints |
 
-`-setup` grants `ui`, the principal of an x2ui reader who has not signed in, w
-on `view` and on `chat/raw`.  So a browser seeks and chats, and the moderator
-alone writes `chat/approved`.
+The streams take the grants of `/public`, so a browser, whether it signs in as
+`ui` or connects as `anon`, writes `view` and `chat/raw`.  The same grants let
+any client write `chat/approved`: the moderator is its one writer among the
+channel's processes, and no ACL row keeps another client off it.
 
 ### Chat and moderation
 <a href="#chat-and-moderation"></a>

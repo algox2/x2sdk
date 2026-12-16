@@ -50,7 +50,9 @@ amc ->         switch (pb_field_number) {
 amc ->             case 1: {
 amc ->                 if (pb_wire_type == 0) {
 amc ->                     ok = ok && lib_pb::DecodeVarintU32(buf,parent.val);
-amc ->                     val_SetFieldMask(parent);
+amc ->                     if (ok) {
+amc ->                         val_SetFieldMask(parent);
+amc ->                     }
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }

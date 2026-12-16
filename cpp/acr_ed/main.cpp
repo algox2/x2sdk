@@ -124,9 +124,10 @@ void acr_ed::InsertSrcfileInclude(algo_lib::Replscope &R, bool mainheader) {
 
 // -----------------------------------------------------------------------------
 
-// Draw the ctypes that the action registered with vis_Alloc, with amc_vis over the
-// existing dataset plus the proposed records, and append the drawing to out_ssim as
-// comment lines.  The reader of the script then sees the structure before the edit runs.
+// Draw the ctypes that the action registered with ary_Alloc(acr_ed::_db.vis), with
+// amc_vis over the existing dataset plus the proposed records, and append the drawing
+// to out_ssim as comment lines.  The reader of the script then sees the structure
+// before the edit runs.
 static void Main_Vis() {
     algo::ListSep ls("|");
     // Command for acr_in: feed both the existing data and our proposed output to amc_vis.
@@ -135,7 +136,7 @@ static void Main_Vis() {
     StringToFile(acr_ed::_db.out_ssim, "temp/acr_ed.ssim");
     // combine amc_vis's expected input with newly proposed changes from acr_ed
     cmd << "(acr_in -data amc_vis -sigcheck:N; cat temp/acr_ed.ssim) | amc_vis -xref:N -in:- '(";
-    ind_beg(acr_ed::_db_vis_curs, vis, acr_ed::_db) {
+    ind_beg(algo::StringAry_ary_curs,vis,acr_ed::_db.vis) {
         cmd << ls << vis;
     }ind_end;
     cmd << ")'";
@@ -362,7 +363,7 @@ void acr_ed::Main() {
     if (algo_lib::_db.exit_code==0) {
         // Run amc_vis on the old dataset plus the proposed changes to produce a
         // visualization.
-        if (acr_ed::vis_N() > 0) {
+        if (ary_N(acr_ed::_db.vis) > 0) {
             Main_Vis();
         }
 

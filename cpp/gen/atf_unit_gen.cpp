@@ -72,6 +72,7 @@
 algo_lib::FDb     algo_lib::_db;      // dependency found via dev.targdep
 lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
 lib_pb::FDb       lib_pb::_db;        // dependency found via dev.targdep
+lib_prot::FDb     lib_prot::_db;      // dependency found via dev.targdep
 lib_ams::FDb      lib_ams::_db;       // dependency found via dev.targdep
 lib_cred::FDb     lib_cred::_db;      // dependency found via dev.targdep
 lib_crypto::FDb   lib_crypto::_db;    // dependency found via dev.targdep
@@ -999,6 +1000,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.CheckShiftMask  comment:\"\"", atf_unit::unittest_algo_lib_CheckShiftMask }
         ,{ "atfdb.unittest  unittest:algo_lib.Clipped  comment:\"\"", atf_unit::unittest_algo_lib_Clipped }
         ,{ "atfdb.unittest  unittest:algo_lib.Cmp  comment:\"\"", atf_unit::unittest_algo_lib_Cmp }
+        ,{ "atfdb.unittest  unittest:algo_lib.CoreDumpQ  comment:\"\"", atf_unit::unittest_algo_lib_CoreDumpQ }
         ,{ "atfdb.unittest  unittest:algo_lib.CpuMask  comment:\"\"", atf_unit::unittest_algo_lib_CpuMask }
         ,{ "atfdb.unittest  unittest:algo_lib.Crc32cSw  comment:\"The software CRC32Step computes CRC-32C, as the CRC32 instruction does\"", atf_unit::unittest_algo_lib_Crc32cSw }
         ,{ "atfdb.unittest  unittest:algo_lib.CurrentTime  comment:\"\"", atf_unit::unittest_algo_lib_CurrentTime }
@@ -1018,13 +1020,16 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.FProc  comment:\"spawn an external process via algo_lib.FProc\"", atf_unit::unittest_algo_lib_FProc }
         ,{ "atfdb.unittest  unittest:algo_lib.FTruncate  comment:\"\"", atf_unit::unittest_algo_lib_FTruncate }
         ,{ "atfdb.unittest  unittest:algo_lib.Fallocate  comment:\"a reservation allocates what it names, and mode 0 never shortens a file\"", atf_unit::unittest_algo_lib_Fallocate }
+        ,{ "atfdb.unittest  unittest:algo_lib.FatalPidQ  comment:\"\"", atf_unit::unittest_algo_lib_FatalPidQ }
         ,{ "atfdb.unittest  unittest:algo_lib.FileAppend  comment:\"\"", atf_unit::unittest_algo_lib_FileAppend }
         ,{ "atfdb.unittest  unittest:algo_lib.FileLine_curs  comment:\"\"", atf_unit::unittest_algo_lib_FileLine_curs }
         ,{ "atfdb.unittest  unittest:algo_lib.FileQ  comment:\"\"", atf_unit::unittest_algo_lib_FileQ }
         ,{ "atfdb.unittest  unittest:algo_lib.FileToString  comment:\"\"", atf_unit::unittest_algo_lib_FileToString }
         ,{ "atfdb.unittest  unittest:algo_lib.FmtBufDec  comment:\"\"", atf_unit::unittest_algo_lib_FmtBufDec }
         ,{ "atfdb.unittest  unittest:algo_lib.ForkChild  comment:\"A signal sent to a child as it forks never runs the parent handler\"", atf_unit::unittest_algo_lib_ForkChild }
+        ,{ "atfdb.unittest  unittest:algo_lib.GetBuildId  comment:\"The running binary's build id is 40 hex digits, as the crash report prints it; a text file has none\"", atf_unit::unittest_algo_lib_GetBuildId }
         ,{ "atfdb.unittest  unittest:algo_lib.GetCpuHz  comment:\"\"", atf_unit::unittest_algo_lib_GetCpuHz }
+        ,{ "atfdb.unittest  unittest:algo_lib.GetDebugfile  comment:\"A binary's debug file is .debug/<file>.debug in the binary's directory\"", atf_unit::unittest_algo_lib_GetDebugfile }
         ,{ "atfdb.unittest  unittest:algo_lib.GetFullPathMissing  comment:\"A new file resolves beneath its real directory, a link out leaves it\"", atf_unit::unittest_algo_lib_GetFullPathMissing }
         ,{ "atfdb.unittest  unittest:algo_lib.GetLocalPid  comment:\"\"", atf_unit::unittest_algo_lib_GetLocalPid }
         ,{ "atfdb.unittest  unittest:algo_lib.GetShellStages  comment:\"Split command lines into stages: wrappers, quotes, heredocs, substitutions\"", atf_unit::unittest_algo_lib_GetShellStages }
@@ -1117,6 +1122,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.Smallstr  comment:\"\"", atf_unit::unittest_algo_lib_Smallstr }
         ,{ "atfdb.unittest  unittest:algo_lib.SmallstrEq  comment:\"\"", atf_unit::unittest_algo_lib_SmallstrEq }
         ,{ "atfdb.unittest  unittest:algo_lib.SpawnCoreaffinity  comment:\"A spawn sets the child's CPU affinity before exec, and refuses a CPU the kernel cannot set\"", atf_unit::unittest_algo_lib_SpawnCoreaffinity }
+        ,{ "atfdb.unittest  unittest:algo_lib.SpawnCorelimit  comment:\"Spawn a child with a core ceiling, and check that its soft and hard core limits are the ceiling\"", atf_unit::unittest_algo_lib_SpawnCorelimit }
         ,{ "atfdb.unittest  unittest:algo_lib.SpawnDumpable  comment:\"A spawn leaves the parent dumpable flag as the parent set it\"", atf_unit::unittest_algo_lib_SpawnDumpable }
         ,{ "atfdb.unittest  unittest:algo_lib.SpawnExecFail  comment:\"A spawn that fails its exec reports the errno, even with every inherited fd closed\"", atf_unit::unittest_algo_lib_SpawnExecFail }
         ,{ "atfdb.unittest  unittest:algo_lib.SpawnFdLimit  comment:\"A spawn starts its child when the parent has no descriptor left for the report pipe\"", atf_unit::unittest_algo_lib_SpawnFdLimit }
@@ -1145,6 +1151,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.TimeConversion  comment:\"\"", atf_unit::unittest_algo_lib_TimeConversion }
         ,{ "atfdb.unittest  unittest:algo_lib.TimeConvert  comment:\"\"", atf_unit::unittest_algo_lib_TimeConvert }
         ,{ "atfdb.unittest  unittest:algo_lib.TrimZerosRight  comment:\"\"", atf_unit::unittest_algo_lib_TrimZerosRight }
+        ,{ "atfdb.unittest  unittest:algo_lib.TscKhzFromKernelLog  comment:\"the TSC rate is the last figure the kernel log states, refined over detected, read exactly\"", atf_unit::unittest_algo_lib_TscKhzFromKernelLog }
         ,{ "atfdb.unittest  unittest:algo_lib.TstampCache  comment:\"\"", atf_unit::unittest_algo_lib_TstampCache }
         ,{ "atfdb.unittest  unittest:algo_lib.Tuple  comment:\"\"", atf_unit::unittest_algo_lib_Tuple }
         ,{ "atfdb.unittest  unittest:algo_lib.Tuple1  comment:\"\"", atf_unit::unittest_algo_lib_Tuple1 }
@@ -1154,6 +1161,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.U128PrintHex  comment:\"\"", atf_unit::unittest_algo_lib_U128PrintHex }
         ,{ "atfdb.unittest  unittest:algo_lib.UnescapeC  comment:\"\"", atf_unit::unittest_algo_lib_UnescapeC }
         ,{ "atfdb.unittest  unittest:algo_lib.Url  comment:\"\"", atf_unit::unittest_algo_lib_Url }
+        ,{ "atfdb.unittest  unittest:algo_lib.VLCLEU64Bytes  comment:\"VLCLEU64Bytes counts the bytes EncodeVLCLEU64 writes\"", atf_unit::unittest_algo_lib_VLCLEU64Bytes }
         ,{ "atfdb.unittest  unittest:algo_lib.WatchPgroup  comment:\"Under watch_pgroup, a group ProcStart starts dies when its starter dies of SIGKILL\"", atf_unit::unittest_algo_lib_WatchPgroup }
         ,{ "atfdb.unittest  unittest:algo_lib.WatcherGone  comment:\"A ProcStart whose watcher is gone kills the group it started and fails with EPIPE; the next start forks a fresh watcher\"", atf_unit::unittest_algo_lib_WatcherGone }
         ,{ "atfdb.unittest  unittest:algo_lib.WordCursTempstr  comment:\"Cursors refuse an owning temporary; Word_curs walks every word\"", atf_unit::unittest_algo_lib_WordCursTempstr }
@@ -1171,14 +1179,18 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:lib_crypto.Hmac  comment:\"Hmac gives the RFC 4231 test case 2 value, and Pbkdf2 and Scrypt the published vectors\"", atf_unit::unittest_lib_crypto_Hmac }
         ,{ "atfdb.unittest  unittest:lib_crypto.Rsa  comment:\"RsaRaw and SignRs256 give the values Python and the openssl CLI give for a fixed test key\"", atf_unit::unittest_lib_crypto_Rsa }
         ,{ "atfdb.unittest  unittest:lib_crypto.SameQ  comment:\"SameQ is true for equal strings only, whatever the lengths\"", atf_unit::unittest_lib_crypto_SameQ }
+        ,{ "atfdb.unittest  unittest:lib_exec.CompleteOrder  comment:\"Run a fast and a slow command under complooo; check the order and elapsed time each reaches h_complete with\"", atf_unit::unittest_lib_exec_CompleteOrder }
         ,{ "atfdb.unittest  unittest:lib_exec.DebugForward  comment:\"\"", atf_unit::unittest_lib_exec_DebugForward }
         ,{ "atfdb.unittest  unittest:lib_exec.Dependency  comment:\"\"", atf_unit::unittest_lib_exec_Dependency }
         ,{ "atfdb.unittest  unittest:lib_exec.ExecToArgvSyntax  comment:\"\"", atf_unit::unittest_lib_exec_ExecToArgvSyntax }
         ,{ "atfdb.unittest  unittest:lib_exec.HiddenHeap  comment:\"lib_exec starts its command when the heap is hidden from forked children\"", atf_unit::unittest_lib_exec_HiddenHeap }
         ,{ "atfdb.unittest  unittest:lib_exec.Parallel1  comment:\"Run ten commands that wait for each other, and check that all ten run at once\"", atf_unit::unittest_lib_exec_Parallel1 }
         ,{ "atfdb.unittest  unittest:lib_exec.PtyIn  comment:\"\"", atf_unit::unittest_lib_exec_PtyIn }
+        ,{ "atfdb.unittest  unittest:lib_exec.SshConfig  comment:\"Decide the ssh connection sharing from ssh -G text: no control lines, controlmaster false, a socket-writable and a mode-500 control path directory\"", atf_unit::unittest_lib_exec_SshConfig }
         ,{ "atfdb.unittest  unittest:lib_exec.SshFresh  comment:\"Decide the ssh connection sharing for controlpath none, a socket-writable directory and a mode-500 directory\"", atf_unit::unittest_lib_exec_SshFresh }
+        ,{ "atfdb.unittest  unittest:lib_exec.StarterGone  comment:\"Kill a tool running a timed command; check that the command's group ends with it, before its maxtime\"", atf_unit::unittest_lib_exec_StarterGone }
         ,{ "atfdb.unittest  unittest:lib_exec.Timeout  comment:\"\"", atf_unit::unittest_lib_exec_Timeout }
+        ,{ "atfdb.unittest  unittest:lib_exec.TimeoutGroup  comment:\"Run a command with a background child past its maxtime; check that both end and the hook sees SIGALRM\"", atf_unit::unittest_lib_exec_TimeoutGroup }
         ,{ "atfdb.unittest  unittest:lib_exec.TooManyFds  comment:\"\"", atf_unit::unittest_lib_exec_TooManyFds }
         ,{ "atfdb.unittest  unittest:lib_http.DuplicateHeader  comment:\"A repeated list header joins; a repeated single header is refused\"", atf_unit::unittest_lib_http_DuplicateHeader }
         ,{ "atfdb.unittest  unittest:lib_http.HeaderInject  comment:\"A CR LF in any response field adds no header line\"", atf_unit::unittest_lib_http_HeaderInject }
@@ -3993,6 +4005,7 @@ int main(int argc, char **argv) {
         algo_lib::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_prot::FDb_Init();
         lib_ams::FDb_Init();
         lib_cred::FDb_Init();
         lib_crypto::FDb_Init();
@@ -4033,6 +4046,7 @@ int main(int argc, char **argv) {
         lib_crypto::FDb_Uninit();
         lib_cred::FDb_Uninit();
         lib_ams::FDb_Uninit();
+        lib_prot::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();

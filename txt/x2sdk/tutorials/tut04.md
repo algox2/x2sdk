@@ -1,5 +1,9 @@
-## Tutorial 4: A reader that survives a restart
-<a href="#tutorial-4-a-reader-that-survives-a-restart"></a>
+---
+order: 4
+---
+
+## A reader that survives a restart
+<a href="#a-reader-that-survives-a-restart"></a>
 A reader that keeps a running value, such as a count or a hash of everything it
 has read, loses that value when its process stops.  Reading the input again
 from the start brings the value back, but an input of a billion messages makes
@@ -75,7 +79,7 @@ the value after four inputs:
 ```
 inline-command: x2read /public/clicks_state@0..4
 x2.SnapBegMsg  out_seq:2
-x2.SnapInMsg  stream_id:1.6  seq:4
+x2.SnapInMsg  stream_id:1.4  seq:4
 ams.SampCkptstate  hash:14119523948276707437  n_in:4
 x2.SnapEndMsg
 ```
@@ -122,7 +126,7 @@ The output stream holds ten messages, one per two inputs, with no duplicate:
 ```
 inline-command: echo 'stream /public/clicks_out' | x2cli
 from       perms  nmsg  size  id   path
-x2txn-0-0  rw       10   985  1.7  /public/clicks_out
+x2txn-0-0  rw       10   985  1.5  /public/clicks_out
 ```
 
 The hashes are the ones that a single run over all twenty inputs writes.  The

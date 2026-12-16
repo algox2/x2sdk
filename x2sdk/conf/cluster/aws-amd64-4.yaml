@@ -9,6 +9,7 @@
 # Check it with: x2topo -cfg:aws-amd64-4 -check > /dev/null
 name: aws-amd64-4
 hostsize: c7a.xlarge
+memgb: 8
 devtype: ec2
 cmtpernode: 4
 txnpernode: 4

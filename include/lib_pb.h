@@ -18,9 +18,24 @@
 // Header: include/lib_pb.h
 //
 
+#pragma once
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/lib_json.h"
+
+namespace lib_pb {
+    // Cursor over the listed fields of a message lib_pb::SplitFields read, in order: it walks
+    // Fields.msg again with NextField, so a list costs no memory per field, however many fields
+    // the sender packs into a body.
+    struct Fields_list_curs {
+        typedef lib_pb::Field ChildType;
+        algo::memptr walk;
+        u64 listfld;
+        lib_pb::Field field;
+        bool valid;
+        Fields_list_curs() : listfld(0), valid(false) {}
+    };
+}
 
 namespace lib_pb { // update-hdr
     // Dear human:
@@ -33,11 +48,16 @@ namespace lib_pb { // update-hdr
     // cpp/lib_pb/json.cpp -- Proto3 JSON read into protobuf in one pass, with no tree
     //
 
+    // The proto3 JSON name of the protobuf field NAME, by the rule of amc's JsonName: each '_'
+    // before a character drops and raises that character; a last '_' drops.
+    tempstr ToJsonName(strptr name);
+
     // Make the key of FIELD, a protobuf field such as otlppb.Span.name, in its message: its JSON
-    // key the camelCase name, its field NUMBER, its kind the protobuf type PB_TYPE, and PACKED for
+    // key JSON, else the camelCase name, its field NUMBER, its protobuf type PB_TYPE, and PACKED for
     // a repeated scalar written as one field.  A field with a key keeps it, so two callers may
-    // state one message.  A PB_TYPE with no kind is a named error, since the read would drop it.
-    void PbkeyAdd(strptr field, u32 number, strptr pb_type, bool packed);
+    // state one message.  A PB_TYPE that names no row of amcdb.pbtype, or a JSON key or number another field
+    // of the message has, is a named error.
+    void PbkeyAdd(strptr field, u32 number, strptr pb_type, bool packed, strptr json);
 
     // Mark FIELD as a bytes field whose JSON form is hex (dmmeta.fpbufjson hex).
     void PbkeyHex(strptr field);
@@ -181,8 +201,74 @@ namespace lib_pb { // update-hdr
     // End the submessage whose body began at START (BeginSubmsg): write its length into the
     // byte before it, and when the length needs more than one varint byte, move the body up
     // to make room.  The bytes match a body encoded apart and written with EncodeBytes; a
-    // body under 128 bytes, most of them, moves no byte.
+    // body under 128 bytes, most of them, moves no byte, and no length allocates beyond BUF.
     void EndSubmsg(algo::ByteAry &buf, i64 start);
+
+    // Look up PATH, JSON keys and decimal element indexes joined by dots, in BODY, the protobuf of
+    // message MSG, and on found put the value the path ends at into VALUE; a field the body lacks is missing.
+    lib_pb::Find PbufField(lib_pb::FPbmsg &msg, algo::memptr body, algo::strptr path, lib_pb::Value &value);
+
+    // Compile PATH, JSON keys and decimal element indexes joined by dots, of message MSG into READ: one step
+    // per field, the index folded into its repeated field's step.  A path whose outcome needs no body (empty,
+    // a list of MSG, an unknown name or a bad index) is settled now.
+    void PbreadInit(lib_pb::FPbmsg &msg, algo::strptr path, lib_pb::Pbread &read);
+
+    // Compile WIRE, field numbers joined by dots, each repeated one with ':' and its element index, into
+    // READ: every step reads a message, and the last a string, bytes or a message.  A step that does not
+    // read as a number is missing, settled now.
+    void PbreadWireInit(algo::strptr wire, lib_pb::Pbread &read);
+
+    // Read each of the N READS (PbreadInit, PbreadWireInit) out of BODY, a protobuf of the message they were
+    // compiled for, into its find and value.  One scan of a message looks for the next step of every read
+    // that stands in that message, so reads that share a prefix share its scans (ScanScope).  A value
+    // of a message that occurs more than once points into its merge (FDb.merge), until the next call.
+    void PbufFieldN(algo::memptr body, lib_pb::Pbread *reads, int n);
+
+    // Read into VALUE the next element of the repeated message field KEY in SCOPE, and move SCOPE past
+    // it; missing at SCOPE's end.  Element I is the one PbufField reads at index I.
+    lib_pb::Find PbufNext(algo::memptr &scope, lib_pb::FPbkey &key, lib_pb::Value &value);
+
+    // Write to WIRE the number path of READ, which PbreadWireInit compiles back: each field's number, with
+    // ':' and the element index for a repeated one, joined by dots, and return the field the path ends at.
+    // Return NULL, writing nothing, for a path settled at compile (empty, missing) or one that ends at a
+    // list; a number path names no field, so it writes its numbers and returns NULL.
+    lib_pb::FPbkey *PathWire(lib_pb::Pbread &read, algo::cstring &wire);
+
+    // Append to OUT the proto3 JSON text of VALUE, which PbufField read, as a parse of that JSON holds it,
+    // and return its JSON type: a message, the whole body or a list is an object or array with no text.
+    lib_json_FNode_type_Enum ValueText(lib_pb::Value &value, algo::cstring &out);
+
+    // Return the bytes a length-delimited field numbered FLD takes on the wire with a body of N
+    // bytes: its tag, the varint of N and the body, as EncodeTag and EncodeBytes write it.
+    i64 LenFieldBytes(u32 fld, i64 n);
+
+    // Read the first field of MSG, a protobuf message on the wire, into FIELD and move MSG past
+    // it.  Return false, leaving MSG as it was, when MSG holds no whole field there: a field
+    // walk takes the offset of the failure from MSG.  Every walk of a message's fields that
+    // keeps or copies a field as sent reads it here.
+    bool NextField(algo::memptr &msg, lib_pb::Field &field);
+
+    // Walk MSG, a protobuf message on the wire, once: count each field whose number is in LIST
+    // and keep the last in FIELDS.last, and copy every other field, as sent, to FIELDS.hdr, in
+    // order.  Fields_list_curs walks the listed fields again from FIELDS.msg, the part of MSG
+    // that decoded, so the walk keeps no record per field and its memory stays within MSG's size.
+    // LIST and LENFLD are sets of field numbers below 64, bit N for field N (FieldBit).  Return
+    // false, with FIELDS.bad the offset in MSG of the field that fails, when a field does not
+    // decode or a field numbered in LENFLD is not length-delimited.  A split that copies a
+    // message's header and deals out its list reads each field of the message here, once.
+    bool SplitFields(algo::memptr msg, u64 list, u64 lenfld, lib_pb::Fields &fields);
+
+    // Move CURS to the next listed field of its message, or past the end.
+    void Fields_list_curs_Next(lib_pb::Fields_list_curs &curs);
+
+    // Start CURS at the first listed field of FIELDS, as SplitFields read them.
+    void Fields_list_curs_Reset(lib_pb::Fields_list_curs &curs, lib_pb::Fields &fields);
+
+    // Whether CURS stands on a listed field.
+    bool Fields_list_curs_ValidQ(lib_pb::Fields_list_curs &curs);
+
+    // The listed field CURS stands on.
+    lib_pb::Field &Fields_list_curs_Access(lib_pb::Fields_list_curs &curs);
 
     // -------------------------------------------------------------------
     // include/lib_pb.inl.h
@@ -205,6 +291,10 @@ namespace lib_pb { // update-hdr
     // FIELD_NUMBER and WIRE_TYPE as the caller had them.
     // Pinned by atf_unit lib_pb.TagRange and lib_pb.WideVarint.
     inline bool DecodeTag(algo::memptr &buf, u32 &field_number, u8 &wire_type);
+
+    // Return the bit of field number FLD in a set of field numbers (SplitFields): bit FLD, or 0
+    // for a number of 64 or more, which no such set holds.
+    inline u64 FieldBit(u32 fld);
 
     // Protobuf uint32: standard varint encoding
     inline void EncodeVarintU32(algo::ByteAry &buf, u32 value);

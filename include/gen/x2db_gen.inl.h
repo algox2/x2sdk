@@ -124,6 +124,10 @@ inline  x2db::Dedupfld::Dedupfld() {
     x2db::Dedupfld_Init(*this);
 }
 
+// --- x2db.Diag..Ctor
+inline  x2db::Diag::Diag() {
+}
+
 // --- x2db.FieldId.value.GetEnum
 // Get value of field as enum type
 inline x2db_FieldIdEnum x2db::value_GetEnum(const x2db::FieldId& parent) {
@@ -573,6 +577,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Dedup &r
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Dedupfld &row) {// cfmt:x2db.Dedupfld.String
     x2db::Dedupfld_Print(const_cast<x2db::Dedupfld&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Diag &row) {// cfmt:x2db.Diag.String
+    x2db::Diag_Print(const_cast<x2db::Diag&>(row), str);
     return str;
 }
 

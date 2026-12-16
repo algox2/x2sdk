@@ -873,7 +873,7 @@ static int LineCount(strptr text) {
 // replaced moves by the lines the splice added, one among them keeps its
 // index, so a change above or below the rows shown moves none of them.
 static void SpliceScroll(lib_tui::FScroll &scroll, int from, int nrem, strptr text) {
-    int n = i32(lib_tui::line_N(scroll));
+    int n = i32(ary_N(scroll.line));
     from = i32_Max(i32_Min(from, n), 0);
     nrem = i32_Max(i32_Min(nrem, n - from), 0);
     if (scroll.anchor < 0 && !scroll.follow) {
@@ -883,9 +883,9 @@ static void SpliceScroll(lib_tui::FScroll &scroll, int from, int nrem, strptr te
     if (scroll.anchor >= from + nrem) {
         scroll.anchor += nnew - nrem;
     }
-    lib_tui::line_RemRegion(scroll, from, nrem);
+    ary_RemRegion(scroll.line, from, nrem);
     lib_tui::linerow_RemRegion(scroll, from, nrem);
-    algo::aryptr<algo::cstring> lines(lib_tui::line_AllocNAt(scroll, nnew, from));
+    algo::aryptr<algo::cstring> lines(ary_AllocNAt(scroll.line, nnew, from));
     algo::aryptr<i32> rows(lib_tui::linerow_AllocNAt(scroll, nnew, from));
     int k = 0;
     ind_beg(algo::Line_curs, line, text) {
@@ -903,11 +903,11 @@ static void SpliceScroll(lib_tui::FScroll &scroll, int from, int nrem, strptr te
 // measures only what changed.  The cost is the length of TEXT, which a node
 // with many lines avoids by being a Lines node.
 static void SetScrollText(lib_tui::FScroll &scroll, strptr text) {
-    int nold = i32(lib_tui::line_N(scroll));
+    int nold = i32(ary_N(scroll.line));
     int nnew = 0;
     int prefix = 0;
     ind_beg(algo::Line_curs, line, text) {
-        if (prefix == nnew && nnew < nold && lib_tui::line_qFind(scroll, nnew) == line) {
+        if (prefix == nnew && nnew < nold && ary_qFind(scroll.line, nnew) == line) {
             prefix++;
         }
         nnew++;
@@ -916,7 +916,7 @@ static void SetScrollText(lib_tui::FScroll &scroll, strptr text) {
     int i = 0;
     ind_beg(algo::Line_curs, line, text) {
         int old = i + nold - nnew;
-        if (i >= prefix && old >= prefix && lib_tui::line_qFind(scroll, old) == line) {
+        if (i >= prefix && old >= prefix && ary_qFind(scroll.line, old) == line) {
             suffix++;
         } else {
             suffix = 0;
@@ -940,12 +940,12 @@ static void SetScrollText(lib_tui::FScroll &scroll, strptr text) {
 // each line past the measured ones (rowend): a frame costs the lines a splice
 // replaced and the integer sum past them, never a walk of every line's text.
 static void MeasureLines(lib_tui::FScroll &scroll) {
-    int n = i32(lib_tui::line_N(scroll));
+    int n = i32(ary_N(scroll.line));
     int row = RowBegin(scroll, scroll.measured);
     for (int i = scroll.measured; i < n; i++) {
         i32 &rows = lib_tui::linerow_qFind(scroll, i);
         if (rows < 0) {
-            rows = WalkLine(lib_tui::line_qFind(scroll, i), scroll.roww, scroll.rowwrap, false, 0, 0, 0, 0, lib_tui::Attr());
+            rows = WalkLine(ary_qFind(scroll.line, i), scroll.roww, scroll.rowwrap, false, 0, 0, 0, 0, lib_tui::Attr());
         }
         row += rows;
         lib_tui::rowend_Alloc(scroll) = row;
@@ -1031,7 +1031,7 @@ static void PaintText(lib_tui::FNode &node, int x, int y, int w, int h) {
     }
     SetScrollWidth(scroll, w, node.wrap);
     MeasureLines(scroll);
-    int n = i32(lib_tui::line_N(scroll));
+    int n = i32(ary_N(scroll.line));
     int nrow = RowBegin(scroll, n);
     if (scroll.anchor >= 0) {
         int line = i32_Min(scroll.anchor, n - 1);
@@ -1074,7 +1074,7 @@ static void PaintText(lib_tui::FNode &node, int x, int y, int w, int h) {
                 }
             }
         }
-        strptr text(lib_tui::line_qFind(scroll, line));
+        strptr text(ary_qFind(scroll.line, line));
         WalkLine(text, w, node.wrap, true, first, nshow, x, ty, base, MarkBytes(text, node.mark));
     }
 }
@@ -1101,7 +1101,7 @@ void lib_tui::SpliceLines(strptr id, int from, int nrem, strptr text) {
 // node, or those of the text a Text node had at its last paint.
 int lib_tui::LineN(strptr id) {
     lib_tui::FScroll *scroll = ind_scroll_Find(id);
-    return scroll ? i32(lib_tui::line_N(*scroll)) : 0;
+    return scroll ? i32(ary_N(scroll->line)) : 0;
 }
 
 // Walk TEXT, with SGR escapes, as rows W columns wide: a character that would
@@ -1618,7 +1618,7 @@ static tempstr NodeText(lib_tui::FNode &node) {
     tempstr ret;
     if (node.lines) {
         lib_tui::FScroll &scroll = GetScroll(node.id);
-        ind_beg(lib_tui::scroll_line_curs, line, scroll) {
+        ind_beg(algo::StringAry_ary_curs,line,scroll.line) {
             ret << line << '\n';
         }ind_end;
     } else {

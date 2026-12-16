@@ -171,8 +171,16 @@ void lib_exec::StartCmd(lib_exec::FSyscmd &cmd) {
         }
         spawn.timeout = cmd.maxtime;
         spawn.cputime = cmd.maxtime;
+        // a timed command leads its own process group, which the watcher kills at maxtime or
+        // when this process ends, however it ends; it gets no terminal signals
+        if (cmd.maxtime > 0) {
+            spawn.pgid = 0;
+        }
         spawn.closefd = true;
         verblog(cmd.command);
+        // the clock starts before the spawn, since the parent resumes only after the child armed
+        // its alarm and exec'd (CLONE_VFORK): a command its alarm ends shows at least maxtime
+        cmd.start_time = algo::CurrUnTime();
         // if openpty failed, don't spawn a child that would misbehave without its tty
         int pid = ok ? algo_lib::SpawnStart(spawn) : -1;
         if (spawn.err != 0) {
@@ -183,9 +191,14 @@ void lib_exec::StartCmd(lib_exec::FSyscmd &cmd) {
         }
         if (pid > 0) {// parent, good fork
             cmd.pid = pid;
+            if (spawn.pgid == 0) {
+                // a group no watcher took is dead already; the reap records its end
+                (void)algo_lib::WatchGroupMaybe(pid, cmd.maxtime);
+            }
             lib_exec::ind_running_InsertMaybe(cmd);
             lib_exec::zd_started_Insert(cmd);
         } else {// parent, nothing happened
+            cmd.start_time = algo::UnTime();
             cmd.status = 1;
         }
     }
@@ -268,23 +281,26 @@ static void SyscmdExecuteStep() {
                 // TODO: add ci test for "bad child"
                 compl_cmd->status = WIFEXITED(compl_status) ? WEXITSTATUS(compl_status) : 1;
                 compl_cmd->signal = signal;
-                if (signal == SIGALRM) { // time-out, kill the whole process group
-                    kill(-compl_pid, SIGKILL);
-                }
             }
         }
     }
 
-    // Enable subsequent commands to run
+    // Enable subsequent commands to run, then tell the command's owner it ended
     if (compl_cmd) {
         compl_cmd->completed = true;
+        if (compl_cmd->start_time.value != 0) {
+            compl_cmd->elapsed = algo::CurrUnTime() - compl_cmd->start_time;
+        }
         lib_exec::ind_running_Remove(*compl_cmd);
         ind_beg(lib_exec::syscmd_c_next_curs, dep, *compl_cmd) {
             dep.p_child->fail_prereq |= compl_cmd->status != 0;
             dep.p_child->nprereq--;
             lib_exec::bh_syscmd_Reheap(*dep.p_child);
         }ind_end;
-        if (lib_exec::_db.cmdline.complooo) {
+        lib_exec::h_complete_Call(*compl_cmd, *compl_cmd);
+        // a command that never started (dry run, failed prerequisite) showed what it had
+        // in StartCmd, as in issue order, which shows only started commands
+        if (lib_exec::_db.cmdline.complooo && lib_exec::zd_started_InLlistQ(*compl_cmd)) {
             MarkStopped(compl_cmd);
         }
     }
@@ -318,7 +334,15 @@ static void AbsoluteShell() {
 //
 // Each command's stdout/stderr goes to temporary files.  A command that fails or
 // writes stderr has its output printed, and output appears in spawning order, so
-// it is free of races between commands.
+// it is free of races between commands; with complooo, in completion order.
+// Each command's h_complete hook runs once as the command ends, started or not
+// (dry run, failed prerequisite), in completion order, with its status, elapsed time
+// and output files in place and before lib_exec shows its output.  It is a hook
+// because this function blocks until the last command ends, so a caller that reports
+// each command at its end runs inside it.
+// A command with maxtime gets SIGALRM after that many seconds of wall time, and the
+// algo_lib watcher kills its process group then, or once this process ends, however it
+// ends (WatchGroupMaybe); it reads completed with status 1 and signal SIGALRM.
 // A command whose prerequisite failed fails too, with fail_prereq set.  A
 // dependency loop, or a child that never exits, throws.
 //
@@ -414,16 +438,56 @@ static bool ProbeSockCreate(strptr dir) {
 // -----------------------------------------------------------------------------
 
 // Decide whether an ssh connection must skip connection sharing.  With CONTROLMASTER other than
-// "no", ssh binds its master socket at CONTROLPATH, and when the directory of CONTROLPATH
+// "no" or "false", ssh binds its master socket at CONTROLPATH, and when the directory of CONTROLPATH
 // refuses the socket (a sandbox that guards ~/.ssh), ssh exits 255 before it runs the command.
 // CONTROLMASTER and CONTROLPATH are the values `ssh -G <host>` prints for them.
 // Return true when the caller should pass -o ControlMaster=no -o ControlPath=none.
 // The decision binds and removes a probe socket in that directory (ProbeSockCreate).
 bool lib_exec::ProbeSshFresh(strptr controlmaster, strptr controlpath) {
-    bool share = controlmaster != "no" && controlpath != "" && controlpath != "none";
+    // ssh -G prints ControlMaster no as "false"
+    bool share = controlmaster != "no" && controlmaster != "false" && controlpath != "" && controlpath != "none";
     bool fresh = false;
     if (share) {
         fresh = !ProbeSockCreate(algo::GetDirName(controlpath));
     }
     return fresh;
+}
+
+// -----------------------------------------------------------------------------
+
+// Decide connection sharing from CONFIG, the text `ssh -G <host>` prints: read its
+// controlmaster and controlpath lines and return ProbeSshFresh's answer.  A CONFIG with
+// neither line (ssh -G failed) answers false, and the connection shares as ssh decides.
+bool lib_exec::ParseSshFresh(strptr config) {
+    tempstr controlmaster;
+    tempstr controlpath;
+    ind_beg(algo::Line_curs, line, config) {
+        strptr key = Pathcomp(line, " LL");
+        if (key == "controlmaster") {
+            controlmaster = Pathcomp(line, " LR");
+        } else if (key == "controlpath") {
+            controlpath = Pathcomp(line, " LR");
+        }
+    }ind_end;
+    return ProbeSshFresh(controlmaster, controlpath);
+}
+
+// -----------------------------------------------------------------------------
+
+// Return whether an ssh connection to DEST (a host or user@host) must skip connection
+// sharing: run `ssh -T -G DEST`, which reads the ssh config and connects nowhere, and
+// decide from its output (ParseSshFresh).  The answer depends on the directory of the
+// control path, so a caller asks once per destination per run.
+bool lib_exec::GetSshFresh(strptr dest) {
+    // -T: with no command ssh asks for a tty, and with no tty on stdin it warns on stderr
+    tempstr config(algo::SysEval(tempstr() << "ssh -T -G " << strptr_ToBash(dest), algo::FailokQ(true), 1 << 16));
+    return ParseSshFresh(config);
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the ssh options that skip connection sharing, which a caller passes to ssh and scp
+// when GetSshFresh answers true.
+strptr lib_exec::SshFreshOpts() {
+    return "-o ControlMaster=no -o ControlPath=none";
 }

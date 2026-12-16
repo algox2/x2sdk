@@ -41,15 +41,19 @@ function bodies, `include/gen/<ns>_gen.h` the declarations, and
 `include/gen/<ns>_gen.inl.h` the inline bodies.
 
 A large namespace compiles faster as several `.cpp` files built in parallel.
-The `ncpp` field of `dmmeta.nscpp` sets how many files the namespace gets (the
-default is 1).  With `ncpp:N` above 1, `amc` splits the ctypes, in their order,
-into N runs of about equal text.  The first run stays in `cpp/gen/<ns>_gen.cpp`
-with the code the whole namespace shares, and run K goes into
-`cpp/gen/<ns>_gen_K.cpp`.  Every file opens with the same includes and the
-prototypes of the namespace's private functions, which in a split namespace are
-neither static nor inline.  The set of files depends on N alone, so each file
-needs its `dev.gitfile` and `dev.targsrc` rows only once.  When a ctype grows,
-one cut point moves and two files recompile.  `command` is split into 8 files.
+Each row of ssimfile:dmmeta.cppsplit, keyed `<ns>.<prefix>`, adds a split
+point: the ctypes whose names sort, in byte order, from that prefix up to the
+next split point go into `cpp/gen/<ns>_gen_<prefix>.cpp`, and the ctypes whose
+names sort below the first prefix stay in `cpp/gen/<ns>_gen.cpp` with the code
+the whole namespace shares.  Inside each file the ctypes keep their namespace
+order.  Every file opens with the same includes and the prototypes of the
+namespace's private functions, which in a split namespace are neither static
+nor inline.  A ctype's file depends on its name and the split points alone, so
+a change to one ctype changes one `.cpp` file, and git diffs stay small.  Each
+split point needs its `dev.gitfile` row, which `acr -check -x` requires, and a
+`dev.targsrc` row under the target that compiles `<ns>_gen.cpp`, which the
+`gitfile` citest of `atf_ci` requires of every tracked `.cpp` file.  `acr dmmeta.cppsplit` lists the split points; move
+one when its file grows far past the others.
 
 A namespace that holds a
 projected ctype also gets a file in each language it is projected into, such as

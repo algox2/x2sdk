@@ -33,6 +33,8 @@
 #include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -96,224 +98,6 @@ void lib_parquet::Chunkrd_Init(lib_parquet::Chunkrd& parent) {
     parent.left = i64(0);
     parent.npage = i32(0);
     parent.dictfirst = bool(false);
-}
-
-// --- lib_parquet.Col.path.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<algo::cstring> lib_parquet::path_Addary(lib_parquet::Col& parent, algo::aryptr<algo::cstring> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.path_elems && rhs.elems < parent.path_elems + parent.path_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_parquet.tary_alias  field:lib_parquet.Col.path  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    i64 nnew = rhs.n_elems;
-    path_Reserve(parent, nnew); // reserve space
-    i64 at = parent.path_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (parent.path_elems + at + i) algo::cstring(rhs[i]);
-        parent.path_n++;
-    }
-    return algo::aryptr<algo::cstring>(parent.path_elems + at, nnew);
-}
-
-// --- lib_parquet.Col.path.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-algo::cstring& lib_parquet::path_Alloc(lib_parquet::Col& parent) {
-    path_Reserve(parent, 1);
-    i64 n  = parent.path_n;
-    i64 at = n;
-    algo::cstring *elems = parent.path_elems;
-    new (elems + at) algo::cstring(); // construct new element, default initializer
-    parent.path_n = n+1;
-    return elems[at];
-}
-
-// --- lib_parquet.Col.path.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::cstring& lib_parquet::path_AllocAt(lib_parquet::Col& parent, i64 at) {
-    path_Reserve(parent, 1);
-    i64 n  = parent.path_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("lib_parquet.bad_alloc_at  field:lib_parquet.Col.path  comment:'index out of range'");
-    }
-    algo::cstring *elems = parent.path_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
-    new (elems + at) algo::cstring(); // construct element, default initializer
-    parent.path_n = n+1;
-    return elems[at];
-}
-
-// --- lib_parquet.Col.path.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> lib_parquet::path_AllocN(lib_parquet::Col& parent, i64 n_elems) {
-    path_Reserve(parent, n_elems);
-    i64 old_n  = parent.path_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = parent.path_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(); // construct new element, default initialize
-    }
-    parent.path_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- lib_parquet.Col.path.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<algo::cstring> lib_parquet::path_AllocNAt(lib_parquet::Col& parent, i64 n_elems, i64 at) {
-    path_Reserve(parent, n_elems);
-    i64 n  = parent.path_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("lib_parquet.bad_alloc_n_at  field:lib_parquet.Col.path  comment:'index out of range'");
-    }
-    algo::cstring *elems = parent.path_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) algo::cstring(); // construct new element, default initialize
-    }
-    parent.path_n = n+n_elems;
-    return algo::aryptr<algo::cstring>(elems+at,n_elems);
-}
-
-// --- lib_parquet.Col.path.Remove
-// Remove item by index. If index outside of range, do nothing.
-void lib_parquet::path_Remove(lib_parquet::Col& parent, u64 i) {
-    u64 lim = parent.path_n;
-    algo::cstring *elems = parent.path_elems;
-    if (i < lim) {
-        elems[i].~cstring(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
-        parent.path_n = lim - 1;
-    }
-}
-
-// --- lib_parquet.Col.path.RemoveAll
-void lib_parquet::path_RemoveAll(lib_parquet::Col& parent) {
-    u64 n = parent.path_n;
-    for (u64 i=0; i<n; i++) {
-        parent.path_elems[i].~cstring();
-    }
-    parent.path_n = 0;
-}
-
-// --- lib_parquet.Col.path.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void lib_parquet::path_RemoveLast(lib_parquet::Col& parent) {
-    u64 n = parent.path_n;
-    if (n > 0) {
-        n -= 1;
-        path_qFind(parent, u64(n)).~cstring();
-        parent.path_n = n;
-    }
-}
-
-// --- lib_parquet.Col.path.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void lib_parquet::path_AbsReserve(lib_parquet::Col& parent, i64 n) {
-    u64 old_max  = parent.path_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(parent.path_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("lib_parquet.tary_nomem  field:lib_parquet.Col.path  comment:'out of memory'");
-        }
-        parent.path_elems = (algo::cstring*)new_mem;
-        parent.path_max = new_max;
-    }
-}
-
-// --- lib_parquet.Col.path.Setary
-// Copy contents of RHS to PARENT.
-void lib_parquet::path_Setary(lib_parquet::Col& parent, lib_parquet::Col &rhs) {
-    path_RemoveAll(parent);
-    i64 nnew = rhs.path_n;
-    path_Reserve(parent, nnew); // reserve space
-    for (i64 i = 0; i < nnew; i++) { // copy elements over
-        new (parent.path_elems + i) algo::cstring(path_qFind(rhs, i));
-        parent.path_n = i + 1;
-    }
-}
-
-// --- lib_parquet.Col.path.Setary2
-// Copy specified array into path, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-void lib_parquet::path_Setary(lib_parquet::Col& parent, const algo::aryptr<algo::cstring> &rhs) {
-    path_RemoveAll(parent);
-    path_Addary(parent, rhs);
-}
-
-// --- lib_parquet.Col.path.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> lib_parquet::path_AllocNVal(lib_parquet::Col& parent, i64 n_elems, const algo::cstring& val) {
-    path_Reserve(parent, n_elems);
-    i64 old_n  = parent.path_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = parent.path_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(val);
-    }
-    parent.path_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- lib_parquet.Col.path.ReadStrptrMaybe
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-bool lib_parquet::path_ReadStrptrMaybe(lib_parquet::Col& parent, algo::strptr in_str) {
-    bool retval = true;
-    algo::cstring &elem = path_Alloc(parent);
-    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
-    if (!retval) {
-        path_RemoveLast(parent);
-    }
-    return retval;
-}
-
-// --- lib_parquet.Col.path.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void lib_parquet::path_Insary(lib_parquet::Col& parent, algo::aryptr<algo::cstring> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.path_elems && rhs.elems < parent.path_elems + parent.path_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_parquet.tary_alias  field:lib_parquet.Col.path  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(parent.path_n+1))) {
-        FatalErrorExit("lib_parquet.bad_insary  field:lib_parquet.Col.path  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = parent.path_n - at;
-    path_Reserve(parent, nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (parent.path_elems + at + nnew + i) algo::cstring(parent.path_elems[at + i]);
-        parent.path_elems[at + i].~cstring(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (parent.path_elems + at + i) algo::cstring(rhs[i]);
-    }
-    parent.path_n += nnew;
-}
-
-// --- lib_parquet.Col.path.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void lib_parquet::path_RemRegion(lib_parquet::Col& parent, i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, parent.path_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            parent.path_elems[i].~cstring();
-        }
-        memmove(parent.path_elems+beg, parent.path_elems+end, sizeof(algo::cstring) * (parent.path_n-end));
-        parent.path_n -= n;
-    }
 }
 
 // --- lib_parquet.Col.dictoff.Addary
@@ -1304,9 +1088,6 @@ void lib_parquet::defhist_RemRegion(lib_parquet::Col& parent, i64 beg, i64 n) {
 // --- lib_parquet.Col..Init
 // Set all fields to initial values.
 void lib_parquet::Col_Init(lib_parquet::Col& parent) {
-    parent.path_elems 	= 0; // (lib_parquet.Col.path)
-    parent.path_n     	= 0; // (lib_parquet.Col.path)
-    parent.path_max   	= 0; // (lib_parquet.Col.path)
     parent.node = i32(0);
     parent.maxdef = u8(0);
     parent.maxrep = u8(0);
@@ -1374,17 +1155,11 @@ void lib_parquet::Col_Uninit(lib_parquet::Col& parent) {
     dictoff_RemoveAll(parent);
     // free memory for Tary lib_parquet.Col.dictoff
     algo_lib::malloc_FreeMem(parent.dictoff_elems, sizeof(i64)*parent.dictoff_max); // (lib_parquet.Col.dictoff)
-
-    // lib_parquet.Col.path.Uninit (Tary)  //Names from below the root down to the leaf
-    // remove all elements from lib_parquet.Col.path
-    path_RemoveAll(parent);
-    // free memory for Tary lib_parquet.Col.path
-    algo_lib::malloc_FreeMem(parent.path_elems, sizeof(algo::cstring)*parent.path_max); // (lib_parquet.Col.path)
 }
 
 // --- lib_parquet.Col..AssignOp
 lib_parquet::Col& lib_parquet::Col::operator =(const lib_parquet::Col &rhs) {
-    path_Setary(*this, path_Getary(const_cast<lib_parquet::Col&>(rhs)));
+    path = rhs.path;
     node = rhs.node;
     maxdef = rhs.maxdef;
     maxrep = rhs.maxrep;
@@ -1419,7 +1194,8 @@ lib_parquet::Col& lib_parquet::Col::operator =(const lib_parquet::Col &rhs) {
 
 // --- lib_parquet.Col..CopyCtor
  lib_parquet::Col::Col(const lib_parquet::Col &rhs)
-    : node(rhs.node)
+    : path(rhs.path)
+    , node(rhs.node)
     , maxdef(rhs.maxdef)
     , maxrep(rhs.maxrep)
     , def(rhs.def)
@@ -1444,10 +1220,6 @@ lib_parquet::Col& lib_parquet::Col::operator =(const lib_parquet::Col &rhs) {
     , half(rhs.half)
     , unsig(rhs.unsig)
  {
-    path_elems 	= 0; // (lib_parquet.Col.path)
-    path_n     	= 0; // (lib_parquet.Col.path)
-    path_max   	= 0; // (lib_parquet.Col.path)
-    path_Setary(*this, path_Getary(const_cast<lib_parquet::Col&>(rhs)));
     dictoff_elems 	= 0; // (lib_parquet.Col.dictoff)
     dictoff_n     	= 0; // (lib_parquet.Col.dictoff)
     dictoff_max   	= 0; // (lib_parquet.Col.dictoff)

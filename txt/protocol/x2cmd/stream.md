@@ -70,10 +70,7 @@ x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/dev/n
 x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/private/potato
 x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/private/tomato
 x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/public/anon
-x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/public/anon2
 x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/public/imdb
-x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/public/test-0
-x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/public/test-1
 x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/topic/private.potato
 x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/topic/private.tomato
 x2rest.Stream  from:x2txn-0-0  perms:rw  nmsg:***  size:***  id:***  path:/topic/public.anon

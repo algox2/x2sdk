@@ -353,6 +353,26 @@ bool lib_curl::Curl(lib_curl::FRequest &req, lib_curl::FResponse &out_resp){
     return out_cc == CURLE_OK;
 }
 
+// Return the value of header NAME of RESP, matched without case and trimmed, or empty when
+// the answer has none.  The first such line of the last head answers: a status line starts a
+// head, so an interim 100 Continue or a followed redirect never answers, and trailers count
+// as the last head's.  The value points into RESP.
+strptr lib_curl::GetHeader(lib_curl::FResponse &resp, strptr name) {
+    strptr ret;
+    bool found = false;
+    ind_beg(lib_curl::FResponse_headers_curs, header, resp) {
+        int colon = algo::FindChar(header, ':');
+        if (algo::StartsWithQ(header, "HTTP/")) {
+            ret = strptr();
+            found = false;
+        } else if (!found && colon > 0 && algo::StrEqual(algo::Trimmed(ch_FirstN(header, colon)), name, false)) {
+            ret = algo::Trimmed(ch_RestFrom(header, colon + 1));
+            found = true;
+        }
+    }ind_end;
+    return ret;
+}
+
 // -----------------------------------------------------------------------------
 tempstr lib_curl::PrintCurlResp(lib_curl::FResponse &resp, bool nodate DFLTVAL(false)){
     tempstr out;

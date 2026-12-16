@@ -115,7 +115,7 @@ async function Click(page: Page, page_name: string, late = false) {
   await page.click(`button.${late ? 'clicklate' : 'click'}[data-page="${page_name}"]`)
 }
 
-X2cli('path /public/clicks /public/clickstat /public/clickstate -create -p\nacl /public/clicks -addperm:ui:+w\n')
+X2cli('path /public/clicks /public/clickstat /public/clickstate -create -p\n')
 if (!X2cli('userproc clicks -ssim\n').includes('state:run')) {
   X2cli(
     "userproc clicks -t:native-api -create -cmd:'samp_agg -in:/public/clicks -out:/public/clickstat -cut:/cut/clicks -snap:/public/clickstate -ckpt_every:2'\n",

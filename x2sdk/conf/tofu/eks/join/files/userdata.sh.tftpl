@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# x2 node, first boot: write the rows x2tune reads, install the per-boot script (x2tune:
+# huge pages, TSC rate) where cloud-init runs it at every boot, and run it now, before the
+# kubelet first starts.  On Ubuntu this script then joins the cluster with the AMI's
+# bootstrap.sh; on AL2023 nodeadm joins it after cloud-init.
+set -euo pipefail
+install -D -m 0644 /dev/stdin /etc/x2.d/x2tune.ssim <<'X2TUNE'
+${x2tune_ssim}X2TUNE
+install -D -m 0755 /dev/stdin /var/lib/cloud/scripts/per-boot/x2-host <<'X2HOST'
+${per_boot_script}
+X2HOST
+/var/lib/cloud/scripts/per-boot/x2-host
+%{ if length(x2_macs) > 0 ~}
+
+# The x2 ENIs are the x2 pod's (its hostnet init container names and addresses them): the
+# OS's own network setup leaves them alone, at this boot and every later one.  Ubuntu's
+# cloud-init would run DHCP on them with policy routes and rules, which would stand beside
+# the hostnet container's.  At this first boot networkd has already configured them: undo
+# that.  An ENI that attached after networkd ran (a
+# replacement instance) has no routes or addresses, and `ip route flush` then fails ("No
+# such process"), so the flushes accept an empty table rather than stop the join.
+%{ for i, mac in x2_macs ~}
+printf '[Match]\nPermanentMACAddress=%s\n\n[Link]\nUnmanaged=yes\n' ${mac} > /etc/systemd/network/05-x2-eni${i + 1}.network
+%{ endfor ~}
+networkctl reload
+for mac in ${join(" ", x2_macs)}; do
+    for d in /sys/class/net/*; do
+        [ "$(cat "$d/address")" = "$mac" ] || continue
+        dev=$${d##*/}
+        for a in $(ip -4 -o addr show dev "$dev" | awk '{print $4}'); do
+            while ip rule del from "$${a%/*}" 2>/dev/null; do :; done
+        done
+        ip route flush dev "$dev" table all 2>/dev/null || true
+        ip addr flush dev "$dev" 2>/dev/null || true
+        ip link set dev "$dev" down
+    done
+done
+%{ endif ~}
+${own_enis}%{ if bootstrap != "" ~}
+
+${bootstrap}
+%{ endif ~}

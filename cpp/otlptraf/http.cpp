@@ -13,14 +13,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches over HTTP or Kafka at a set rate
+// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches, or Prometheus remote_write requests, over HTTP or Kafka at a set rate
 // Exceptions: yes
 // Source: cpp/otlptraf/http.cpp
 //
 // The http framing, x2db.otlpframing:http: each export is one POST of its body to
 // <url><httppath of its signal's rpc> on the keep-alive connections of one libcurl multi handle,
 // with the headers of OTEL_EXPORTER_OTLP_HEADERS.  An export passes when the server
-// answers 200 and its partialSuccess rejects no item.
+// answers a 2xx and its partialSuccess rejects no item.  SetAnswer, which every libcurl
+// framing's done hook calls, records each answer's status and body bytes for the report.
 
 #include "include/algo.h"
 #include "include/otlptraf.h"
@@ -60,15 +61,41 @@ static i64 Rejected(lib_curl::FResponse &resp, lib_otlp::FOtlpsignal &signal) {
     return i64_Max(ret, 0);
 }
 
-// Done hook of an http export: read the answer and finish the export.
-static void OnDone(otlptraf::FExport &exp, lib_curl::FCall &call) {
-    bool answered = call.err == "" && call.resp.code == 200;
+// Return the text of a failed http(s) call CALL, which otlptraf.fail prints: its url, status
+// and transport error, the Retry-After of an answer that has one, the items REJECTED, and the
+// answer's first 500 bytes.
+tempstr otlptraf::HttpFail(lib_curl::FCall &call, i64 rejected) {
+    tempstr ret;
+    strptr retry_after = lib_curl::GetHeader(call.resp, "Retry-After");
+    ret << Keyval("url", call.req.url) << Keyval("code", call.resp.code) << Keyval("err", call.err);
+    if (ch_N(retry_after) > 0) {
+        ret << Keyval("retry_after", retry_after);
+    }
+    ret << Keyval("rejected", rejected) << Keyval("answer", FirstN(ch_Getary(call.resp.body), 500));
+    return ret;
+}
+
+// Set the answer fields of EXP from CALL, which a libcurl framing's done hook ends: code,
+// the HTTP status, and n_answer_byte, the bytes of the answer body.  A call that ends in a
+// transport error leaves both 0.  FinishExport counts them in report.otlptraf.
+void otlptraf::SetAnswer(otlptraf::FExport &exp, lib_curl::FCall &call) {
+    if (call.err == "") {
+        exp.code = u32(call.resp.code);
+        exp.n_answer_byte = u32(ch_N(call.resp.body));
+    }
+}
+
+// Done hook of an http or promwrite export EXP, which CALL ends: the export passes on a 2xx
+// answer whose partialSuccess rejects no item (a 204's empty body rejects none); any other
+// answer or a transport error fails it with HttpFail's text.  Deletes CALL and finishes EXP.
+void otlptraf::OnHttpDone(otlptraf::FExport &exp, lib_curl::FCall &call) {
+    otlptraf::SetAnswer(exp, call);
+    bool answered = call.err == "" && call.resp.code >= 200 && call.resp.code < 300;
     i64 rejected = answered ? Rejected(call.resp, *exp.p_otlpsignal->p_lib) : 0;
     bool reached = call.err == "";
     tempstr fail;
     if (!answered || rejected > 0) {
-        fail << Keyval("url", call.req.url) << Keyval("code", call.resp.code) << Keyval("err", call.err)
-             << Keyval("rejected", rejected) << Keyval("answer", FirstN(ch_Getary(call.resp.body), 500));
+        fail << otlptraf::HttpFail(call, rejected);
     }
     lib_curl::call_Delete(call);
     otlptraf::FinishExport(exp, reached, rejected, fail);
@@ -114,7 +141,7 @@ void otlptraf::otlpframing_http_start(otlptraf::FExport &exp) {
         lib_curl::headers_Alloc(call.req) = "Content-Encoding: gzip";
     }
     otlptraf::PrepCall(call.req);
-    lib_curl::done_Set2(call, exp, OnDone);
+    lib_curl::done_Set2(call, exp, otlptraf::OnHttpDone);
     exp.n_byte = u32(ch_N(call.req.body));
     otlptraf::BeginSend(exp);
     lib_curl::CurlBegin(call);

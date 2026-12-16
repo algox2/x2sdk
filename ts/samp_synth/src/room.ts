@@ -259,6 +259,12 @@ export class Room {
 // sends no command again after a reconnect, so the caller asks again.
 export class DisconnectedError extends Error {}
 
+// The text of the error that ends the gateway's refusal TEXT of the room
+// PATH.
+export function RefusalText(path: string, text: string): string {
+  return `path ${path} -create: ${text}`
+}
+
 // Ask the gateway of CLIENT to make the stream PATH, and settle once the
 // command ends.  `-p` makes the parent directories, and succeeds when the
 // stream exists already, so every tab that joins a room may ask.  Rejects
@@ -276,12 +282,12 @@ export function CreatePath(client: Client, path: string): Promise<void> {
           if (end.retcode === 0) {
             done()
           } else {
-            fail(new Error(`path ${path} -create: ${end.text}`))
+            fail(new Error(RefusalText(path, end.text)))
           }
         }
       } else if (ev.kind === 'gwerror' && ev.rid === rid.value) {
         off()
-        fail(new Error(`path ${path} -create: ${ev.text}`))
+        fail(new Error(RefusalText(path, ev.text)))
       } else if (ev.kind === 'disconnected') {
         off()
         fail(new DisconnectedError(`the connection dropped before ${path} was made`))

@@ -458,73 +458,6 @@ inline  acr_compl::FCtype::~FCtype() {
 inline  acr_compl::trace::trace() {
 }
 
-// --- acr_compl.FDb.word.EmptyQ
-// Return true if index is empty
-inline bool acr_compl::word_EmptyQ() {
-    return _db.word_n == 0;
-}
-
-// --- acr_compl.FDb.word.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* acr_compl::word_Find(u64 t) {
-    u64 idx = t;
-    u64 lim = _db.word_n;
-    if (idx >= lim) return NULL;
-    return _db.word_elems + idx;
-}
-
-// --- acr_compl.FDb.word.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> acr_compl::word_Getary() {
-    return algo::aryptr<algo::cstring>(_db.word_elems, _db.word_n);
-}
-
-// --- acr_compl.FDb.word.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* acr_compl::word_Last() {
-    return word_Find(u64(_db.word_n-1));
-}
-
-// --- acr_compl.FDb.word.Max
-// Return max. number of items in the array
-inline i64 acr_compl::word_Max() {
-    return _db.word_max;
-}
-
-// --- acr_compl.FDb.word.N
-// Return number of items in the array
-inline i64 acr_compl::word_N() {
-    return _db.word_n;
-}
-
-// --- acr_compl.FDb.word.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void acr_compl::word_Reserve(i64 n) {
-    u64 new_n = _db.word_n + n;
-    if (UNLIKELY(new_n > _db.word_max)) {
-        word_AbsReserve(new_n);
-    }
-}
-
-// --- acr_compl.FDb.word.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& acr_compl::word_qFind(u64 t) {
-    return _db.word_elems[t];
-}
-
-// --- acr_compl.FDb.word.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& acr_compl::word_qLast() {
-    return word_qFind(u64(_db.word_n-1));
-}
-
-// --- acr_compl.FDb.word.rowid_Get
-// Return row id of specified element
-inline u64 acr_compl::word_rowid_Get(algo::cstring &elem) {
-    u64 id = &elem - _db.word_elems;
-    return u64(id);
-}
-
 // --- acr_compl.FDb.ctype.EmptyQ
 // Return true if index is empty
 inline bool acr_compl::ctype_EmptyQ() {
@@ -1365,31 +1298,6 @@ inline acr_compl::FField& acr_compl::zd_cmd_field_qLast() {
     acr_compl::FField *row = NULL;
     row = _db.zd_cmd_field_tail;
     return *row;
-}
-
-// --- acr_compl.FDb.word_curs.Next
-// proceed to next item
-inline void acr_compl::_db_word_curs_Next(_db_word_curs &curs) {
-    curs.index++;
-}
-
-// --- acr_compl.FDb.word_curs.Reset
-inline void acr_compl::_db_word_curs_Reset(_db_word_curs &curs, acr_compl::FDb &parent) {
-    curs.elems = parent.word_elems;
-    curs.n_elems = parent.word_n;
-    curs.index = 0;
-}
-
-// --- acr_compl.FDb.word_curs.ValidQ
-// cursor points to valid item
-inline bool acr_compl::_db_word_curs_ValidQ(_db_word_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- acr_compl.FDb.word_curs.Access
-// item access
-inline algo::cstring& acr_compl::_db_word_curs_Access(_db_word_curs &curs) {
-    return curs.elems[curs.index];
 }
 
 // --- acr_compl.FDb.ctype_curs.Reset

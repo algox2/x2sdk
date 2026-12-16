@@ -337,9 +337,9 @@ static bool TakePage(lib_parquet::Chunkrd &rd, algo::memptr &buf, parquet::PageH
 // Return whether chunk metadata META describes column COL of FILE: the physical type of
 // the column's node, and the column's path, compared name by name.
 static bool ChunkColQ(lib_parquet::FFile &file, lib_parquet::Col &col, parquet::ColumnMetaData &meta) {
-    bool ret = meta.type.value == node_qFind(file, col.node).elem.type.value && parquet::path_in_schema_N(meta) == path_N(col);
-    for (i64 i = 0; ret && i < path_N(col); i++) {
-        ret = parquet::path_in_schema_qFind(meta, i) == path_qFind(col, i);
+    bool ret = meta.type.value == node_qFind(file, col.node).elem.type.value && parquet::path_in_schema_N(meta) == ary_N(col.path);
+    for (i64 i = 0; ret && i < ary_N(col.path); i++) {
+        ret = parquet::path_in_schema_qFind(meta, i) == ary_qFind(col.path, i);
     }
     return ret;
 }

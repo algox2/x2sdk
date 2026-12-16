@@ -22,7 +22,7 @@ planned and not written yet.
 ### Client libraries
 <a href="#client-libraries"></a>
 
-- [The languages](/txt/x2sdk/README.md#languages): what each client library
+- [The languages](/txt/x2sdk/reference/languages.md): what each client library
   supports today.
 - [lib_x2cli](/txt/lib/lib_x2cli/README.md): the C++ client library, which
   every tool and sample uses.

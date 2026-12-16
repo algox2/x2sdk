@@ -353,6 +353,29 @@ inline  report::x2bench_test::x2bench_test() {
     report::x2bench_test_Init(*this);
 }
 
+// --- report.x2diag_gw..Ctor
+inline  report::x2diag_gw::x2diag_gw() {
+}
+
+// --- report.x2diag_gwhealth..Init
+// Set all fields to initial values.
+inline void report::x2diag_gwhealth_Init(report::x2diag_gwhealth& parent) {
+    parent.healthy = bool(false);
+    parent.ngw = u32(0);
+    parent.nanswer = u32(0);
+    parent.nnode = u32(0);
+    parent.nup = u32(0);
+}
+
+// --- report.x2diag_gwhealth..Ctor
+inline  report::x2diag_gwhealth::x2diag_gwhealth() {
+    report::x2diag_gwhealth_Init(*this);
+}
+
+// --- report.x2diag_node..Ctor
+inline  report::x2diag_node::x2diag_node() {
+}
+
 // --- report.x2read..Ctor
 inline  report::x2read::x2read() {
     report::x2read_Init(*this);
@@ -505,6 +528,21 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const report::x2benc
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const report::x2bench_test &row) {// cfmt:report.x2bench_test.String
     report::x2bench_test_Print(const_cast<report::x2bench_test&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const report::x2diag_gw &row) {// cfmt:report.x2diag_gw.String
+    report::x2diag_gw_Print(const_cast<report::x2diag_gw&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const report::x2diag_gwhealth &row) {// cfmt:report.x2diag_gwhealth.String
+    report::x2diag_gwhealth_Print(const_cast<report::x2diag_gwhealth&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const report::x2diag_node &row) {// cfmt:report.x2diag_node.String
+    report::x2diag_node_Print(const_cast<report::x2diag_node&>(row), str);
     return str;
 }
 

@@ -22,8 +22,8 @@ window has closed, samp_agg writes the click to `/public/clickstat` as late,
 and the page lists it.
 
 The page holds no code of samp_agg.  It waits until the Demo script's first
-step has made the streams.  Inside x2ui the page writes as principal `ui`, so
-that step also grants `ui` write on `/public/clicks`.  x2ui serves the build at
+step has made the streams.  Inside x2ui the page writes as principal `ui`,
+which writes `/public` as every user does.  x2ui serves the build at
 `/demo/agg/`, and the Click counter app shows it in its Clicks tile.
 [Click counter](/txt/x2ui/agg.md) says what to watch.
 
@@ -43,6 +43,6 @@ X2INITDIR=<instance> pnpm -C ts/samp_agg check
 
 Open `http://127.0.0.1:5190/`.  The check starts samp_agg as userproc `clicks`,
 as root in the instance that X2INITDIR names, unless it runs already, after it
-makes the streams and grants `ui` write as the Demo script does.  It then
+makes the streams as the Demo script does.  It then
 clicks the page in a headless Chrome, and checks that samp_agg counts what the
 page tallied and writes the late click.

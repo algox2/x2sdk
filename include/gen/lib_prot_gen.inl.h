@@ -20,6 +20,8 @@
 
 #pragma once
 #include "include/gen/algo_gen.inl.h"
+#include "include/gen/pbdesc_gen.inl.h"
+#include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/ams_gen.inl.h"
 //#pragma endinclude
 
@@ -57,6 +59,501 @@ inline  lib_prot::Client::Client(u32 in_type, u8* in_ptr)
     : type(in_type)
     , ptr(in_ptr)
  {
+}
+
+// --- lib_prot.trace..Ctor
+inline  lib_prot::trace::trace() {
+}
+
+// --- lib_prot.FDb.protomsg.EmptyQ
+// Return true if index is empty
+inline bool lib_prot::protomsg_EmptyQ() {
+    return _db.protomsg_n == 0;
+}
+
+// --- lib_prot.FDb.protomsg.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_prot::FProtomsg* lib_prot::protomsg_Find(u64 t) {
+    lib_prot::FProtomsg *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.protomsg_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.protomsg_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.protomsg.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_prot::FProtomsg* lib_prot::protomsg_Last() {
+    return protomsg_Find(u64(_db.protomsg_n-1));
+}
+
+// --- lib_prot.FDb.protomsg.N
+// Return number of items in the pool
+inline i64 lib_prot::protomsg_N() {
+    return _db.protomsg_n;
+}
+
+// --- lib_prot.FDb.protomsg.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_prot::FProtomsg& lib_prot::protomsg_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.protomsg_lary[bsr][index];
+}
+
+// --- lib_prot.FDb.ind_protomsg.EmptyQ
+// Return true if hash is empty
+inline bool lib_prot::ind_protomsg_EmptyQ() {
+    return _db.ind_protomsg_n == 0;
+}
+
+// --- lib_prot.FDb.ind_protomsg.N
+// Return number of items in the hash
+inline i32 lib_prot::ind_protomsg_N() {
+    return _db.ind_protomsg_n;
+}
+
+// --- lib_prot.FDb.c_reach.EmptyQ
+// Return true if index is empty
+inline bool lib_prot::c_reach_EmptyQ() {
+    return _db.c_reach_n == 0;
+}
+
+// --- lib_prot.FDb.c_reach.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_prot::FProtomsg* lib_prot::c_reach_Find(u64 t) {
+    lib_prot::FProtomsg *retval = NULL;
+    u64 idx = t;
+    u64 lim = _db.c_reach_n;
+    if (idx < lim) {
+        retval = _db.c_reach_elems[idx];
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.c_reach.Getary
+// Return array of pointers
+inline algo::aryptr<lib_prot::FProtomsg*> lib_prot::c_reach_Getary() {
+    return algo::aryptr<lib_prot::FProtomsg*>(_db.c_reach_elems, _db.c_reach_n);
+}
+
+// --- lib_prot.FDb.c_reach.N
+// Return number of items in the pointer array
+inline i64 lib_prot::c_reach_N() {
+    return _db.c_reach_n;
+}
+
+// --- lib_prot.FDb.c_reach.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void lib_prot::c_reach_RemoveAll() {
+    for (u64 i = 0; i < _db.c_reach_n; i++) {
+        // mark all elements as not-in-array
+        _db.c_reach_elems[i]->c_reach_in_ary = false;
+    }
+    _db.c_reach_n = 0;
+}
+
+// --- lib_prot.FDb.c_reach.qFind
+// Return reference without bounds checking
+inline lib_prot::FProtomsg& lib_prot::c_reach_qFind(u64 idx) {
+    return *_db.c_reach_elems[idx];
+}
+
+// --- lib_prot.FDb.c_reach.InAryQ
+// True if row is in any ptrary instance
+inline bool lib_prot::c_reach_InAryQ(lib_prot::FProtomsg& row) {
+    return row.c_reach_in_ary;
+}
+
+// --- lib_prot.FDb.c_reach.qLast
+// Reference to last element without bounds checking
+inline lib_prot::FProtomsg& lib_prot::c_reach_qLast() {
+    return *_db.c_reach_elems[_db.c_reach_n-1];
+}
+
+// --- lib_prot.FDb.protofld.EmptyQ
+// Return true if index is empty
+inline bool lib_prot::protofld_EmptyQ() {
+    return _db.protofld_n == 0;
+}
+
+// --- lib_prot.FDb.protofld.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_prot::FProtofld* lib_prot::protofld_Find(u64 t) {
+    lib_prot::FProtofld *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.protofld_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.protofld_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.protofld.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_prot::FProtofld* lib_prot::protofld_Last() {
+    return protofld_Find(u64(_db.protofld_n-1));
+}
+
+// --- lib_prot.FDb.protofld.N
+// Return number of items in the pool
+inline i64 lib_prot::protofld_N() {
+    return _db.protofld_n;
+}
+
+// --- lib_prot.FDb.protofld.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_prot::FProtofld& lib_prot::protofld_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.protofld_lary[bsr][index];
+}
+
+// --- lib_prot.FDb.ind_protofld.EmptyQ
+// Return true if hash is empty
+inline bool lib_prot::ind_protofld_EmptyQ() {
+    return _db.ind_protofld_n == 0;
+}
+
+// --- lib_prot.FDb.ind_protofld.N
+// Return number of items in the hash
+inline i32 lib_prot::ind_protofld_N() {
+    return _db.ind_protofld_n;
+}
+
+// --- lib_prot.FDb.ind_protojson.EmptyQ
+// Return true if hash is empty
+inline bool lib_prot::ind_protojson_EmptyQ() {
+    return _db.ind_protojson_n == 0;
+}
+
+// --- lib_prot.FDb.ind_protojson.N
+// Return number of items in the hash
+inline i32 lib_prot::ind_protojson_N() {
+    return _db.ind_protojson_n;
+}
+
+// --- lib_prot.FDb.protoscope.EmptyQ
+// Return true if index is empty
+inline bool lib_prot::protoscope_EmptyQ() {
+    return _db.protoscope_n == 0;
+}
+
+// --- lib_prot.FDb.protoscope.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_prot::FProtoscope* lib_prot::protoscope_Find(u64 t) {
+    lib_prot::FProtoscope *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.protoscope_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.protoscope_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_prot.FDb.protoscope.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_prot::FProtoscope* lib_prot::protoscope_Last() {
+    return protoscope_Find(u64(_db.protoscope_n-1));
+}
+
+// --- lib_prot.FDb.protoscope.N
+// Return number of items in the pool
+inline i64 lib_prot::protoscope_N() {
+    return _db.protoscope_n;
+}
+
+// --- lib_prot.FDb.protoscope.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_prot::FProtoscope& lib_prot::protoscope_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.protoscope_lary[bsr][index];
+}
+
+// --- lib_prot.FDb.ind_protoscope.EmptyQ
+// Return true if hash is empty
+inline bool lib_prot::ind_protoscope_EmptyQ() {
+    return _db.ind_protoscope_n == 0;
+}
+
+// --- lib_prot.FDb.ind_protoscope.N
+// Return number of items in the hash
+inline i32 lib_prot::ind_protoscope_N() {
+    return _db.ind_protoscope_n;
+}
+
+// --- lib_prot.FDb.ind_protonum.EmptyQ
+// Return true if hash is empty
+inline bool lib_prot::ind_protonum_EmptyQ() {
+    return _db.ind_protonum_n == 0;
+}
+
+// --- lib_prot.FDb.ind_protonum.N
+// Return number of items in the hash
+inline i32 lib_prot::ind_protonum_N() {
+    return _db.ind_protonum_n;
+}
+
+// --- lib_prot.FDb.protomsg_curs.Reset
+// cursor points to valid item
+inline void lib_prot::_db_protomsg_curs_Reset(_db_protomsg_curs &curs, lib_prot::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_prot.FDb.protomsg_curs.ValidQ
+// cursor points to valid item
+inline bool lib_prot::_db_protomsg_curs_ValidQ(_db_protomsg_curs &curs) {
+    return curs.index < _db.protomsg_n;
+}
+
+// --- lib_prot.FDb.protomsg_curs.Next
+// proceed to next item
+inline void lib_prot::_db_protomsg_curs_Next(_db_protomsg_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_prot.FDb.protomsg_curs.Access
+// item access
+inline lib_prot::FProtomsg& lib_prot::_db_protomsg_curs_Access(_db_protomsg_curs &curs) {
+    return protomsg_qFind(u64(curs.index));
+}
+
+// --- lib_prot.FDb.c_reach_curs.Reset
+inline void lib_prot::_db_c_reach_curs_Reset(_db_c_reach_curs &curs, lib_prot::FDb &parent) {
+    curs.elems = parent.c_reach_elems;
+    curs.n_elems = parent.c_reach_n;
+    curs.index = 0;
+}
+
+// --- lib_prot.FDb.c_reach_curs.ValidQ
+// cursor points to valid item
+inline bool lib_prot::_db_c_reach_curs_ValidQ(_db_c_reach_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_prot.FDb.c_reach_curs.Next
+// proceed to next item
+inline void lib_prot::_db_c_reach_curs_Next(_db_c_reach_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_prot.FDb.c_reach_curs.Access
+// item access
+inline lib_prot::FProtomsg& lib_prot::_db_c_reach_curs_Access(_db_c_reach_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
+// --- lib_prot.FDb.protofld_curs.Reset
+// cursor points to valid item
+inline void lib_prot::_db_protofld_curs_Reset(_db_protofld_curs &curs, lib_prot::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_prot.FDb.protofld_curs.ValidQ
+// cursor points to valid item
+inline bool lib_prot::_db_protofld_curs_ValidQ(_db_protofld_curs &curs) {
+    return curs.index < _db.protofld_n;
+}
+
+// --- lib_prot.FDb.protofld_curs.Next
+// proceed to next item
+inline void lib_prot::_db_protofld_curs_Next(_db_protofld_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_prot.FDb.protofld_curs.Access
+// item access
+inline lib_prot::FProtofld& lib_prot::_db_protofld_curs_Access(_db_protofld_curs &curs) {
+    return protofld_qFind(u64(curs.index));
+}
+
+// --- lib_prot.FDb.protoscope_curs.Reset
+// cursor points to valid item
+inline void lib_prot::_db_protoscope_curs_Reset(_db_protoscope_curs &curs, lib_prot::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_prot.FDb.protoscope_curs.ValidQ
+// cursor points to valid item
+inline bool lib_prot::_db_protoscope_curs_ValidQ(_db_protoscope_curs &curs) {
+    return curs.index < _db.protoscope_n;
+}
+
+// --- lib_prot.FDb.protoscope_curs.Next
+// proceed to next item
+inline void lib_prot::_db_protoscope_curs_Next(_db_protoscope_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_prot.FDb.protoscope_curs.Access
+// item access
+inline lib_prot::FProtoscope& lib_prot::_db_protoscope_curs_Access(_db_protoscope_curs &curs) {
+    return protoscope_qFind(u64(curs.index));
+}
+
+// --- lib_prot.FProtofld..Init
+// Set all fields to initial values.
+inline void lib_prot::FProtofld_Init(lib_prot::FProtofld& parent) {
+    parent.number = u32(0);
+    parent.ind_protofld_next = (lib_prot::FProtofld*)-1; // (lib_prot.FDb.ind_protofld) not-in-hash
+    parent.ind_protofld_hashval = 0; // stored hash value
+    parent.ind_protojson_next = (lib_prot::FProtofld*)-1; // (lib_prot.FDb.ind_protojson) not-in-hash
+    parent.ind_protojson_hashval = 0; // stored hash value
+    parent.ind_protonum_next = (lib_prot::FProtofld*)-1; // (lib_prot.FDb.ind_protonum) not-in-hash
+    parent.ind_protonum_hashval = 0; // stored hash value
+}
+
+// --- lib_prot.FProtofld..Ctor
+inline  lib_prot::FProtofld::FProtofld() {
+    lib_prot::FProtofld_Init(*this);
+}
+
+// --- lib_prot.FProtofld..Dtor
+inline  lib_prot::FProtofld::~FProtofld() {
+    lib_prot::FProtofld_Uninit(*this);
+}
+
+// --- lib_prot.FProtomsg.c_nested.EmptyQ
+// Return true if index is empty
+inline bool lib_prot::c_nested_EmptyQ(lib_prot::FProtomsg& parent) {
+    return parent.c_nested_n == 0;
+}
+
+// --- lib_prot.FProtomsg.c_nested.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_prot::FProtomsg* lib_prot::c_nested_Find(lib_prot::FProtomsg& parent, u64 t) {
+    lib_prot::FProtomsg *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_nested_n;
+    if (idx < lim) {
+        retval = parent.c_nested_elems[idx];
+    }
+    return retval;
+}
+
+// --- lib_prot.FProtomsg.c_nested.Getary
+// Return array of pointers
+inline algo::aryptr<lib_prot::FProtomsg*> lib_prot::c_nested_Getary(lib_prot::FProtomsg& parent) {
+    return algo::aryptr<lib_prot::FProtomsg*>(parent.c_nested_elems, parent.c_nested_n);
+}
+
+// --- lib_prot.FProtomsg.c_nested.N
+// Return number of items in the pointer array
+inline i64 lib_prot::c_nested_N(const lib_prot::FProtomsg& parent) {
+    return parent.c_nested_n;
+}
+
+// --- lib_prot.FProtomsg.c_nested.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void lib_prot::c_nested_RemoveAll(lib_prot::FProtomsg& parent) {
+    for (u64 i = 0; i < parent.c_nested_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_nested_elems[i]->protomsg_c_nested_in_ary = false;
+    }
+    parent.c_nested_n = 0;
+}
+
+// --- lib_prot.FProtomsg.c_nested.qFind
+// Return reference without bounds checking
+inline lib_prot::FProtomsg& lib_prot::c_nested_qFind(lib_prot::FProtomsg& parent, u64 idx) {
+    return *parent.c_nested_elems[idx];
+}
+
+// --- lib_prot.FProtomsg.c_nested.InAryQ
+// True if row is in any ptrary instance
+inline bool lib_prot::protomsg_c_nested_InAryQ(lib_prot::FProtomsg& row) {
+    return row.protomsg_c_nested_in_ary;
+}
+
+// --- lib_prot.FProtomsg.c_nested.qLast
+// Reference to last element without bounds checking
+inline lib_prot::FProtomsg& lib_prot::c_nested_qLast(lib_prot::FProtomsg& parent) {
+    return *parent.c_nested_elems[parent.c_nested_n-1];
+}
+
+// --- lib_prot.FProtomsg..Init
+// Set all fields to initial values.
+inline void lib_prot::FProtomsg_Init(lib_prot::FProtomsg& parent) {
+    parent.p_desc = NULL;
+    parent.p_pbmsg = NULL;
+    parent.c_nested_elems = NULL; // (lib_prot.FProtomsg.c_nested)
+    parent.c_nested_n = 0; // (lib_prot.FProtomsg.c_nested)
+    parent.c_nested_max = 0; // (lib_prot.FProtomsg.c_nested)
+    parent.proto3 = bool(false);
+    parent.c_reach_in_ary = bool(false);
+    parent.protomsg_c_nested_in_ary = bool(false);
+    parent.ind_protomsg_next = (lib_prot::FProtomsg*)-1; // (lib_prot.FDb.ind_protomsg) not-in-hash
+    parent.ind_protomsg_hashval = 0; // stored hash value
+}
+
+// --- lib_prot.FProtomsg.c_nested_curs.Reset
+inline void lib_prot::protomsg_c_nested_curs_Reset(protomsg_c_nested_curs &curs, lib_prot::FProtomsg &parent) {
+    curs.elems = parent.c_nested_elems;
+    curs.n_elems = parent.c_nested_n;
+    curs.index = 0;
+}
+
+// --- lib_prot.FProtomsg.c_nested_curs.ValidQ
+// cursor points to valid item
+inline bool lib_prot::protomsg_c_nested_curs_ValidQ(protomsg_c_nested_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_prot.FProtomsg.c_nested_curs.Next
+// proceed to next item
+inline void lib_prot::protomsg_c_nested_curs_Next(protomsg_c_nested_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_prot.FProtomsg.c_nested_curs.Access
+// item access
+inline lib_prot::FProtomsg& lib_prot::protomsg_c_nested_curs_Access(protomsg_c_nested_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
+// --- lib_prot.FProtomsg..Ctor
+inline  lib_prot::FProtomsg::FProtomsg() {
+    lib_prot::FProtomsg_Init(*this);
+}
+
+// --- lib_prot.FProtomsg..Dtor
+inline  lib_prot::FProtomsg::~FProtomsg() {
+    lib_prot::FProtomsg_Uninit(*this);
+}
+
+// --- lib_prot.FProtoscope..Init
+// Set all fields to initial values.
+inline void lib_prot::FProtoscope_Init(lib_prot::FProtoscope& parent) {
+    parent.ind_protoscope_next = (lib_prot::FProtoscope*)-1; // (lib_prot.FDb.ind_protoscope) not-in-hash
+    parent.ind_protoscope_hashval = 0; // stored hash value
+}
+
+// --- lib_prot.FProtoscope..Ctor
+inline  lib_prot::FProtoscope::FProtoscope() {
+    lib_prot::FProtoscope_Init(*this);
+}
+
+// --- lib_prot.FProtoscope..Dtor
+inline  lib_prot::FProtoscope::~FProtoscope() {
+    lib_prot::FProtoscope_Uninit(*this);
 }
 
 // --- lib_prot.FieldId.value.GetEnum
@@ -108,6 +605,11 @@ inline void lib_prot::Wrapalloc_Init(lib_prot::Wrapalloc& parent) {
 // --- lib_prot.Wrapalloc..Ctor
 inline  lib_prot::Wrapalloc::Wrapalloc() {
     lib_prot::Wrapalloc_Init(*this);
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_prot::trace &row) {// cfmt:lib_prot.trace.String
+    lib_prot::trace_Print(const_cast<lib_prot::trace&>(row), str);
+    return str;
 }
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_prot::FieldId &row) {// cfmt:lib_prot.FieldId.String

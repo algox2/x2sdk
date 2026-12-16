@@ -1,6 +1,7 @@
 dev.envvar  envvar:ABT_SELFBUILD  ours:Y  comment:"set by abt as it builds itself; a process that sees it skips the stale check"
 dev.envvar  envvar:ACR_COMPL_DEBUG_LOG  ours:Y  comment:"acr_compl writes its debug log here"
 dev.envvar  envvar:ALGOFATALDIR  ours:Y  comment:"where a dying process writes its fatal report"
+dev.envvar  envvar:ALGOFATALPID  ours:Y  comment:"pid of the process the supervisor reaps, as it sees it; a process writes to ALGOFATALDIR only when it has this pid"
 dev.envvar  envvar:ALGO_DIE_WITH  ours:Y  comment:"on macOS, <child>:<parent> pids; the child dies when the parent exits"
 dev.envvar  envvar:ALL_PROXY  ours:N  comment:"curl; the proxy a transfer goes through, unset by lib_curl::CheckEndpoint under -endpoint"
 dev.envvar  envvar:ATF_UNIT_TSCFREQKHZ  ours:Y  comment:"cycle counter frequency a unit test pins"

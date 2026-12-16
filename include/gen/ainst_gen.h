@@ -1879,6 +1879,10 @@ void                 extpkg_golang_migrate(ainst::FExtpkg&);
 // this function is 'extrn' and implemented by user
 void                 extpkg_grpcurl(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_helm
+// this function is 'extrn' and implemented by user
+void                 extpkg_helm(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_java
 // this function is 'extrn' and implemented by user
 void                 extpkg_java(ainst::FExtpkg&);
@@ -1906,6 +1910,10 @@ void                 extpkg_kcat(ainst::FExtpkg&);
 // func:ainst...extpkg_kdi
 // this function is 'extrn' and implemented by user
 void                 extpkg_kdi(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_kubectl
+// this function is 'extrn' and implemented by user
+void                 extpkg_kubectl(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_langfuse
 // this function is 'extrn' and implemented by user

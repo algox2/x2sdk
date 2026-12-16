@@ -1,0 +1,14 @@
+# h2's addresses are in us-east-2b's subnets, but its node says us-east-2c.
+name: badzone
+hostsize: r7a.xlarge
+memgb: 32
+networks:
+  ctrl: {cidr: 10.20.1.0/24}
+  int: {cidr: 10.20.3.0/24}
+  ext: {cidr: 10.20.2.0/24}
+hosts:
+  - {name: h1, ctrl: 10.20.1.11, int: 10.20.3.11, ext: 10.20.2.11}
+  - {name: h2, ctrl: 10.20.1.75, int: 10.20.3.75, ext: 10.20.2.75}
+nodes:
+  - {host: h1, zone: us-east-2a}
+  - {host: h2, zone: us-east-2c}

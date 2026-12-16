@@ -77,14 +77,21 @@ void abt_ts::Main() {
     if (_db.cmdline.normalize) {
         _db.cmdline.install=true;
     }
-    // x2ds goes before x2ui, which depends on it
+    // x2ds goes before x2ui, which depends on it.  The SDK docs site (ts/x2docs) joins only
+    // the checks: no run reads it, and its install is the largest of the tree.
     tempstr pkgdir_list = tempstr() << "ts/x2ds ts/x2ui ts/x2cli ts/x2tfstate" << GetPagedirList();
+    if (_db.cmdline.normalize) {
+        pkgdir_list << " ts/x2docs";
+    }
     // -install alone readies the packages for a run (an impl:ts test); -normalize adds the typecheck
     if (_db.cmdline.install) {
         PnpmEach(pkgdir_list, "--silent install --force");
         action++;
     }
     if (_db.cmdline.normalize) {
+        // The SDK docs site's tsconfig includes the types astro generates into the gitignored
+        // ts/x2docs/.astro, which a clean checkout lacks; astro sync writes them
+        PnpmEach("ts/x2docs", "--silent exec astro sync");
         PnpmEach(pkgdir_list, "exec tsc --noEmit");
         // x2ui's lint holds the folder order of ts/x2ui/src and refuses an unused local (llrule x2ui.folder)
         PnpmEach("ts/x2ui", "exec eslint .");
@@ -100,9 +107,11 @@ void abt_ts::Main() {
         action++;
     }
     // -build adds the bundles of x2ui and each sample page to -normalize; a tree without the
-    // x2ui package builds the sample's bundle alone.
+    // x2ui package builds the sample's bundle alone.  It also builds the SDK docs site
+    // (ts/x2docs), whose build checks every link of txt/x2sdk, so a broken link in the
+    // SDK's markdown fails the build that brought it.
     if (_db.cmdline.build) {
-        PnpmEach(tempstr() << "ts/x2ui" << GetPagedirList(), "build");
+        PnpmEach(tempstr() << "ts/x2ui ts/x2docs" << GetPagedirList(), "build");
         action++;
     }
     vrfy(action>0,"nothing to do");

@@ -250,7 +250,7 @@ namespace apm { // update-hdr
     // - clone: the origin fresh, at the destination's baseref, so the push loses nothing newer;
     // - tools: abt builds the tools the next two stages run, where out of date (BuildToolsMaybe);
     // - produce: apm -push of this tree's projection into the clone;
-    // - regenerate: amc, update-hdr and the README.md copy, with this tree's binaries;
+    // - regenerate: amc, update-hdr, the bootstrap scripts and the README.md copy, with this tree's binaries;
     // - build: ai in the clone;
     // - docs: the clone's abt_md; secrets: the clone's secret badlines;
     // - show: tree size and delta against the origin's head;

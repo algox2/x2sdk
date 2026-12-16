@@ -230,6 +230,16 @@ namespace ainst { // update-hdr
     // void extpkg_grpcurl(ainst::FExtpkg &extpkg); // dev.extpkg:grpcurl
 
     // -------------------------------------------------------------------
+    // cpp/ainst/helm.cpp
+    //
+
+    // Install helm into $PREFIX/bin, which a deploy to Amazon EKS runs to install a
+    // controller chart and its CRD.  The release is a tarball holding one directory, named for the
+    // system and architecture, with the binary in it.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_helm(ainst::FExtpkg &extpkg); // dev.extpkg:helm
+
+    // -------------------------------------------------------------------
     // cpp/ainst/java.cpp
     //
 
@@ -315,6 +325,15 @@ namespace ainst { // update-hdr
     // remove it, since nothing downstream wants cargo on the machine.
     //     (user-implemented function, prototype is in amc-generated header)
     // void extpkg_kdi(ainst::FExtpkg &extpkg); // dev.extpkg:kdi
+
+    // -------------------------------------------------------------------
+    // cpp/ainst/kubectl.cpp
+    //
+
+    // Install kubectl into $PREFIX/bin from the upstream release, a static binary per system
+    // and architecture, which a deploy to Amazon EKS runs against the EKS cluster.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_kubectl(ainst::FExtpkg &extpkg); // dev.extpkg:kubectl
 
     // -------------------------------------------------------------------
     // cpp/ainst/langfuse.cpp

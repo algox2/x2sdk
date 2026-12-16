@@ -118,14 +118,10 @@ static tempstr ChanWord(strptr leaf) {
     return algo::strptr_ToSsimWord(samp_vod::GetChanPath(leaf));
 }
 
-// Return the x2cli script that creates the channel's directories and streams, and
-// lets the x2ui console write the two streams a viewer writes.  A path that exists is
-// kept and an ACL row is replaced, so the script is safe to repeat.  A viewer's
-// browser reaches the gateway as ui, x2ui's principal for a reader who has not signed
-// in.  ui reads /public, so the script grants ui w on view, where the console records
-// a seek, and on chat/raw, where it posts a chat line.  The channel's userprocs alone
-// write every other stream.  A grant on the channel directory would let any browser
-// post to chat/approved and skip the moderator.
+// Return the x2cli script that creates the channel's directories and streams.  A path
+// that exists is kept, so the script is safe to repeat.  A viewer's browser reaches the
+// gateway as ui or anon, and both write view, where the console records a seek, and
+// chat/raw, where it posts a chat line, through the grants of /public.
 static tempstr GetPathScript() {
     tempstr ret;
     ret << "path " << ChanWord("chat") << " " << ChanWord("snap")
@@ -136,8 +132,6 @@ static tempstr GetPathScript() {
     ret << "path " << ChanWord("snap/ingest") << " " << ChanWord("snap/moderate")
         << " " << ChanWord("snap/tally") << " -create\n";
     ret << "path " << ChanWord("clip") << " -create -keyed\n";
-    ret << "acl " << ChanWord("view") << " -addperm:ui:+w\n";
-    ret << "acl " << ChanWord("chat/raw") << " -addperm:ui:+w\n";
     return ret;
 }
 

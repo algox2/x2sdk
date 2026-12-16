@@ -307,6 +307,10 @@ inline  dmmeta::Cppkeyword::Cppkeyword(const algo::strptr& in_cppkeyword)
  {
 }
 
+// --- dmmeta.Cppsplit..Ctor
+inline  dmmeta::Cppsplit::Cppsplit() {
+}
+
 // --- dmmeta.Cpptype..Init
 // Set all fields to initial values.
 inline void dmmeta::Cpptype_Init(dmmeta::Cpptype& parent) {
@@ -1253,21 +1257,13 @@ inline  dmmeta::Ns::Ns(const algo::strptr& in_ns, const algo::strptr& in_nstype,
  {
 }
 
-// --- dmmeta.Nscpp..Init
-// Set all fields to initial values.
-inline void dmmeta::Nscpp_Init(dmmeta::Nscpp& parent) {
-    parent.ncpp = u32(1);
-}
-
 // --- dmmeta.Nscpp..Ctor
 inline  dmmeta::Nscpp::Nscpp() {
-    dmmeta::Nscpp_Init(*this);
 }
 
 // --- dmmeta.Nscpp..FieldwiseCtor
-inline  dmmeta::Nscpp::Nscpp(const algo::strptr& in_ns, u32 in_ncpp, const algo::Comment& in_comment)
+inline  dmmeta::Nscpp::Nscpp(const algo::strptr& in_ns, const algo::Comment& in_comment)
     : ns(in_ns)
-    , ncpp(in_ncpp)
     , comment(in_comment)
  {
 }
@@ -1810,6 +1806,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Cppfun
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Cppkeyword &row) {// cfmt:dmmeta.Cppkeyword.String
     dmmeta::Cppkeyword_Print(const_cast<dmmeta::Cppkeyword&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Cppsplit &row) {// cfmt:dmmeta.Cppsplit.String
+    dmmeta::Cppsplit_Print(const_cast<dmmeta::Cppsplit&>(row), str);
     return str;
 }
 

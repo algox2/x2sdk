@@ -70,7 +70,7 @@ dev.llruleset  llruleset:strconv  title:""  comment:"the string utility for case
 dev.llruleset  llruleset:sv2ssim  title:""  comment:"the converter from CSV and other separated-value files to ssim"
 dev.llruleset  llruleset:writing  title:Writing  comment:"Every text an agent writes"
 dev.llruleset  llruleset:wt  title:""  comment:"The branch worktree manager wt and its Claude Code hooks"
-dev.llruleset  llruleset:x2bench  title:""  comment:"The benchmark tool x2bench, its worker impls, its container launcher x2benchlaunch and its atfdb tables"
+dev.llruleset  llruleset:x2bench  title:""  comment:"The benchmark tool x2bench, its worker impls and its atfdb tables"
 dev.llruleset  llruleset:x2cdc  title:""  comment:"The Postgres change data capture tool, x2cdc, and its stream"
 dev.llruleset  llruleset:x2cli  title:""  comment:"the command-line client of an X2 cluster"
 dev.llruleset  llruleset:x2cmd  title:""  comment:"x2cmd command ctypes, the x2db.cmd rows and the command pages"

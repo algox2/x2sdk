@@ -45,6 +45,10 @@ namespace ssimfilt { // update-hdr
 
     // Check if input tuple matches filters
     bool MatchInputTuple(algo::Tuple &tuple);
+
+    // Append TUPLE to OUT as a JSON object (lib_json::TupleToJson), with the attributes -field
+    // selects when TOPLEVEL.  With a schema, numeric and bool fields print unquoted and a field
+    // whose type is a tuple prints as a nested object; without one, all values are quoted.
     void PrintJson(algo::Tuple &tuple, cstring &out, bool toplevel);
 
     // Print TUPLE as a JSON object.  With a schema, numeric and bool fields print unquoted;

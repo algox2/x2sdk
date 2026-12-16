@@ -35,7 +35,7 @@
 
 // The proto3 JSON name of the protobuf field NAME, by the rule of amc's JsonName: each '_'
 // before a character drops and raises that character; a last '_' drops.
-static tempstr JsonName(strptr name) {
+tempstr lib_pb::ToJsonName(strptr name) {
     tempstr ret;
     for (int i = 0; i < elems_N(name); i++) {
         if (name[i] == '_' && i + 1 < elems_N(name)) {
@@ -50,25 +50,31 @@ static tempstr JsonName(strptr name) {
 
 // Return the key of FIELD, such as otlppb.Span.name, which PbkeyAdd made.
 static lib_pb::FPbkey &FieldKey(strptr field) {
-    return lib_pb::ind_pbkey_FindX(lib_pb::ind_pbmsg_FindX(algo::Pathcomp(field, ".RL")), JsonName(algo::Pathcomp(field, ".RR")));
+    return lib_pb::ind_pbname_FindX(lib_pb::ind_pbmsg_FindX(algo::Pathcomp(field, ".RL")), algo::Pathcomp(field, ".RR"));
 }
 
 // Make the key of FIELD, a protobuf field such as otlppb.Span.name, in its message: its JSON
-// key the camelCase name, its field NUMBER, its kind the protobuf type PB_TYPE, and PACKED for
+// key JSON, else the camelCase name, its field NUMBER, its protobuf type PB_TYPE, and PACKED for
 // a repeated scalar written as one field.  A field with a key keeps it, so two callers may
-// state one message.  A PB_TYPE with no kind is a named error, since the read would drop it.
-void lib_pb::PbkeyAdd(strptr field, u32 number, strptr pb_type, bool packed) {
+// state one message.  A PB_TYPE that names no row of amcdb.pbtype, or a JSON key or number another field
+// of the message has, is a named error.
+void lib_pb::PbkeyAdd(strptr field, u32 number, strptr pb_type, bool packed, strptr json) {
     lib_pb::FPbmsg &msg = lib_pb::ind_pbmsg_GetOrCreate(algo::Pathcomp(field, ".RL"));
-    tempstr name(JsonName(algo::Pathcomp(field, ".RR")));
-    if (!lib_pb::ind_pbkey_Find(msg, name)) {
+    strptr name(algo::Pathcomp(field, ".RR"));
+    if (!lib_pb::ind_pbname_Find(msg, name)) {
         lib_pb::FPbkey &key = lib_pb::pbkey_Alloc();
         key.parent = msg.pbmsg;
-        key.pbkey = name;
+        key.pbkey = elems_N(json) > 0 ? tempstr() << json : lib_pb::ToJsonName(name);
+        key.name = name;
         key.number = number;
+        key.idx = u32(lib_pb::c_pbkey_N(msg));
         key.packed = packed;
-        vrfy(kind_SetStrptrMaybe(key, pb_type), tempstr() << "lib_pb.pbtype" << Keyval("field", field)
-             << Keyval("pb_type", pb_type) << Keyval("comment", "no JSON read for this protobuf type: add an fconst of lib_pb.FPbkey.kind"));
-        vrfy(pbkey_XrefMaybe(key), tempstr() << "lib_pb.pbkey" << Keyval("field", field));
+        key.p_pbtype = lib_pb::ind_pbtype_Find(pb_type);
+        if (!key.p_pbtype || !pbkey_XrefMaybe(key)) {
+            lib_pb::pbkey_RemoveLast();
+            vrfy(false, tempstr() << "lib_pb.pbkey" << Keyval("field", field) << Keyval("pb_type", pb_type)
+                 << Keyval("comment", "no protobuf type of this name in amcdb.pbtype, or a JSON key or number another field has"));
+        }
     }
 }
 
@@ -108,114 +114,32 @@ void lib_pb::PbkeyPresent(strptr field) {
 // Check the stated messages: a message field whose message has no field is a named error,
 // since the read would drop the field.
 void lib_pb::PbkeyCheck() {
-    ind_beg(lib_pb::_db_pbkey_curs, key, lib_pb::_db) if (key.kind == lib_pb_FPbkey_kind_message) {
+    ind_beg(lib_pb::_db_pbkey_curs, key, lib_pb::_db) if (key.p_pbtype->descnum == amcdb_Pbtype_descnum_message) {
         vrfy(key.p_msg && lib_pb::ind_pbkey_N(*key.p_msg) > 0, tempstr() << "lib_pb.pbkeysub" << Keyval("message", key.parent)
              << Keyval("key", key.pbkey) << Keyval("comment", "a message field needs a pbapidb.fpbufsub row naming a message whose fields are stated (pbapi -proto)"));
     }ind_end;
 }
 
-// Write the scalar in FDb.jsonscan.tok, a value of KEY, to OUT through the lib_pb reader that
-// the generated JsonDecode calls for its type: with TAG, its tag first; without, as one element
-// of a packed field.  A value the reader refuses is a fault.
+// Write the scalar in FDb.jsonscan.tok, a value of KEY, to OUT: a string or bytes here, by the
+// key's JSON form, and any other type through the dispatch amc generates from amcdb.pbtype
+// (PbtypeJsonEncode); with TAG, its tag first; without, as one element of a packed field.  A
+// value the reader refuses is a fault.
 static void PutScalar(lib_pb::FPbkey &key, algo::ByteAry &out, bool tag) {
     lib_pb::FDb &db = lib_pb::_db;
     lib_json::FNode &tok = *db.jsonscan.tok;
+    if (tag) {
+        lib_pb::EncodeTag(out, key.number, key.p_pbtype->wire_type);
+    }
     bool ok = false;
-    switch (key.kind) {
-    case lib_pb_FPbkey_kind_string: {
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 2);
-        }
+    u8 descnum = key.p_pbtype->descnum;
+    if (descnum == amcdb_Pbtype_descnum_string) {
         ok = tok.type == lib_json_FNode_type_string;
         lib_pb::EncodeBytes(out, algo::strptr_ToMemptr(tok.value));
-    } break;
-    case lib_pb_FPbkey_kind_bytes: {
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 2);
-        }
+    } else if (descnum == amcdb_Pbtype_descnum_bytes) {
         ok = key.hex ? lib_pb::JsonReadHex(tok, db.jsonbytes) : lib_pb::JsonReadBase64(tok, db.jsonbytes);
         lib_pb::EncodeBytes(out, ary_Getary(db.jsonbytes));
-    } break;
-    case lib_pb_FPbkey_kind_bool: {
-        bool v = false;
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 0);
-        }
-        ok = lib_pb::JsonReadBool(tok, v);
-        lib_pb::EncodeBool(out, v);
-    } break;
-    case lib_pb_FPbkey_kind_int32:
-    case lib_pb_FPbkey_kind_enum:
-    case lib_pb_FPbkey_kind_sint32: {
-        i32 v = 0;
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 0);
-        }
-        ok = lib_pb::JsonReadInt(tok, v);
-        if (key.kind == lib_pb_FPbkey_kind_sint32) {
-            lib_pb::EncodeSint32(out, v);
-        } else {
-            lib_pb::EncodeVarintI32(out, v);
-        }
-    } break;
-    case lib_pb_FPbkey_kind_uint32: {
-        u32 v = 0;
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 0);
-        }
-        ok = lib_pb::JsonReadInt(tok, v);
-        lib_pb::EncodeVarintU32(out, v);
-    } break;
-    case lib_pb_FPbkey_kind_fixed32: {
-        u32 v = 0;
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 5);
-        }
-        ok = lib_pb::JsonReadInt(tok, v);
-        lib_pb::EncodeFixed32(out, v);
-    } break;
-    case lib_pb_FPbkey_kind_int64: {
-        i64 v = 0;
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 0);
-        }
-        ok = lib_pb::JsonReadQuoted(tok, v);
-        lib_pb::EncodeVarintI64(out, v);
-    } break;
-    case lib_pb_FPbkey_kind_sfixed64: {
-        i64 v = 0;
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 1);
-        }
-        ok = lib_pb::JsonReadQuoted(tok, v);
-        lib_pb::EncodeSfixed64(out, v);
-    } break;
-    case lib_pb_FPbkey_kind_uint64: {
-        u64 v = 0;
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 0);
-        }
-        ok = lib_pb::JsonReadQuoted(tok, v);
-        lib_pb::EncodeVarintU64(out, v);
-    } break;
-    case lib_pb_FPbkey_kind_fixed64: {
-        u64 v = 0;
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 1);
-        }
-        ok = lib_pb::JsonReadQuoted(tok, v);
-        lib_pb::EncodeFixed64(out, v);
-    } break;
-    case lib_pb_FPbkey_kind_double: {
-        double v = 0;
-        if (tag) {
-            lib_pb::EncodeTag(out, key.number, 1);
-        }
-        ok = lib_pb::JsonReadReal(tok, v);
-        lib_pb::EncodeDouble(out, v);
-    } break;
-    default:
-        break;
+    } else {
+        ok = lib_pb::PbtypeJsonEncode(descnum, tok, out);
     }
     db.jsonscan.ok = db.jsonscan.ok && ok;
 }
@@ -241,7 +165,7 @@ static bool ZeroFieldQ(algo::ByteAry &out, i64 at) {
 // encoder writes the field at zero (FPbkey.present), as PbufEncode writes it.
 static void PutValue(lib_pb::FPbkey &key, int depth) {
     lib_pb::FDb &db = lib_pb::_db;
-    if (key.kind == lib_pb_FPbkey_kind_message) {
+    if (key.p_pbtype->descnum == amcdb_Pbtype_descnum_message) {
         lib_pb::EncodeTag(*db.jsonpb, key.number, 2);
         i64 start = lib_pb::BeginSubmsg(*db.jsonpb);
         lib_pb::ReadJsonMessage(*key.p_msg, depth + 1);
@@ -312,22 +236,27 @@ void lib_pb::ReadJsonMessage(lib_pb::FPbmsg &msg, int depth) {
     lib_json::ScanTake(db.jsonscan, '{');
     bool done = !db.jsonscan.ok || lib_json::ScanPeek(db.jsonscan) == '}';
     db.jsonscan.at += db.jsonscan.ok && done;
-    u64 seen = 0;
+    // this object's bytes of FDb.jsonseen follow those of the objects it nests in
+    i64 base = ary_N(db.jsonseen);
+    ary_AllocNVal(db.jsonseen, lib_pb::c_pbkey_N(msg), 0);
     u64 seen_oneof = 0;
     while (!done) {
         strptr name(lib_json::ScanKey(db.jsonscan));
         lib_json::ScanTake(db.jsonscan, ':');
         lib_pb::FPbkey *key = db.jsonscan.ok ? lib_pb::ind_pbkey_Find(msg, name) : NULL;
         if (key) {
-            u64 bit = u64(1) << (key->number & 63);
-            db.jsonscan.ok = db.jsonscan.ok && !(seen & bit) && !(seen_oneof & key->oneof_bit);
-            seen |= bit;
+            u8 &seen = ary_qFind(db.jsonseen, base + key->idx);
+            db.jsonscan.ok = db.jsonscan.ok && !seen && !(seen_oneof & key->oneof_bit);
+            seen = 1;
             seen_oneof |= key->oneof_bit;
             PutField(*key, depth);
         } else {
             lib_json::ScanSkip(db.jsonscan, 1);
         }
         done = !lib_json::ScanSepMaybe(db.jsonscan, '}');
+    }
+    while (ary_N(db.jsonseen) > base) {
+        ary_RemoveLast(db.jsonseen);
     }
 }
 

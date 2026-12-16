@@ -695,38 +695,238 @@ void x2bench::LoadBenchhost(algo::strptr fname) {
     }ind_end;
 }
 
+// Append to ARGS the argv prefix that runs a command on BENCHHOST: every ssh to a bench
+// host starts here.  BatchMode makes a host that asks for a password fail at once, since
+// nobody is at the terminal to answer; ConnectTimeout bounds a host that never answers.
+static void BenchhostSshArgs(x2bench::FBenchhost &benchhost, algo::StringAry &args) {
+    ary_Alloc(args) = "ssh";
+    ary_Alloc(args) = "-o";
+    ary_Alloc(args) = "BatchMode=yes";
+    ary_Alloc(args) = "-o";
+    ary_Alloc(args) = "ConnectTimeout=10";
+    // -knownhosts names the cluster's own file of host keys, so a worker host whose
+    // key the file lacks or contradicts refuses the login, and ssh writes no key
+    if (ch_N(x2bench::_db.cmdline.knownhosts) > 0) {
+        ary_Alloc(args) = "-o";
+        ary_Alloc(args) = tempstr() << "UserKnownHostsFile=" << x2bench::_db.cmdline.knownhosts;
+        ary_Alloc(args) = "-o";
+        ary_Alloc(args) = "StrictHostKeyChecking=yes";
+    }
+    ary_Alloc(args) = benchhost.benchhost;
+}
+
+// Return what the command of bash words COMMAND prints on BENCHHOST, run there over
+// ssh within 30 seconds through lib_x2cli::ChildRun, trimmed.  A failure stops the run with a named error: a time
+// limit (status 124), a missing program (127), an ssh failure (255) or a signal with
+// x2bench.benchhost_query, and a failed COMMAND with ERROR and its REMEDY, so each
+// query names its own cause.
+static tempstr BenchhostEval(x2bench::FBenchhost &benchhost, algo::strptr command, algo::strptr error, algo::strptr remedy) {
+    algo::StringAry args;
+    ary_Alloc(args) = "timeout";
+    ary_Alloc(args) = "30";
+    BenchhostSshArgs(benchhost, args);
+    ary_Alloc(args) = command;
+    tempstr line;
+    ind_beg(algo::StringAry_ary_curs, arg, args) {
+        line << (ch_N(line) ? " " : "") << strptr_ToBash(arg);
+    }ind_end;
+    // every child goes through ChildRun (badline x2cli_child); the orchestrator holds no
+    // gateway session yet (ResolveBenchhostAll)
+    command::bash_proc bash;
+    bash.cmd.c = line;
+    // the query reads nothing: a terminal's stdin would stop it (SIGTTIN, since timeout
+    // runs it in its own process group), and a pipe would lose the orchestrator's input
+    bash.proc.fstdin = "</dev/null";
+    algo::cstring out;
+    int wait_status = lib_x2cli::ChildRun(bash, &out);
+    tempstr ret(Trimmed(out));
+    // a child killed by a signal reads as -1
+    int status = WIFEXITED(wait_status) ? WEXITSTATUS(wait_status) : -1;
+    vrfy(status != 124 && status != 127 && status != 255 && status != -1,
+         tempstr()<<"x2bench.benchhost_query"<<Keyval("benchhost",benchhost.benchhost)
+         <<Keyval("command",command)<<Keyval("status",status)
+         <<Keyval("comment",status == 124 ? "the host did not answer within 30 seconds"
+                  : status == 127 ? "a program is missing: timeout or ssh here, or the queried command on the host"
+                  : status == -1 ? "a signal killed the query"
+                  : "ssh to the host failed; check that x2bench can ssh to it with no password"));
+    vrfy(status == 0, tempstr()<<error<<Keyval("benchhost",benchhost.benchhost)
+         <<Keyval("command",command)<<Keyval("status",status)<<Keyval("comment",remedy));
+    return ret;
+}
+
+// Read from BENCHHOST, whose row names an image, the facts its workers' podman line
+// needs and only the host knows: the release directory as an absolute path (reldir),
+// the uid:gid that owns it (owner), which the instance check of lib_x2cli requires of
+// the worker, and the uverbs device of each function of vfpci (uverbs), as the kernel
+// lists it in the function's sysfs directory.  The orchestrator reads them once, before
+// it opens its gateway session (ResolveBenchhostAll).  A row naming no namespace, a stack this release lacks, a dir
+// missing on the host, or a function with no single uverbs device stops the run with a
+// named error.
+static void ResolveBenchhost(x2bench::FBenchhost &benchhost) {
+    vrfy(ch_N(benchhost.netns), tempstr()<<"x2bench.benchhost_nonetns"<<Keyval("benchhost",benchhost.benchhost)
+         <<Keyval("comment","the row names no namespace, and the worker would land on podman's default network; rebuild it with x2rel"));
+    vrfy(!ch_N(benchhost.netstack) || x2bench::ind_netstack_Find(benchhost.netstack),
+         tempstr()<<"x2bench.benchhost_nonetstack"<<Keyval("benchhost",benchhost.benchhost)
+         <<Keyval("netstack",benchhost.netstack)
+         <<Keyval("comment","the release names no such x2db.netstack row; rebuild it with x2rel"));
+    tempstr dir(ch_N(benchhost.dir) ? algo::strptr(benchhost.dir) : algo::strptr("."));
+    algo::strptr nodir("the row's dir is missing on the host; deploy the release there or fix the row");
+    benchhost.reldir = BenchhostEval(benchhost, tempstr() << "realpath -e -- " << strptr_ToBash(dir), "x2bench.benchhost_nodir", nodir);
+    // the resolved path, since the row's dir is often a link, and a link's own owner is not the release's
+    benchhost.owner  = BenchhostEval(benchhost, tempstr() << "stat -c %u:%g -- " << strptr_ToBash(benchhost.reldir), "x2bench.benchhost_nodir", nodir);
+    algo::strptr noverbs("the function has no single uverbs device; check that bmstart made it and its driver is bound");
+    ary_RemoveAll(benchhost.uverbs);
+    ind_beg(algo::Sep_curs, pci, benchhost.vfpci, ',') if (ch_N(pci)) {
+        // a function with no verbs device has no infiniband_verbs directory, and ls fails
+        tempstr name(BenchhostEval(benchhost, tempstr() << "ls -- "
+                                   << strptr_ToBash(tempstr() << "/sys/bus/pci/devices/" << pci << "/infiniband_verbs"),
+                                   "x2bench.benchhost_noverbs", noverbs));
+        vrfy(StartsWithQ(name, "uverbs") && FindChar(name, '\n') == -1,
+             tempstr()<<"x2bench.benchhost_noverbs"<<Keyval("benchhost",benchhost.benchhost)
+             <<Keyval("pci",pci)<<Keyval("found",name)
+             <<Keyval("comment",noverbs));
+        ary_Alloc(benchhost.uverbs) = name;
+    }ind_end;
+}
+
+// Read the host facts (ResolveBenchhost) of every bench host whose row names an image
+// and that a worker of this run can reach.  SpawnPool deals a pool's socket workers
+// round-robin from the first row, and no pool holds more than FDb.pool_size workers, so
+// the run reaches the first pool_size rows at most.  The orchestrator calls this before
+// it opens its gateway session: while the session is open it never waits on a remote
+// host, since a wait of seconds on ssh leaves the session unread, and the gateway
+// disconnects a client it has not heard for 10 seconds.
+static void ResolveBenchhostAll() {
+    u32 n_reach = u32_Min(x2bench::_db.pool_size, u32(x2bench::benchhost_N()));
+    for (u32 i = 0; i < n_reach; i++) {
+        x2bench::FBenchhost &benchhost = x2bench::benchhost_qFind(i);
+        if (ch_N(benchhost.imgtag)) {
+            ResolveBenchhost(benchhost);
+        }
+    }
+}
+
+// Append to CMD the bash words of `sudo -n podman run` that run worker CMDLINE, named
+// WNAME, in the image BENCHHOST's row names: the row's network namespace, slice, CPUs,
+// memory node and podman options, the uverbs device of each virtual function the row
+// names with rdma_cm, and the environment of the row's network stack
+// (lib_netio::NetstackEnvSet), the same x2db rows x2sup gives the gateways.  The worker
+// gets its own functions' devices and none of the gateways' on the same host, whatever
+// RDMA namespace mode the host runs.  It runs as the owner of the release, which it sees
+// at the same path and runs in, under the host's account tables.  Every word is a literal: the row's own fields, the
+// instance's netstack rows, and the release path, owner and devices ResolveBenchhost
+// read from the host.  The worker reads its stdin through podman, so it still ends when the
+// orchestrator does; its stdout goes to the host journal under the container's name,
+// which keeps a stack library's own prints off the ssh session.
+static void PodmanCmd(x2bench::FBenchhost &benchhost, algo::strptr wname, algo::strptr cmdline, cstring &cmd) {
+    x2bench::FNetstack *netstack = x2bench::ind_netstack_Find(benchhost.netstack);
+    // a worker of an earlier pool may still be exiting under the same name
+    cmd << "sudo -n podman run --rm -i --attach=stdin --attach=stderr --log-driver=journald --replace";
+    cmd << " --name=" << strptr_ToBash(wname);
+    cmd << " --user=" << strptr_ToBash(benchhost.owner);
+    if (ch_N(benchhost.slice)) {
+        cmd << " --cgroup-parent=" << strptr_ToBash(benchhost.slice);
+    }
+    if (ch_N(benchhost.cpuset)) {
+        cmd << " --cpuset-cpus=" << strptr_ToBash(benchhost.cpuset);
+    }
+    if (ch_N(benchhost.mems)) {
+        cmd << " --cpuset-mems=" << strptr_ToBash(benchhost.mems);
+    }
+    // host is the host's namespace, where the load generators' function stays (x2rdb.devintfvf netns)
+    if (benchhost.netns == "host") {
+        cmd << " --network=host";
+    } else {
+        cmd << " --network=" << strptr_ToBash(tempstr() << "ns:/run/netns/" << benchhost.netns);
+    }
+    ind_beg(algo::Word_curs, word, benchhost.runopt) {
+        cmd << " " << strptr_ToBash(word);
+    }ind_end;
+    ind_beg(algo::StringAry_ary_curs,name,benchhost.uverbs) {
+        cmd << " --device=" << strptr_ToBash(tempstr() << "/dev/infiniband/" << name);
+    }ind_end;
+    if (ary_N(benchhost.uverbs) > 0) {
+        cmd << " --device=/dev/infiniband/rdma_cm";
+    }
+    cmd << " --volume=" << strptr_ToBash(tempstr() << benchhost.reldir << ":" << benchhost.reldir);
+    cmd << " --workdir=" << strptr_ToBash(benchhost.reldir);
+    // the host's account tables, so the worker judges the release's owner and group
+    // (lib_x2cli's instance check) as it would on the host; the image lists no owner
+    cmd << " --volume=/etc/passwd:/etc/passwd:ro --volume=/etc/group:/etc/group:ro";
+    algo::Tuple env;
+    if (netstack) {
+        lib_netio::NetstackEnvPreload(env, "", netstack->preload);
+        // the stack's internal thread runs on the container's CPUs, as x2sup puts a
+        // gateway's on the node's pool (x2sup::NetstackApply)
+        algo::I32RangeAry cpus;
+        vrfy(algo::I32RangeAry_ReadStrptrMaybe(cpus, benchhost.cpuset),
+             tempstr()<<"x2bench.benchhost_badcpuset"<<Keyval("benchhost",benchhost.benchhost)
+             <<Keyval("cpuset",benchhost.cpuset)<<Keyval("comment","the row's cpuset is no CPU list; rebuild it with x2rel"));
+        lib_netio::NetstackEnvThreadCpu(env, netstack->threadcpuvar, cpus);
+        ind_beg(x2bench::netstack_c_netstackvar_curs, var, *netstack) {
+            lib_netio::NetstackEnvSet(env, name_Get(var), var.value);
+        }ind_end;
+        ind_beg(x2bench::netstack_c_toponetstackvar_curs, var, *netstack) {
+            if (topo_Get(var) == benchhost.topo) {
+                lib_netio::NetstackEnvSet(env, name_Get(var), var.value);
+            }
+        }ind_end;
+    }
+    ind_beg(algo::Tuple_attrs_curs, attr, env) {
+        cmd << " -e " << strptr_ToBash(tempstr() << attr.name << "=" << attr.value);
+    }ind_end;
+    cmd << " --entrypoint=/bin/bash " << strptr_ToBash(benchhost.imgtag);
+    cmd << " -c " << strptr_ToBash(tempstr() << "exec " << cmdline);
+}
+
 // Spawn a child x2bench in PROC over a stdin pipe the orchestrator holds open for
-// liveness.  On a BENCHHOST the argv is `ssh <user>@<host> bash`, which with
-// -knownhosts checks the host's key against that file alone; with none it is
-// a local `bash`.  The x2bench command, prefixed `cd <dir> &&` when the host names
-// a directory, is written to the held-open stdin with `exec`, so x2bench owns
-// stdin.  A host whose row names an image gets instead the release's launcher,
-// `bin/x2benchlaunch -benchhost:<row> -wname:WNAME -worker:<command>`, which execs
-// the worker in a container that reads the same stdin.  When the orchestrator exits, proc.to_stdin closes, ssh forwards the EOF,
-// and the remote x2bench force-exits (lib_ams exit_on_fdin_eof).
+// liveness and writes nothing to.  The command goes in the argv, `bash -c <command>`,
+// after `ssh <options> <user>@<host>` on a BENCHHOST, with the options of every ssh to
+// a bench host (BenchhostSshArgs), so starting a worker never waits on the host: a
+// command written to the pipe can wait, once it outgrows the pipe's free space, until
+// ssh reaches the host and reads it, with the gateway session unread.  The command is
+// the worker's cmdline with `exec`, prefixed `cd <dir> &&` when the host names a
+// directory, so x2bench owns stdin.  A host whose row names an image gets instead
+// `exec sudo -n podman run` of the worker in that image (PodmanCmd), from the host's
+// facts the run read before its gateway session opened (ResolveBenchhostAll), and the
+// container reads the same stdin.  When the orchestrator exits, proc.to_stdin closes,
+// ssh forwards the EOF, and the remote x2bench force-exits (lib_ams exit_on_fdin_eof).
 // ProcStart creates the pipes (fstdin/fstdout="|") without CLOEXEC on the parent
 // side, so mark them CLOEXEC; otherwise the next forked child inherits this
 // child's write end and pins its stdin open.  CAPTURE pipes the child's stdout
 // back (proc.from_stdout) for the caller; workers leave it inherited so the
 // orchestrator never drains an unread pipe.
 static void SpawnChild(algo_lib::FProc &proc, x2bench::FBenchhost *benchhost, algo::strptr wname, algo::strptr cmdline, bool capture) {
+    tempstr cmd;
+    if (benchhost && ch_N(benchhost->dir)) {
+        cmd << "cd " << strptr_ToBash(benchhost->dir) << " && ";
+    }
+    // A host whose row names an image runs each worker in a container of it; x2bench's
+    // libraries come from the image, since the host's operating system lacks some
+    if (benchhost && ch_N(benchhost->imgtag)) {
+        // the host's facts were read before the gateway session opened (ResolveBenchhostAll)
+        vrfy(ch_N(benchhost->reldir), tempstr()<<"x2bench.benchhost_unresolved"<<Keyval("benchhost",benchhost->benchhost)
+             <<Keyval("wname",wname)<<Keyval("comment","the run did not read this host's facts before its first worker; a defect of x2bench"));
+        cmd << "exec ";
+        PodmanCmd(*benchhost, wname, cmdline, cmd);
+    } else {
+        cmd << "exec " << cmdline;
+    }
     if (benchhost) {
-        // BatchMode makes a host that asks for a password fail at once, since nobody is
-        // at the terminal to answer
-        ary_Alloc(proc.args) = "ssh";
-        ary_Alloc(proc.args) = "-o";
-        ary_Alloc(proc.args) = "BatchMode=yes";
-        // -knownhosts names the cluster's own file of host keys, so a worker host whose
-        // key the file lacks or contradicts refuses the login, and ssh writes no key
-        if (ch_N(x2bench::_db.cmdline.knownhosts) > 0) {
-            ary_Alloc(proc.args) = "-o";
-            ary_Alloc(proc.args) = tempstr() << "UserKnownHostsFile=" << x2bench::_db.cmdline.knownhosts;
-            ary_Alloc(proc.args) = "-o";
-            ary_Alloc(proc.args) = "StrictHostKeyChecking=yes";
-        }
-        ary_Alloc(proc.args) = benchhost->benchhost;
+        BenchhostSshArgs(*benchhost, proc.args);
     }
     ary_Alloc(proc.args) = "bash";
+    ary_Alloc(proc.args) = "-c";
+    // ssh joins its words into one line that the host's login shell parses, which may be
+    // any POSIX shell, so there the command goes quoted for sh; a local bash takes the word
+    // as it is
+    tempstr word;
+    if (benchhost) {
+        algo::strptr_PrintSh(cmd, word);
+    } else {
+        word = cmd;
+    }
+    ary_Alloc(proc.args) = word;
     proc.fstdin = "|";
     if (capture) {
         proc.fstdout = "|";
@@ -736,27 +936,6 @@ static void SpawnChild(algo_lib::FProc &proc, x2bench::FBenchhost *benchhost, al
     if (capture) {
         (void)fcntl(proc.from_stdout.value, F_SETFD, FD_CLOEXEC);
     }
-    tempstr cmd;
-    if (benchhost && ch_N(benchhost->dir)) {
-        cmd << "cd " << strptr_ToBash(benchhost->dir) << " && ";
-    }
-    // A host whose row names an image runs each worker in a container that the
-    // release's x2benchlaunch starts there, from the same row of its release; the
-    // launcher links none of x2bench's libraries, which only the image provides
-    if (benchhost && ch_N(benchhost->imgtag)) {
-        command::x2benchlaunch launch;
-        launch.benchhost = benchhost->benchhost;
-        launch.wname     = wname;
-        launch.worker    = cmdline;
-        cmd << "exec bin/x2benchlaunch";
-        command::x2benchlaunch_PrintArgv(launch, cmd);
-    } else {
-        cmd << "exec " << cmdline;
-    }
-    cmd << '\n';
-    int len = ch_N(cmd);
-    ssize_t nw = write(proc.to_stdin.value, Zeroterm(cmd), len);
-    (void)nw;
 }
 
 // Spawn one worker CHILD as a -t:native-api uproc attached to its data gateway.
@@ -844,6 +1023,18 @@ void x2bench::RunOrchestrator() {
         if (local_env && local_env->value == _db.clustername) {
             if (initdir) {
                 x2bench::LoadBenchhost(algo::DirFileJoin(initdir->value, "data/atfdb/benchhost.ssim"));
+                // a container worker's stack settings come from the instance, as the
+                // gateways' do (x2sup), never from this run's -in; the tables' finput
+                // rows exist so that acr_in x2bench ships these rows in each release
+                x2bench::toponetstackvar_RemoveAll();
+                x2bench::netstackvar_RemoveAll();
+                x2bench::netstack_RemoveAll();
+                const char *files[] = {"data/x2db/netstack.ssim", "data/x2db/netstackvar.ssim", "data/x2db/toponetstackvar.ssim"};
+                for (const char *file : files) {
+                    vrfy(x2bench::LoadTuplesFile(algo::DirFileJoin(initdir->value, file), false),
+                         tempstr()<<"x2bench.instance_netstack"<<Keyval("file",file)
+                         <<Keyval("initdir",initdir->value)<<Keyval("comment",algo_lib::DetachBadTags()));
+                }
             }
         } else {
             prlog("x2bench.benchhost_foreign"<<Keyval("cluster",_db.clustername)
@@ -878,6 +1069,7 @@ void x2bench::RunOrchestrator() {
         prlog("x2bench.no_worker"<<Keyval("comment","no workers to spawn; nothing to do"));
     } else {
         x2bench::DeleteBenchCut();
+        ResolveBenchhostAll();
         BusBeginConnect(_db.cmdline.gw);
         hook_Set0(_db.th_batch_watch, BatchWatchStep);
         algo_lib::ThScheduleRecur(_db.th_batch_watch, algo::ToSchedTime(15.0));
@@ -1099,6 +1291,9 @@ void x2bench::CheckNetproto(algo::strptr netproto) {
 
 // Run x2bench in the role the command line names (MainRole).
 void x2bench::Main() {
+    // a gateway socket whose peer is gone answers EPIPE, which ends the run with a
+    // named error (x2bench.disconnected), never a silent SIGPIPE death
+    algo_lib::BlockSigpipe();
     algo_lib::DieWithParent();
     x2bench::LoadBenchcapopt();
     x2bench::CheckNetproto(_db.cmdline.netproto);

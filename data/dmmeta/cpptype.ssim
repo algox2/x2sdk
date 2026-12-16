@@ -218,6 +218,7 @@ dmmeta.cpptype  ctype:kafka.TimestampType  ctor:Y
 dmmeta.cpptype  ctype:lib_avro.Find  ctor:Y
 dmmeta.cpptype  ctype:lib_avro.Kind  ctor:Y
 dmmeta.cpptype  ctype:lib_json.FldKey  ctor:Y
+dmmeta.cpptype  ctype:lib_pb.Find  ctor:Y
 dmmeta.cpptype  ctype:lib_rl.Key  ctor:Y
 dmmeta.cpptype  ctype:lib_rl.Keystate  ctor:Y
 dmmeta.cpptype  ctype:lib_rl.State  ctor:Y
@@ -233,6 +234,8 @@ dmmeta.cpptype  ctype:otlppb.SpanFlags  ctor:Y
 dmmeta.cpptype  ctype:otlppb.Span_SpanKind  ctor:Y
 dmmeta.cpptype  ctype:otlppb.Status_StatusCode  ctor:Y
 dmmeta.cpptype  ctype:pad_byte  ctor:Y
+dmmeta.cpptype  ctype:prompb.Histogram_ResetHint  ctor:Y
+dmmeta.cpptype  ctype:prompb.MetricMetadata_MetricType  ctor:Y
 dmmeta.cpptype  ctype:report.abt  ctor:Y
 dmmeta.cpptype  ctype:report.acr_check  ctor:Y
 dmmeta.cpptype  ctype:report.gcache  ctor:Y

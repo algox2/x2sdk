@@ -1905,6 +1905,10 @@ void                 unittest_algo_lib_Clipped();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_Cmp();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_CoreDumpQ
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_CoreDumpQ();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_CpuMask
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_CpuMask();
@@ -1981,6 +1985,10 @@ void                 unittest_algo_lib_FTruncate();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_Fallocate();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_FatalPidQ
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_FatalPidQ();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_FileAppend
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_FileAppend();
@@ -2005,9 +2013,17 @@ void                 unittest_algo_lib_FmtBufDec();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_ForkChild();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_GetBuildId
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_GetBuildId();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_GetCpuHz
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_GetCpuHz();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_GetDebugfile
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_GetDebugfile();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_GetFullPathMissing
 // this function is 'extrn' and implemented by user
@@ -2377,6 +2393,10 @@ void                 unittest_algo_lib_SmallstrEq();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_SpawnCoreaffinity();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_SpawnCorelimit
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_SpawnCorelimit();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_SpawnDumpable
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_SpawnDumpable();
@@ -2489,6 +2509,10 @@ void                 unittest_algo_lib_TimeConvert();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_TrimZerosRight();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_TscKhzFromKernelLog
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_TscKhzFromKernelLog();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_TstampCache
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_TstampCache();
@@ -2524,6 +2548,10 @@ void                 unittest_algo_lib_UnescapeC();
 // func:atf_unit...unittest_algo_lib_Url
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_Url();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_VLCLEU64Bytes
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_VLCLEU64Bytes();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_WatchPgroup
 // this function is 'extrn' and implemented by user
@@ -2593,6 +2621,10 @@ void                 unittest_lib_crypto_Rsa();
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_crypto_SameQ();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_exec_CompleteOrder
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_exec_CompleteOrder();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_exec_DebugForward
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_exec_DebugForward();
@@ -2617,13 +2649,25 @@ void                 unittest_lib_exec_Parallel1();
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_exec_PtyIn();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_exec_SshConfig
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_exec_SshConfig();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_exec_SshFresh
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_exec_SshFresh();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_exec_StarterGone
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_exec_StarterGone();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_exec_Timeout
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_exec_Timeout();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_exec_TimeoutGroup
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_exec_TimeoutGroup();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_exec_TooManyFds
 // this function is 'extrn' and implemented by user

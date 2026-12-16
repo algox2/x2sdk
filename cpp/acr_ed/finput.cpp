@@ -117,8 +117,8 @@ void acr_ed::edaction_Create_Finput() {
         acr_ed::_db.out_ssim << eol;
     }
 
-    acr_ed::vis_Alloc() << ftype.ctype;
-    acr_ed::vis_Alloc() << acr_ed::_db.cmdline.target<<".FDb";
+    ary_Alloc(acr_ed::_db.vis) << ftype.ctype;
+    ary_Alloc(acr_ed::_db.vis) << acr_ed::_db.cmdline.target<<".FDb";
 
     // #AL# TODO: rewrite this using
     // CreateHashIndex(hashfld);

@@ -1,0 +1,18 @@
+# Test fixture: three hosts, one in each of three AZs.  With three AZs each /24 splits
+# into four /26s and AZ i gets the i-th, so the first AZ has .0/26, the second .64/26 and
+# the third .128/26, and a host lies in the AZ whose subnets hold its addresses.
+name: three-az
+hostsize: r7a.xlarge
+memgb: 32
+networks:
+  ctrl: {cidr: 10.20.1.0/24}
+  int: {cidr: 10.20.3.0/24}
+  ext: {cidr: 10.20.2.0/24}
+hosts:
+  - {name: h1, ctrl: 10.20.1.11, int: 10.20.3.11, ext: 10.20.2.11, drives: [{device: sdf, size: 50G}]}
+  - {name: h2, ctrl: 10.20.1.75, int: 10.20.3.75, ext: 10.20.2.75, drives: [{device: sdf, size: 50G}]}
+  - {name: h3, ctrl: 10.20.1.139, int: 10.20.3.139, ext: 10.20.2.139, drives: [{device: sdf, size: 50G}]}
+nodes:
+  - {host: h1, zone: us-east-2a}
+  - {host: h2, zone: us-east-2b}
+  - {host: h3, zone: us-east-2c}

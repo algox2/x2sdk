@@ -53,8 +53,9 @@ namespace lib_netio { // update-hdr
     // cpp/lib_netio/netlink.cpp
     //
 
-    // Bind netlink route socket SOCK to the link group, so the kernel sends it every
-    // interface change.  Return TRUE when bound.
+    // Bind netlink route socket SOCK to the link and IPv4 address groups, so the kernel
+    // sends it every interface change and every address added or deleted.  Return TRUE
+    // when bound.
     bool BindNetlink(algo::Fildes sock);
 
     // Send a request for a dump of every link on netlink socket SOCK.  Return TRUE
@@ -65,7 +66,8 @@ namespace lib_netio { // update-hdr
     // Take one read of a netlink route socket into NETLINK.  Return TRUE when the
     // read reported an overrun.  ERR is the read's errno, or 0 when BUF holds the
     // datagram.
-    // Each link message in BUF appends its interface's state to NETLINK.link.
+    // Each link message in BUF appends its interface's state to NETLINK.link, and each
+    // address message its address's presence to NETLINK.addr.
     // NLMSG_DONE ends the dump in flight.  NLMSG_ERROR ends it too, and EBUSY in it
     // means the kernel ran another dump, so the dump is owed again.  ENOBUFS in ERR
     // means the kernel dropped events, so a dump is owed.
@@ -78,7 +80,7 @@ namespace lib_netio { // update-hdr
 
     // Read every datagram waiting on non-blocking route socket FD into NETLINK, send
     // the link dump NETLINK then owes, and return the number of overruns reported.
-    // NETLINK.link holds this call's link states only.
+    // NETLINK.link and NETLINK.addr hold this call's states only.
     // An edge-triggered iohook wakes once for all waiting datagrams, so the reads go
     // on until the socket is empty, past an overrun and past a signal.  BUF holds the
     // largest datagram the kernel builds, since a cut datagram loses link messages.

@@ -186,6 +186,23 @@ stamps `gitinfo:unversioned`, and a binary built without abt reports
 `comment:unversioned`.  `abt -gitinfo` prints the tuple the tree would stamp,
 without its build moment, and builds and writes nothing.
 
+#### Debug files
+<a href="#debug-files"></a>
+
+On Linux, the link of an executable or a shared object moves its debug info to
+`build/<builddir>/.debug/<name>.debug`, compressed, and leaves the binary its symbol
+table, its GNU build id and a debuglink to that file.  gdb, addr2line, the ASan
+symbolizer and valgrind find the file through the debuglink.  The release config
+compiles with `-g`, which leaves the generated code unchanged, so a crash report's
+`algo_lib.build` build id and frame offsets map to file and line:
+
+```bash
+addr2line -f -C -i -e build/release/acr 0x4c31d    # follows the debuglink to .debug/acr.debug
+```
+
+A checkout built before a `dev.tool_opt` row changed keeps its old objects until
+`abt % -build -install -force` recompiles them.
+
 ### Examples
 <a href="#examples"></a>
 
@@ -244,18 +261,20 @@ Possible values are
 inline-command: acr cfg -report:N | ssimfilt -t
 CFG       SUFFIX  COMMENT
                   all
+asan      a       release with AddressSanitizer and symbols: a bad access stops the process with a symbolized report
 coverage  c       coverage measurement
 debug     d       unoptimized, with symbols
 memcheck  m       release with memory checks
 profile   p       release with various debug options still on
-release   r       optimized, without symbols
+release   r       optimized; on Linux its debug info lives in .debug/<name>.debug beside the binary
 
 ```
 
 #### -compiler -- Set compiler.
 <a href="#-compiler"></a>
 
-Select the compiler.  The default is the one named by the link `build/<cfg>`.
+Select the compiler.  The default is the one named by the link `build/<cfg>`, or
+by `build/release` when `build/<cfg>` is no link.
 The combination with `-uname`, `-cfg` and `-arch` must be a row of
 `dev.builddir`, or abt stops with `abt.builddir`.
 Possible values are
@@ -274,7 +293,7 @@ g++-9     ranlib  ar       g++-9     .a              .so    .gch    .o
 <a href="#-uname"></a>
 
 Select the operating system to build for.  The default is the one named by the
-link `build/<cfg>`.
+link `build/<cfg>`, or by `build/release` when `build/<cfg>` is no link.
 Possible values are
 ```ssim
 inline-command: acr uname -report:N | ssimfilt -t
@@ -291,7 +310,7 @@ SunOS    Tested on solaris 5.11
 <a href="#-arch"></a>
 
 Select the architecture to build for.  The default is the one named by the link
-`build/<cfg>`.
+`build/<cfg>`, or by `build/release` when `build/<cfg>` is no link.
 Possible values are
 ```ssim
 inline-command: acr arch -report:N | ssimfilt -t

@@ -934,73 +934,6 @@ inline i32 abt::ind_include_N() {
     return _db.ind_include_n;
 }
 
-// --- abt.FDb.sysincl.EmptyQ
-// Return true if index is empty
-inline bool abt::sysincl_EmptyQ() {
-    return _db.sysincl_n == 0;
-}
-
-// --- abt.FDb.sysincl.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* abt::sysincl_Find(u64 t) {
-    u64 idx = t;
-    u64 lim = _db.sysincl_n;
-    if (idx >= lim) return NULL;
-    return _db.sysincl_elems + idx;
-}
-
-// --- abt.FDb.sysincl.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> abt::sysincl_Getary() {
-    return algo::aryptr<algo::cstring>(_db.sysincl_elems, _db.sysincl_n);
-}
-
-// --- abt.FDb.sysincl.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* abt::sysincl_Last() {
-    return sysincl_Find(u64(_db.sysincl_n-1));
-}
-
-// --- abt.FDb.sysincl.Max
-// Return max. number of items in the array
-inline i64 abt::sysincl_Max() {
-    return _db.sysincl_max;
-}
-
-// --- abt.FDb.sysincl.N
-// Return number of items in the array
-inline i64 abt::sysincl_N() {
-    return _db.sysincl_n;
-}
-
-// --- abt.FDb.sysincl.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void abt::sysincl_Reserve(i64 n) {
-    u64 new_n = _db.sysincl_n + n;
-    if (UNLIKELY(new_n > _db.sysincl_max)) {
-        sysincl_AbsReserve(new_n);
-    }
-}
-
-// --- abt.FDb.sysincl.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& abt::sysincl_qFind(u64 t) {
-    return _db.sysincl_elems[t];
-}
-
-// --- abt.FDb.sysincl.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& abt::sysincl_qLast() {
-    return sysincl_qFind(u64(_db.sysincl_n-1));
-}
-
-// --- abt.FDb.sysincl.rowid_Get
-// Return row id of specified element
-inline u64 abt::sysincl_rowid_Get(algo::cstring &elem) {
-    u64 id = &elem - _db.sysincl_elems;
-    return u64(id);
-}
-
 // --- abt.FDb.zs_origsel_target.EmptyQ
 // Return true if index is empty
 inline bool abt::zs_origsel_target_EmptyQ() {
@@ -1777,31 +1710,6 @@ inline void abt::_db_include_curs_Next(_db_include_curs &curs) {
 // item access
 inline abt::FInclude& abt::_db_include_curs_Access(_db_include_curs &curs) {
     return include_qFind(u64(curs.index));
-}
-
-// --- abt.FDb.sysincl_curs.Next
-// proceed to next item
-inline void abt::_db_sysincl_curs_Next(_db_sysincl_curs &curs) {
-    curs.index++;
-}
-
-// --- abt.FDb.sysincl_curs.Reset
-inline void abt::_db_sysincl_curs_Reset(_db_sysincl_curs &curs, abt::FDb &parent) {
-    curs.elems = parent.sysincl_elems;
-    curs.n_elems = parent.sysincl_n;
-    curs.index = 0;
-}
-
-// --- abt.FDb.sysincl_curs.ValidQ
-// cursor points to valid item
-inline bool abt::_db_sysincl_curs_ValidQ(_db_sysincl_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- abt.FDb.sysincl_curs.Access
-// item access
-inline algo::cstring& abt::_db_sysincl_curs_Access(_db_sysincl_curs &curs) {
-    return curs.elems[curs.index];
 }
 
 // --- abt.FDb.zs_origsel_target_curs.Reset

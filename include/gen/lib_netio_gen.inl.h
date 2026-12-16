@@ -23,6 +23,17 @@
 #include "include/gen/algo_gen.inl.h"
 //#pragma endinclude
 
+// --- lib_netio.Addrstate..Init
+// Set all fields to initial values.
+inline void lib_netio::Addrstate_Init(lib_netio::Addrstate& parent) {
+    parent.present = bool(false);
+}
+
+// --- lib_netio.Addrstate..Ctor
+inline  lib_netio::Addrstate::Addrstate() {
+    lib_netio::Addrstate_Init(*this);
+}
+
 // --- lib_netio.trace..Ctor
 inline  lib_netio::trace::trace() {
 }
@@ -122,17 +133,6 @@ inline bool lib_netio::_db_hostsock_curs_ValidQ(_db_hostsock_curs &curs) {
 // item access
 inline lib_netio::FHostsock& lib_netio::_db_hostsock_curs_Access(_db_hostsock_curs &curs) {
     return curs.elems[curs.index];
-}
-
-// --- lib_netio.FHostsock..Init
-// Set all fields to initial values.
-inline void lib_netio::FHostsock_Init(lib_netio::FHostsock& parent) {
-    parent.port = u16(0);
-    parent.tcp = bool(false);
-    parent.listen = bool(false);
-    parent.time_wait = bool(false);
-    parent.ipv6 = bool(false);
-    parent.wild = bool(false);
 }
 
 // --- lib_netio.FHostsock..Ctor
@@ -258,6 +258,79 @@ inline u64 lib_netio::link_rowid_Get(lib_netio::Netlink& parent, lib_netio::Link
     return u64(id);
 }
 
+// --- lib_netio.Netlink.addr.EmptyQ
+// Return true if index is empty
+inline bool lib_netio::addr_EmptyQ(lib_netio::Netlink& parent) {
+    return parent.addr_n == 0;
+}
+
+// --- lib_netio.Netlink.addr.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_netio::Addrstate* lib_netio::addr_Find(lib_netio::Netlink& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.addr_n;
+    if (idx >= lim) return NULL;
+    return parent.addr_elems + idx;
+}
+
+// --- lib_netio.Netlink.addr.Getary
+// Return array pointer by value
+inline algo::aryptr<lib_netio::Addrstate> lib_netio::addr_Getary(const lib_netio::Netlink& parent) {
+    return algo::aryptr<lib_netio::Addrstate>(parent.addr_elems, parent.addr_n);
+}
+
+// --- lib_netio.Netlink.addr.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_netio::Addrstate* lib_netio::addr_Last(lib_netio::Netlink& parent) {
+    return addr_Find(parent, u64(parent.addr_n-1));
+}
+
+// --- lib_netio.Netlink.addr.Max
+// Return max. number of items in the array
+inline i64 lib_netio::addr_Max(lib_netio::Netlink& parent) {
+    (void)parent;
+    return parent.addr_max;
+}
+
+// --- lib_netio.Netlink.addr.N
+// Return number of items in the array
+inline i64 lib_netio::addr_N(const lib_netio::Netlink& parent) {
+    return parent.addr_n;
+}
+
+// --- lib_netio.Netlink.addr.RemoveAll
+inline void lib_netio::addr_RemoveAll(lib_netio::Netlink& parent) {
+    parent.addr_n = 0;
+}
+
+// --- lib_netio.Netlink.addr.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void lib_netio::addr_Reserve(lib_netio::Netlink& parent, i64 n) {
+    u64 new_n = parent.addr_n + n;
+    if (UNLIKELY(new_n > parent.addr_max)) {
+        addr_AbsReserve(parent, new_n);
+    }
+}
+
+// --- lib_netio.Netlink.addr.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_netio::Addrstate& lib_netio::addr_qFind(lib_netio::Netlink& parent, u64 t) {
+    return parent.addr_elems[t];
+}
+
+// --- lib_netio.Netlink.addr.qLast
+// Return reference to last element of array. No bounds checking
+inline lib_netio::Addrstate& lib_netio::addr_qLast(lib_netio::Netlink& parent) {
+    return addr_qFind(parent, u64(parent.addr_n-1));
+}
+
+// --- lib_netio.Netlink.addr.rowid_Get
+// Return row id of specified element
+inline u64 lib_netio::addr_rowid_Get(lib_netio::Netlink& parent, lib_netio::Addrstate &elem) {
+    u64 id = &elem - parent.addr_elems;
+    return u64(id);
+}
+
 // --- lib_netio.Netlink.link_curs.Next
 // proceed to next item
 inline void lib_netio::Netlink_link_curs_Next(Netlink_link_curs &curs) {
@@ -283,6 +356,31 @@ inline lib_netio::Linkstate& lib_netio::Netlink_link_curs_Access(Netlink_link_cu
     return curs.elems[curs.index];
 }
 
+// --- lib_netio.Netlink.addr_curs.Next
+// proceed to next item
+inline void lib_netio::Netlink_addr_curs_Next(Netlink_addr_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_netio.Netlink.addr_curs.Reset
+inline void lib_netio::Netlink_addr_curs_Reset(Netlink_addr_curs &curs, lib_netio::Netlink &parent) {
+    curs.elems = parent.addr_elems;
+    curs.n_elems = parent.addr_n;
+    curs.index = 0;
+}
+
+// --- lib_netio.Netlink.addr_curs.ValidQ
+// cursor points to valid item
+inline bool lib_netio::Netlink_addr_curs_ValidQ(Netlink_addr_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_netio.Netlink.addr_curs.Access
+// item access
+inline lib_netio::Addrstate& lib_netio::Netlink_addr_curs_Access(Netlink_addr_curs &curs) {
+    return curs.elems[curs.index];
+}
+
 // --- lib_netio.Netlink..Init
 // Set all fields to initial values.
 inline void lib_netio::Netlink_Init(lib_netio::Netlink& parent) {
@@ -291,6 +389,9 @@ inline void lib_netio::Netlink_Init(lib_netio::Netlink& parent) {
     parent.link_elems 	= 0; // (lib_netio.Netlink.link)
     parent.link_n     	= 0; // (lib_netio.Netlink.link)
     parent.link_max   	= 0; // (lib_netio.Netlink.link)
+    parent.addr_elems 	= 0; // (lib_netio.Netlink.addr)
+    parent.addr_n     	= 0; // (lib_netio.Netlink.addr)
+    parent.addr_max   	= 0; // (lib_netio.Netlink.addr)
 }
 
 // --- lib_netio.Netlink..Ctor

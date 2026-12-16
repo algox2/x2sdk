@@ -27,14 +27,18 @@
 #include "include/gen/kafka_gen.inl.h"
 #include "include/gen/ietf_gen.h"
 #include "include/gen/ietf_gen.inl.h"
-#include "include/gen/command_gen.h"
-#include "include/gen/command_gen.inl.h"
 #include "include/gen/algo_gen.h"
 #include "include/gen/algo_gen.inl.h"
+#include "include/gen/command_gen.h"
+#include "include/gen/command_gen.inl.h"
 #include "include/gen/report_gen.h"
 #include "include/gen/report_gen.inl.h"
 #include "include/gen/otlppb_gen.h"
 #include "include/gen/otlppb_gen.inl.h"
+#include "include/gen/prompb_gen.h"
+#include "include/gen/prompb_gen.inl.h"
+#include "include/gen/lib_gzip_gen.h"
+#include "include/gen/lib_gzip_gen.inl.h"
 #include "include/gen/dmmeta_gen.h"
 #include "include/gen/dmmeta_gen.inl.h"
 #include "include/gen/x2db_gen.h"
@@ -43,6 +47,8 @@
 #include "include/gen/lib_otlp_gen.inl.h"
 #include "include/gen/kapicli_gen.h"
 #include "include/gen/kapicli_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -51,8 +57,6 @@
 #include "include/gen/lib_prot_gen.inl.h"
 #include "include/gen/lib_curl_gen.h"
 #include "include/gen/lib_curl_gen.inl.h"
-#include "include/gen/lib_gzip_gen.h"
-#include "include/gen/lib_gzip_gen.inl.h"
 #include "include/gen/lib_kapicli_gen.h"
 #include "include/gen/lib_kapicli_gen.inl.h"
 #include "include/gen/lib_netio_gen.h"
@@ -70,6 +74,7 @@
 algo_lib::FDb      algo_lib::_db;       // dependency found via dev.targdep
 lib_json::FDb      lib_json::_db;       // dependency found via dev.targdep
 lib_pb::FDb        lib_pb::_db;         // dependency found via dev.targdep
+lib_prot::FDb      lib_prot::_db;       // dependency found via dev.targdep
 lib_curl::FDb      lib_curl::_db;       // dependency found via dev.targdep
 lib_gzip::FDb      lib_gzip::_db;       // dependency found via dev.targdep
 lib_kapicli::FDb   lib_kapicli::_db;    // dependency found via dev.targdep
@@ -1163,201 +1168,180 @@ bool otlptraf::_db_XrefMaybe() {
     return retval;
 }
 
-// --- otlptraf.FDb.headers.Addary
+// --- otlptraf.FDb.answer_code.Addary
 // Reserve space (this may move memory). Insert N element at the end.
 // Return aryptr to newly inserted block.
 // If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<algo::cstring> otlptraf::headers_Addary(algo::aryptr<algo::cstring> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.headers_elems && rhs.elems < _db.headers_elems + _db.headers_max;
+algo::aryptr<u64> otlptraf::answer_code_Addary(algo::aryptr<u64> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.answer_code_elems && rhs.elems < _db.answer_code_elems + _db.answer_code_max;
     if (UNLIKELY(overlaps)) {
-        FatalErrorExit("otlptraf.tary_alias  field:otlptraf.FDb.headers  comment:'alias error: sub-array is being appended to the whole'");
+        FatalErrorExit("otlptraf.tary_alias  field:otlptraf.FDb.answer_code  comment:'alias error: sub-array is being appended to the whole'");
     }
     i64 nnew = rhs.n_elems;
-    headers_Reserve(nnew); // reserve space
-    i64 at = _db.headers_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (_db.headers_elems + at + i) algo::cstring(rhs[i]);
-        _db.headers_n++;
-    }
-    return algo::aryptr<algo::cstring>(_db.headers_elems + at, nnew);
+    answer_code_Reserve(nnew); // reserve space
+    i64 at = _db.answer_code_n;
+    memcpy(_db.answer_code_elems + at, rhs.elems, nnew * sizeof(u64));
+    _db.answer_code_n += nnew;
+    return algo::aryptr<u64>(_db.answer_code_elems + at, nnew);
 }
 
-// --- otlptraf.FDb.headers.Alloc
+// --- otlptraf.FDb.answer_code.Alloc
 // Reserve space. Insert element at the end
 // The new element is initialized to a default value
-algo::cstring& otlptraf::headers_Alloc() {
-    headers_Reserve(1);
-    i64 n  = _db.headers_n;
+u64& otlptraf::answer_code_Alloc() {
+    answer_code_Reserve(1);
+    i64 n  = _db.answer_code_n;
     i64 at = n;
-    algo::cstring *elems = _db.headers_elems;
-    new (elems + at) algo::cstring(); // construct new element, default initializer
-    _db.headers_n = n+1;
+    u64 *elems = _db.answer_code_elems;
+    new (elems + at) u64(0); // construct new element, default initializer
+    _db.answer_code_n = n+1;
     return elems[at];
 }
 
-// --- otlptraf.FDb.headers.AllocAt
+// --- otlptraf.FDb.answer_code.AllocAt
 // Reserve space for new element, reallocating the array if necessary
 // Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::cstring& otlptraf::headers_AllocAt(i64 at) {
-    headers_Reserve(1);
-    i64 n  = _db.headers_n;
+u64& otlptraf::answer_code_AllocAt(i64 at) {
+    answer_code_Reserve(1);
+    i64 n  = _db.answer_code_n;
     if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("otlptraf.bad_alloc_at  field:otlptraf.FDb.headers  comment:'index out of range'");
+        FatalErrorExit("otlptraf.bad_alloc_at  field:otlptraf.FDb.answer_code  comment:'index out of range'");
     }
-    algo::cstring *elems = _db.headers_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
-    new (elems + at) algo::cstring(); // construct element, default initializer
-    _db.headers_n = n+1;
+    u64 *elems = _db.answer_code_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(u64));
+    new (elems + at) u64(0); // construct element, default initializer
+    _db.answer_code_n = n+1;
     return elems[at];
 }
 
-// --- otlptraf.FDb.headers.AllocN
+// --- otlptraf.FDb.answer_code.AllocN
 // Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> otlptraf::headers_AllocN(i64 n_elems) {
-    headers_Reserve(n_elems);
-    i64 old_n  = _db.headers_n;
+algo::aryptr<u64> otlptraf::answer_code_AllocN(i64 n_elems) {
+    answer_code_Reserve(n_elems);
+    i64 old_n  = _db.answer_code_n;
     i64 new_n = old_n + n_elems;
-    algo::cstring *elems = _db.headers_elems;
+    u64 *elems = _db.answer_code_elems;
     for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(); // construct new element, default initialize
+        new (elems + i) u64(0); // construct new element, default initialize
     }
-    _db.headers_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
+    _db.answer_code_n = new_n;
+    return algo::aryptr<u64>(elems + old_n, n_elems);
 }
 
-// --- otlptraf.FDb.headers.AllocNAt
+// --- otlptraf.FDb.answer_code.AllocNAt
 // Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
 // Reserve space for new element, reallocating the array if necessary
 // Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<algo::cstring> otlptraf::headers_AllocNAt(i64 n_elems, i64 at) {
-    headers_Reserve(n_elems);
-    i64 n  = _db.headers_n;
+algo::aryptr<u64> otlptraf::answer_code_AllocNAt(i64 n_elems, i64 at) {
+    answer_code_Reserve(n_elems);
+    i64 n  = _db.answer_code_n;
     if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("otlptraf.bad_alloc_n_at  field:otlptraf.FDb.headers  comment:'index out of range'");
+        FatalErrorExit("otlptraf.bad_alloc_n_at  field:otlptraf.FDb.answer_code  comment:'index out of range'");
     }
-    algo::cstring *elems = _db.headers_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
+    u64 *elems = _db.answer_code_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(u64));
     for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) algo::cstring(); // construct new element, default initialize
+        new (elems + at + i) u64(0); // construct new element, default initialize
     }
-    _db.headers_n = n+n_elems;
-    return algo::aryptr<algo::cstring>(elems+at,n_elems);
+    _db.answer_code_n = n+n_elems;
+    return algo::aryptr<u64>(elems+at,n_elems);
 }
 
-// --- otlptraf.FDb.headers.Remove
+// --- otlptraf.FDb.answer_code.Remove
 // Remove item by index. If index outside of range, do nothing.
-void otlptraf::headers_Remove(u64 i) {
-    u64 lim = _db.headers_n;
-    algo::cstring *elems = _db.headers_elems;
+void otlptraf::answer_code_Remove(u64 i) {
+    u64 lim = _db.answer_code_n;
+    u64 *elems = _db.answer_code_elems;
     if (i < lim) {
-        elems[i].~cstring(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
-        _db.headers_n = lim - 1;
+        memmove(elems + i, elems + (i + 1), sizeof(u64) * (lim - (i + 1)));
+        _db.answer_code_n = lim - 1;
     }
 }
 
-// --- otlptraf.FDb.headers.RemoveAll
-void otlptraf::headers_RemoveAll() {
-    u64 n = _db.headers_n;
-    for (u64 i=0; i<n; i++) {
-        _db.headers_elems[i].~cstring();
-    }
-    _db.headers_n = 0;
-}
-
-// --- otlptraf.FDb.headers.RemoveLast
+// --- otlptraf.FDb.answer_code.RemoveLast
 // Delete last element of array. Do nothing if array is empty.
-void otlptraf::headers_RemoveLast() {
-    u64 n = _db.headers_n;
+void otlptraf::answer_code_RemoveLast() {
+    u64 n = _db.answer_code_n;
     if (n > 0) {
         n -= 1;
-        headers_qFind(u64(n)).~cstring();
-        _db.headers_n = n;
+        _db.answer_code_n = n;
     }
 }
 
-// --- otlptraf.FDb.headers.AbsReserve
+// --- otlptraf.FDb.answer_code.AbsReserve
 // Make sure N elements fit in array. Process dies if out of memory
-void otlptraf::headers_AbsReserve(i64 n) {
-    u64 old_max  = _db.headers_max;
+void otlptraf::answer_code_AbsReserve(i64 n) {
+    u64 old_max  = _db.answer_code_max;
     if (n > i64(old_max)) {
         u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(_db.headers_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
+        void *new_mem = algo_lib::malloc_ReallocMem(_db.answer_code_elems, old_max * sizeof(u64), new_max * sizeof(u64));
         if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("otlptraf.tary_nomem  field:otlptraf.FDb.headers  comment:'out of memory'");
+            FatalErrorExit("otlptraf.tary_nomem  field:otlptraf.FDb.answer_code  comment:'out of memory'");
         }
-        _db.headers_elems = (algo::cstring*)new_mem;
-        _db.headers_max = new_max;
+        _db.answer_code_elems = (u64*)new_mem;
+        _db.answer_code_max = new_max;
     }
 }
 
-// --- otlptraf.FDb.headers.AllocNVal
+// --- otlptraf.FDb.answer_code.AllocNVal
 // Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> otlptraf::headers_AllocNVal(i64 n_elems, const algo::cstring& val) {
-    headers_Reserve(n_elems);
-    i64 old_n  = _db.headers_n;
+algo::aryptr<u64> otlptraf::answer_code_AllocNVal(i64 n_elems, const u64& val) {
+    answer_code_Reserve(n_elems);
+    i64 old_n  = _db.answer_code_n;
     i64 new_n = old_n + n_elems;
-    algo::cstring *elems = _db.headers_elems;
+    u64 *elems = _db.answer_code_elems;
     for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(val);
+        new (elems + i) u64(val);
     }
-    _db.headers_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
+    _db.answer_code_n = new_n;
+    return algo::aryptr<u64>(elems + old_n, n_elems);
 }
 
-// --- otlptraf.FDb.headers.ReadStrptrMaybe
+// --- otlptraf.FDb.answer_code.ReadStrptrMaybe
 // A single element is read from input string and appended to the array.
 // If the string contains an error, the array is untouched.
 // Function returns success value.
-bool otlptraf::headers_ReadStrptrMaybe(algo::strptr in_str) {
+bool otlptraf::answer_code_ReadStrptrMaybe(algo::strptr in_str) {
     bool retval = true;
-    algo::cstring &elem = headers_Alloc();
-    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
+    u64 &elem = answer_code_Alloc();
+    retval = u64_ReadStrptrMaybe(elem, in_str);
     if (!retval) {
-        headers_RemoveLast();
+        answer_code_RemoveLast();
     }
     return retval;
 }
 
-// --- otlptraf.FDb.headers.Insary
+// --- otlptraf.FDb.answer_code.Insary
 // Insert array at specific position
 // Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void otlptraf::headers_Insary(algo::aryptr<algo::cstring> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.headers_elems && rhs.elems < _db.headers_elems + _db.headers_max;
+void otlptraf::answer_code_Insary(algo::aryptr<u64> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.answer_code_elems && rhs.elems < _db.answer_code_elems + _db.answer_code_max;
     if (UNLIKELY(overlaps)) {
-        FatalErrorExit("otlptraf.tary_alias  field:otlptraf.FDb.headers  comment:'alias error: sub-array is being appended to the whole'");
+        FatalErrorExit("otlptraf.tary_alias  field:otlptraf.FDb.answer_code  comment:'alias error: sub-array is being appended to the whole'");
     }
-    if (UNLIKELY(u64(at) >= u64(_db.headers_n+1))) {
-        FatalErrorExit("otlptraf.bad_insary  field:otlptraf.FDb.headers  comment:'index out of range'");
+    if (UNLIKELY(u64(at) >= u64(_db.answer_code_n+1))) {
+        FatalErrorExit("otlptraf.bad_insary  field:otlptraf.FDb.answer_code  comment:'index out of range'");
     }
     i64 nnew = rhs.n_elems;
-    i64 nmove = _db.headers_n - at;
-    headers_Reserve(nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (_db.headers_elems + at + nnew + i) algo::cstring(_db.headers_elems[at + i]);
-        _db.headers_elems[at + i].~cstring(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (_db.headers_elems + at + i) algo::cstring(rhs[i]);
-    }
-    _db.headers_n += nnew;
+    i64 nmove = _db.answer_code_n - at;
+    answer_code_Reserve(nnew); // reserve space
+    memmove(_db.answer_code_elems + at + nnew, _db.answer_code_elems + at, nmove * sizeof(u64));
+    memcpy(_db.answer_code_elems + at, rhs.elems, nnew * sizeof(u64));
+    _db.answer_code_n += nnew;
 }
 
-// --- otlptraf.FDb.headers.RemRegion
+// --- otlptraf.FDb.answer_code.RemRegion
 // Delete a range of elements
 // Remove region from the middle of the array
 // The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
 // If N is negative, nothing is removed.
-void otlptraf::headers_RemRegion(i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, _db.headers_n);
+void otlptraf::answer_code_RemRegion(i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, _db.answer_code_n);
     beg = i64_Max(beg,0);
     n = end-beg;
     if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            _db.headers_elems[i].~cstring();
-        }
-        memmove(_db.headers_elems+beg, _db.headers_elems+end, sizeof(algo::cstring) * (_db.headers_n-end));
-        _db.headers_n -= n;
+        memmove(_db.answer_code_elems+beg, _db.answer_code_elems+end, sizeof(u64) * (_db.answer_code_n-end));
+        _db.answer_code_n -= n;
     }
 }
 
@@ -1910,6 +1894,7 @@ static void otlptraf::otlpframing_LoadStatic() {
         { "x2db.otlpframing  otlpframing:grpc  comment:\"Each export is one gRPC Export call of the signal's rpc, over HTTP/2\"", otlptraf::otlpframing_grpc_start, otlptraf::otlpframing_grpc_open, otlptraf::otlpframing_grpc_print }
         ,{ "x2db.otlpframing  otlpframing:http  comment:\"Each export is one POST of its body to the signal's urlpath\"", otlptraf::otlpframing_http_start, otlptraf::otlpframing_http_open, otlptraf::otlpframing_http_print }
         ,{ "x2db.otlpframing  otlpframing:kafka  comment:\"Each export is Kafka records in the otelcol kafka exporter's layout\"", otlptraf::otlpframing_kafka_start, otlptraf::otlpframing_kafka_open, otlptraf::otlpframing_kafka_print }
+        ,{ "x2db.otlpframing  otlpframing:promwrite  comment:\"Each export is one Prometheus remote_write 1.0 POST of a prompb.WriteRequest in one Snappy block\"", otlptraf::otlpframing_promwrite_start, otlptraf::otlpframing_promwrite_open, otlptraf::otlpframing_promwrite_print }
         ,{NULL, NULL, NULL, NULL}
     };
     (void)data;
@@ -2163,6 +2148,8 @@ static void otlptraf::otlpscheme_LoadStatic() {
         ,{ "x2db.otlpscheme  otlpscheme:http  otlpframing:http  comment:\"OTLP/HTTP in clear text\"" }
         ,{ "x2db.otlpscheme  otlpscheme:https  otlpframing:http  comment:\"OTLP/HTTP over TLS\"" }
         ,{ "x2db.otlpscheme  otlpscheme:kafka  otlpframing:kafka  comment:\"A Kafka broker: kafka://host:port, the bootstrap broker of the cluster\"" }
+        ,{ "x2db.otlpscheme  otlpscheme:prom  otlpframing:promwrite  comment:\"Prometheus remote_write 1.0 in clear text: prom://host:port[/path]\"" }
+        ,{ "x2db.otlpscheme  otlpscheme:proms  otlpframing:promwrite  comment:\"Prometheus remote_write 1.0 over TLS: proms://host:port[/path]\"" }
         ,{NULL}
     };
     (void)data;
@@ -5121,6 +5108,8 @@ static void otlptraf::otlpsynth_LoadStatic() {
         ,{ "x2db.otlpsynth  otlpsynth:metric.gauge  msg:'otlppb.Metric  name:otlptraf.gauge  unit:1  gauge:\"otlppb.Gauge  data_points.0:otlppb.NumberDataPoint\"'  comment:\"Metric 0 of each 3, a gauge; otlptraf adds .<i/3> to its name\"" }
         ,{ "x2db.otlpsynth  otlpsynth:metric.histogram  msg:\"otlppb.Metric  name:otlptraf.histogram  unit:ms  histogram:\\\"otlppb.Histogram  data_points.0:'otlppb.HistogramDataPoint  bucket_counts.0:0  bucket_counts.1:0  bucket_counts.2:0  bucket_counts.3:0  explicit_bounds.0:1  explicit_bounds.1:10  explicit_bounds.2:100  min:0.5  max:500'  aggregation_temporality:CUMULATIVE\\\"\"  comment:\"Metric 2 of each 3, four buckets split by bounds 1, 10 and 100\"" }
         ,{ "x2db.otlpsynth  otlpsynth:metric.sum  msg:'otlppb.Metric  name:otlptraf.sum  unit:1  sum:\"otlppb.Sum  data_points.0:otlppb.NumberDataPoint  aggregation_temporality:CUMULATIVE  is_monotonic:Y\"'  comment:\"Metric 1 of each 3, a monotonic cumulative sum\"" }
+        ,{ "x2db.otlpsynth  otlpsynth:prom.metadata  msg:'prompb.MetricMetadata  type:GAUGE  metric_family_name:otlptraf  help:\"Synthetic gauge of otlptraf\"'  comment:\"\"" }
+        ,{ "x2db.otlpsynth  otlpsynth:prom.series  msg:'prompb.TimeSeries  labels.0:\"prompb.Label  name:__name__  value:otlptraf\"  labels.1:\"prompb.Label  name:instance  value:otlptraf\"  labels.2:\"prompb.Label  name:job  value:otlptraf\"'  comment:\"\"" }
         ,{ "x2db.otlpsynth  otlpsynth:resource  msg:\"otlppb.Resource  attributes.0:\\\"otlppb.KeyValue  key:service.name  value:'otlppb.AnyValue  string_value:otlptraf'\\\"\"  comment:\"The resource of every export\"" }
         ,{ "x2db.otlpsynth  otlpsynth:scope  msg:\"otlppb.InstrumentationScope  name:otlptraf  version:1\"  comment:\"The scope of every export\"" }
         ,{ "x2db.otlpsynth  otlpsynth:span.child  msg:\"otlppb.Span  name:otlptraf.child  kind:INTERNAL  status:otlppb.Status\"  comment:\"Each other span of a trace, a child of the first\"" }
@@ -5781,6 +5770,62 @@ static void otlptraf::fpbuf_LoadStatic() {
         ,{ "dmmeta.fpbuf  field:otlppb.ExportMetricsServiceResponse.partial_success  field_number:1  pb_type:message  packed:N  comment:\"\"" }
         ,{ "dmmeta.fpbuf  field:otlppb.ExportMetricsPartialSuccess.rejected_data_points  field_number:1  pb_type:int64  packed:N  comment:\"\"" }
         ,{ "dmmeta.fpbuf  field:otlppb.ExportMetricsPartialSuccess.error_message  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FileDescriptorSet.file  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FileDescriptorProto.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FileDescriptorProto.package  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FileDescriptorProto.message_type  field_number:4  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FileDescriptorProto.syntax  field_number:12  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.DescriptorProto.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.DescriptorProto.field  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.DescriptorProto.nested_type  field_number:3  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.DescriptorProto.oneof_decl  field_number:8  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.number  field_number:3  pb_type:int32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.label  field_number:4  pb_type:int32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.type  field_number:5  pb_type:int32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.type_name  field_number:6  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.options  field_number:8  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.oneof_index  field_number:9  pb_type:int32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.json_name  field_number:10  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldDescriptorProto.proto3_optional  field_number:17  pb_type:bool  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldOptions.packed  field_number:2  pb_type:bool  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.FieldOptions.hex  field_number:50001  pb_type:bool  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:pbdesc.OneofDescriptorProto.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.WriteRequest.timeseries  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.WriteRequest.metadata  field_number:3  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.MetricMetadata.type  field_number:1  pb_type:enum  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.MetricMetadata.metric_family_name  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.MetricMetadata.help  field_number:4  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.MetricMetadata.unit  field_number:5  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Sample.value  field_number:1  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Sample.timestamp  field_number:2  pb_type:int64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Exemplar.labels  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Exemplar.value  field_number:2  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Exemplar.timestamp  field_number:3  pb_type:int64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.count_int  field_number:1  pb_type:uint64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.count_float  field_number:2  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.sum  field_number:3  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.schema  field_number:4  pb_type:sint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.zero_threshold  field_number:5  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.zero_count_int  field_number:6  pb_type:uint64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.zero_count_float  field_number:7  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.negative_spans  field_number:8  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.negative_deltas  field_number:9  pb_type:sint64  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.negative_counts  field_number:10  pb_type:double  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.positive_spans  field_number:11  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.positive_deltas  field_number:12  pb_type:sint64  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.positive_counts  field_number:13  pb_type:double  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.reset_hint  field_number:14  pb_type:enum  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.timestamp  field_number:15  pb_type:int64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Histogram.custom_values  field_number:16  pb_type:double  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.BucketSpan.offset  field_number:1  pb_type:sint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.BucketSpan.length  field_number:2  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.TimeSeries.labels  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.TimeSeries.samples  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.TimeSeries.exemplars  field_number:3  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.TimeSeries.histograms  field_number:4  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Label.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:prompb.Label.value  field_number:2  pb_type:string  packed:N  comment:\"\"" }
         ,{NULL}
     };
     (void)data;
@@ -6374,14 +6419,14 @@ inline static i32 otlptraf::trace_N() {
 void otlptraf::FDb_Init() {
     _db.rate = double(0.0);
     _db.max = u64(0);
-    _db.headers_elems 	= 0; // (otlptraf.FDb.headers)
-    _db.headers_n     	= 0; // (otlptraf.FDb.headers)
-    _db.headers_max   	= 0; // (otlptraf.FDb.headers)
     _db.pass = u64(0);
     _db.salt = u64(0);
     _db.next_id = u64(0);
     _db.n_due = u64(0);
     _db.prev_ok = u64(0);
+    _db.answer_code_elems 	= 0; // (otlptraf.FDb.answer_code)
+    _db.answer_code_n     	= 0; // (otlptraf.FDb.answer_code)
+    _db.answer_code_max   	= 0; // (otlptraf.FDb.answer_code)
     _db.latency_elems 	= 0; // (otlptraf.FDb.latency)
     _db.latency_n     	= 0; // (otlptraf.FDb.latency)
     _db.latency_max   	= 0; // (otlptraf.FDb.latency)
@@ -6676,6 +6721,7 @@ void otlptraf::FDb_Init() {
     }
     memset(_db.ind_fpbuf_buckets_elems, 0, sizeof(otlptraf::FFpbuf*)*_db.ind_fpbuf_buckets_n); // (otlptraf.FDb.ind_fpbuf)
     _db.c_answer = NULL;
+    _db.p_codec = NULL;
     _db.cd_conn_read_head = NULL; // (otlptraf.FDb.cd_conn_read)
     _db.cd_conn_read_n = 0; // (otlptraf.FDb.cd_conn_read)
     _db.cd_conn_eof_head = NULL; // (otlptraf.FDb.cd_conn_eof)
@@ -6815,11 +6861,25 @@ void otlptraf::FDb_Uninit() {
     // free memory for Tary otlptraf.FDb.latency
     algo_lib::malloc_FreeMem(_db.latency_elems, sizeof(u64)*_db.latency_max); // (otlptraf.FDb.latency)
 
-    // otlptraf.FDb.headers.Uninit (Tary)  //Header lines of each export from OTEL_EXPORTER_OTLP_HEADERS
-    // remove all elements from otlptraf.FDb.headers
-    headers_RemoveAll();
-    // free memory for Tary otlptraf.FDb.headers
-    algo_lib::malloc_FreeMem(_db.headers_elems, sizeof(algo::cstring)*_db.headers_max); // (otlptraf.FDb.headers)
+    // otlptraf.FDb.answer_code.Uninit (Tary)  //Answered HTTP exports by status: element i counts the answers of status i
+    // remove all elements from otlptraf.FDb.answer_code
+    answer_code_RemoveAll();
+    // free memory for Tary otlptraf.FDb.answer_code
+    algo_lib::malloc_FreeMem(_db.answer_code_elems, sizeof(u64)*_db.answer_code_max); // (otlptraf.FDb.answer_code)
+}
+
+// --- otlptraf.FExport..Init
+// Set all fields to initial values.
+void otlptraf::FExport_Init(otlptraf::FExport& parent) {
+    parent.n_byte = u32(0);
+    parent.p_otlpsignal = NULL;
+    parent.code = u32(0);
+    parent.n_answer_byte = u32(0);
+    parent.n_item = u32(0);
+    parent.n_unit = u32(0);
+    parent.n_wait = u32(0);
+    parent.n_record = u32(0);
+    parent.fexport_next = (otlptraf::FExport*)-1; // (otlptraf.FDb.fexport) not-in-tpool's freelist
 }
 
 // --- otlptraf.FFpbuf.base.CopyOut
@@ -7921,6 +7981,7 @@ int main(int argc, char **argv) {
         algo_lib::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_prot::FDb_Init();
         lib_curl::FDb_Init();
         lib_gzip::FDb_Init();
         lib_kapicli::FDb_Init();
@@ -7953,6 +8014,7 @@ int main(int argc, char **argv) {
         lib_kapicli::FDb_Uninit();
         lib_gzip::FDb_Uninit();
         lib_curl::FDb_Uninit();
+        lib_prot::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();

@@ -20,21 +20,9 @@ from it.
 ### A Kubernetes pod
 <a href="#a-kubernetes-pod"></a>
 
-A static pod reads no pull secret, so the kubelet pulls its image with the
-login in `/var/lib/kubelet/config.json`.  Write it once from your GitHub user
-and the token of [Access](/txt/x2sdk/README.md#access); `read -s` takes the
-token without echoing it, and the token passes through no command line:
-
-```bash
-read -rsp 'token: ' token; echo
-printf '{"auths": {"ghcr.io": {"auth": "%s"}}}\n' "$(printf '%s:%s' <your GitHub user> "$token" | base64 -w0)" |
-  sudo install -m 600 /dev/stdin /var/lib/kubelet/config.json
-unset token
-```
-
-On a host whose kubelet runs static pods, write the image's manifest into the
-kubelet's manifest directory, and open a shell in the container that the
-kubelet starts.  The `tsc=` line reads the CPU's TSC rate the way `x2sdk-start`
+The kubelet pulls the image from ghcr.io with no login.  On a host whose
+kubelet runs static pods, write the image's manifest into the kubelet's
+manifest directory, and open a shell in the container that the kubelet starts.  The `tsc=` line reads the CPU's TSC rate the way `x2sdk-start`
 does; on an arm64 host it is empty, and X2 needs none.
 
 ```bash
@@ -60,7 +48,8 @@ EOF
 sudo crictl exec -it $(sudo crictl ps -q --name x2) bash
 ```
 
-Coming soon: deploying X2 to a Kubernetes cluster with a Helm chart.
+To run the nodes as pods on Amazon EKS, see
+[Deploying a cluster on Amazon EKS](/txt/x2sdk/guides/deploy-eks.md).
 
 ### Userprocs in Docker
 <a href="#userprocs-in-docker"></a>
@@ -89,10 +78,11 @@ by turning off every rule of the profile.
 ### Starting a local X2
 <a href="#starting-a-local-x2"></a>
 
-You can also run X2 on a Linux host without Docker.  Each GitHub release carries three tarballs per platform: `x2sdk`, this tree with its tools built, `x2-server`, the server's binaries and data, and `x2-ui`, the web UI.  Unpack the first two into one directory, the server's over the SDK's, and the directory is the tree the image holds, less the UI.  On a clean Ubuntu, `x2sup` starts only once `sudo bin/x2sdk-prereq` has installed the libraries it links.  `gh release download` takes the `gh` login of [Access](/txt/x2sdk/README.md#access):
+You can also run X2 on a Linux host without Docker.  Each GitHub release carries three tarballs per platform: `x2sdk`, this tree with its tools built, `x2-server`, the server's binaries and data, and `x2-ui`, the web UI.  Unpack the first two into one directory, the server's over the SDK's, and the directory is the tree the image holds, less the UI.  On a clean Ubuntu, `x2sup` starts only once `sudo bin/x2sdk-prereq` has installed the libraries it links:
 
 ```bash
-gh release download <version> -R algox2/x2sdk -p 'x2sdk-*Linux-x86_64.tar.gz' -p 'x2-server-*Linux-x86_64.tar.gz'
+curl -LO https://github.com/algox2/x2sdk/releases/download/v<version>/x2sdk-<version>.Linux-x86_64.tar.gz
+curl -LO https://github.com/algox2/x2sdk/releases/download/v<version>/x2-server-<version>.Linux-x86_64.tar.gz
 mkdir x2sdk && cd x2sdk
 tar -xzf ../x2sdk-<version>.Linux-x86_64.tar.gz
 tar -xzf ../x2-server-<version>.Linux-x86_64.tar.gz
@@ -115,3 +105,21 @@ Stop it when you are done:
 ```bash
 kill -TERM $(cat $X2INITDIR/dev1.x2sup-0-0.pid)
 ```
+
+### Verifying a release
+<a href="#verifying-a-release"></a>
+
+AlgoX2 signs each image on ghcr.io and the `SHA256SUMS` of each release with one
+key.  Its public half is `x2sdk/conf/x2release.pub` in the SDK repository, and each
+release's notes print it too.  Check what you downloaded with
+[cosign](https://github.com/sigstore/cosign) 2.6 and that key:
+
+```bash
+cosign verify --key x2release.pub ghcr.io/algox2/x2-ui:<version>
+cosign verify-blob --key x2release.pub --signature SHA256SUMS.sig SHA256SUMS
+sha256sum -c SHA256SUMS
+```
+
+The first line checks an image; name each image you pull.  The second checks
+the sums against their signature, a file of the release, and the third checks
+the tarballs against the sums.

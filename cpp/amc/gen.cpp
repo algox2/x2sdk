@@ -1500,7 +1500,7 @@ void amc::gen_ns_enums() {
 void amc::gen_ns_include() {
     // todo: is this the right place for it?
     amc::FNs &ns =*amc::_db.c_ns;
-    ind_beg(amc::ns_include_curs, include, ns) {
+    ind_beg(algo::StringAry_ary_curs,include,ns.include) {
         *ns.cpp  << include << "\n";
     }ind_end;
 }
@@ -1547,54 +1547,60 @@ void amc::gen_ns_print_proto() {
 
 // -----------------------------------------------------------------------------
 
+// Return the split point of NS (dmmeta.cppsplit) whose file holds CTYPE: the greatest prefix
+// that sorts at or below the ctype's name in byte order, or NULL when the name sorts below
+// every prefix and the ctype stays in <ns>_gen.cpp.  The answer depends on the name and the
+// split points alone, so a change to one ctype moves text in one file.
+static amc::FCppsplit *FindCppsplit(amc::FNs &ns, amc::FCtype &ctype) {
+    amc::FCppsplit *ret = NULL;
+    strptr name = name_Get(ctype);
+    ind_beg(amc::ns_c_cppsplit_curs, cppsplit, ns) {
+        strptr prefix = prefix_Get(cppsplit);
+        bool below = algo::strptr_Cmp(prefix, name) <= 0;
+        if (below && (!ret || algo::strptr_Cmp(prefix_Get(*ret), prefix) < 0)) {
+            ret = &cppsplit;
+        }
+    }ind_end;
+    return ret;
+}
+
+// Append to OUT, in namespace order, the function text of each ctype of NS whose split point
+// is CPPSPLIT (NULL: the ctypes that stay in <ns>_gen.cpp).  A ctype's text runs from the end
+// of the previous ctype's text (from BEG for the first) to its cppend.
+static void AppendCppsplit(amc::FNs &ns, amc::FCppsplit *cppsplit, i64 beg, cstring &out) {
+    i64 start = beg;
+    ind_beg(amc::ns_c_ctype_curs, ctype, ns) {
+        if (FindCppsplit(ns, ctype) == cppsplit) {
+            out << ch_GetRegion(*ns.cpp, start, ctype.cppend - start);
+        }
+        start = ctype.cppend;
+    }ind_end;
+}
+
 // Move the function bodies of NS's ctypes, which gen_ns_print_struct printed into NS's .cpp
-// text from offset BEG on, into ncpp files (dmmeta.nscpp.ncpp).  The ctypes, in their order,
-// fall into ncpp contiguous runs of about equal text, by the midpoint of each ctype's text.
-// The first run stays in <ns>_gen.cpp with the namespace-wide parts; run K goes into
-// <ns>_gen_K.cpp, after the include block and the private prototypes.  The file set
-// depends on ncpp alone, so a file whose run is empty still gets written.  Query mode
-// prints functions from <ns>_gen.cpp, so it keeps one file.
+// text from offset BEG on, into one file per split point of NS (dmmeta.cppsplit).  The file of
+// prefix P is cpp/gen/<ns>_gen_<P>.cpp: it opens with the include block and the private
+// prototypes, then holds the ctypes FindCppsplit gives P, in namespace order.  The ctypes
+// below the first prefix stay in <ns>_gen.cpp with the namespace-wide parts.  A split point
+// that holds no ctype still gets its file.  Query mode prints functions from <ns>_gen.cpp, so
+// it keeps one file.
 static void SplitCpp(amc::FNs &ns, i64 beg) {
-    u32 ncpp = ns.c_nscpp->ncpp;
-    if (ncpp == 0) {
-        prerr("amc.bad_ncpp"
-              <<Keyval("nscpp",ns.ns)
-              <<Keyval("comment","a namespace writes at least one .cpp file: set ncpp to 1 or more"));
-        algo_lib::_db.exit_code++;
-    } else if (ncpp > 1 && !amc::QueryModeQ()) {
+    if (c_cppsplit_N(ns) > 0 && !amc::QueryModeQ()) {
         algo_lib::Replscope R;
         Set(R, "$ns", ns.ns);
-        algo::cstring &cpp = *ns.cpp;
-        i64 total = ch_N(cpp) - beg;
         tempstr head;
         amc::PrintCppInclude(ns, head);
         amc::PrintPrivProto(ns, head);
-        amc::FOutfile *outfile = NULL;
-        u32 run = 0;
-        i64 cut = ch_N(cpp);
-        i64 start = beg;
-        ind_beg(amc::ns_c_ctype_curs, ctype, ns) {
-            i64 mid = (start + ctype.cppend) / 2 - beg;
-            u32 ctype_run = total > 0 ? u32(mid * ncpp / total) : 0;
-            ctype_run = u32_Min(ctype_run, ncpp - 1);
-            while (run < ctype_run) {
-                run++;
-                Set(R, "$run", tempstr() << (run + 1));
-                outfile = &amc::outfile_Create(ns, Subst(R, "cpp/gen/$ns_gen_$run.cpp"));
-                outfile->text << head;
-                cut = i64_Min(cut, start);
-            }
-            if (outfile) {
-                outfile->text << ch_GetRegion(cpp, start, ctype.cppend - start);
-            }
-            start = ctype.cppend;
+        ind_beg(amc::ns_c_cppsplit_curs, cppsplit, ns) {
+            Set(R, "$prefix", prefix_Get(cppsplit));
+            algo::cstring &text = amc::outfile_Create(ns, Subst(R, "cpp/gen/$ns_gen_$prefix.cpp")).text;
+            text << head;
+            AppendCppsplit(ns, &cppsplit, beg, text);
         }ind_end;
-        while (run < ncpp - 1) {
-            run++;
-            Set(R, "$run", tempstr() << (run + 1));
-            amc::outfile_Create(ns, Subst(R, "cpp/gen/$ns_gen_$run.cpp")).text << head;
-        }
-        cpp.ch_n = cut;
+        tempstr rest;
+        AppendCppsplit(ns, NULL, beg, rest);
+        ns.cpp->ch_n = beg;
+        *ns.cpp << rest;
     }
 }
 

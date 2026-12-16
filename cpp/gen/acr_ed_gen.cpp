@@ -31,6 +31,8 @@
 #include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/dev_gen.h"
 #include "include/gen/dev_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -44,6 +46,7 @@
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
 lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
+lib_prot::FDb   lib_prot::_db;    // dependency found via dev.targdep
 acr_ed::FDb     acr_ed::_db;      // dependency found via dev.targdep
 
 namespace acr_ed { // gen:ns_gsymbol
@@ -1914,204 +1917,6 @@ bool acr_ed::cstr_XrefMaybe(acr_ed::FCstr &row) {
         }
     }
     return retval;
-}
-
-// --- acr_ed.FDb.vis.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<algo::cstring> acr_ed::vis_Addary(algo::aryptr<algo::cstring> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.vis_elems && rhs.elems < _db.vis_elems + _db.vis_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("acr_ed.tary_alias  field:acr_ed.FDb.vis  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    i64 nnew = rhs.n_elems;
-    vis_Reserve(nnew); // reserve space
-    i64 at = _db.vis_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (_db.vis_elems + at + i) algo::cstring(rhs[i]);
-        _db.vis_n++;
-    }
-    return algo::aryptr<algo::cstring>(_db.vis_elems + at, nnew);
-}
-
-// --- acr_ed.FDb.vis.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-algo::cstring& acr_ed::vis_Alloc() {
-    vis_Reserve(1);
-    i64 n  = _db.vis_n;
-    i64 at = n;
-    algo::cstring *elems = _db.vis_elems;
-    new (elems + at) algo::cstring(); // construct new element, default initializer
-    _db.vis_n = n+1;
-    return elems[at];
-}
-
-// --- acr_ed.FDb.vis.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::cstring& acr_ed::vis_AllocAt(i64 at) {
-    vis_Reserve(1);
-    i64 n  = _db.vis_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("acr_ed.bad_alloc_at  field:acr_ed.FDb.vis  comment:'index out of range'");
-    }
-    algo::cstring *elems = _db.vis_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
-    new (elems + at) algo::cstring(); // construct element, default initializer
-    _db.vis_n = n+1;
-    return elems[at];
-}
-
-// --- acr_ed.FDb.vis.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> acr_ed::vis_AllocN(i64 n_elems) {
-    vis_Reserve(n_elems);
-    i64 old_n  = _db.vis_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = _db.vis_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(); // construct new element, default initialize
-    }
-    _db.vis_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- acr_ed.FDb.vis.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<algo::cstring> acr_ed::vis_AllocNAt(i64 n_elems, i64 at) {
-    vis_Reserve(n_elems);
-    i64 n  = _db.vis_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("acr_ed.bad_alloc_n_at  field:acr_ed.FDb.vis  comment:'index out of range'");
-    }
-    algo::cstring *elems = _db.vis_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) algo::cstring(); // construct new element, default initialize
-    }
-    _db.vis_n = n+n_elems;
-    return algo::aryptr<algo::cstring>(elems+at,n_elems);
-}
-
-// --- acr_ed.FDb.vis.Remove
-// Remove item by index. If index outside of range, do nothing.
-void acr_ed::vis_Remove(u64 i) {
-    u64 lim = _db.vis_n;
-    algo::cstring *elems = _db.vis_elems;
-    if (i < lim) {
-        elems[i].~cstring(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
-        _db.vis_n = lim - 1;
-    }
-}
-
-// --- acr_ed.FDb.vis.RemoveAll
-void acr_ed::vis_RemoveAll() {
-    u64 n = _db.vis_n;
-    for (u64 i=0; i<n; i++) {
-        _db.vis_elems[i].~cstring();
-    }
-    _db.vis_n = 0;
-}
-
-// --- acr_ed.FDb.vis.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void acr_ed::vis_RemoveLast() {
-    u64 n = _db.vis_n;
-    if (n > 0) {
-        n -= 1;
-        vis_qFind(u64(n)).~cstring();
-        _db.vis_n = n;
-    }
-}
-
-// --- acr_ed.FDb.vis.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void acr_ed::vis_AbsReserve(i64 n) {
-    u64 old_max  = _db.vis_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(_db.vis_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("acr_ed.tary_nomem  field:acr_ed.FDb.vis  comment:'out of memory'");
-        }
-        _db.vis_elems = (algo::cstring*)new_mem;
-        _db.vis_max = new_max;
-    }
-}
-
-// --- acr_ed.FDb.vis.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> acr_ed::vis_AllocNVal(i64 n_elems, const algo::cstring& val) {
-    vis_Reserve(n_elems);
-    i64 old_n  = _db.vis_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = _db.vis_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(val);
-    }
-    _db.vis_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- acr_ed.FDb.vis.ReadStrptrMaybe
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-bool acr_ed::vis_ReadStrptrMaybe(algo::strptr in_str) {
-    bool retval = true;
-    algo::cstring &elem = vis_Alloc();
-    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
-    if (!retval) {
-        vis_RemoveLast();
-    }
-    return retval;
-}
-
-// --- acr_ed.FDb.vis.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void acr_ed::vis_Insary(algo::aryptr<algo::cstring> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.vis_elems && rhs.elems < _db.vis_elems + _db.vis_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("acr_ed.tary_alias  field:acr_ed.FDb.vis  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(_db.vis_n+1))) {
-        FatalErrorExit("acr_ed.bad_insary  field:acr_ed.FDb.vis  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = _db.vis_n - at;
-    vis_Reserve(nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (_db.vis_elems + at + nnew + i) algo::cstring(_db.vis_elems[at + i]);
-        _db.vis_elems[at + i].~cstring(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (_db.vis_elems + at + i) algo::cstring(rhs[i]);
-    }
-    _db.vis_n += nnew;
-}
-
-// --- acr_ed.FDb.vis.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void acr_ed::vis_RemRegion(i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, _db.vis_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            _db.vis_elems[i].~cstring();
-        }
-        memmove(_db.vis_elems+beg, _db.vis_elems+end, sizeof(algo::cstring) * (_db.vis_n-end));
-        _db.vis_n -= n;
-    }
 }
 
 // --- acr_ed.FDb.listtype.Alloc
@@ -4772,9 +4577,6 @@ void acr_ed::FDb_Init() {
         _db.cstr_lary[i]  = cstr_first;
         cstr_first    += 1ULL<<i;
     }
-    _db.vis_elems 	= 0; // (acr_ed.FDb.vis)
-    _db.vis_n     	= 0; // (acr_ed.FDb.vis)
-    _db.vis_max   	= 0; // (acr_ed.FDb.vis)
     // initialize LAry listtype (acr_ed.FDb.listtype)
     _db.listtype_n = 0;
     memset(_db.listtype_lary, 0, sizeof(_db.listtype_lary)); // zero out all level pointers
@@ -5052,12 +4854,6 @@ void acr_ed::FDb_Uninit() {
 
     // acr_ed.FDb.listtype.Uninit (Lary)  //
     // skip destruction in global scope
-
-    // acr_ed.FDb.vis.Uninit (Tary)  //
-    // remove all elements from acr_ed.FDb.vis
-    vis_RemoveAll();
-    // free memory for Tary acr_ed.FDb.vis
-    algo_lib::malloc_FreeMem(_db.vis_elems, sizeof(algo::cstring)*_db.vis_max); // (acr_ed.FDb.vis)
 
     // acr_ed.FDb.cstr.Uninit (Lary)  //
     // skip destruction in global scope
@@ -5954,6 +5750,7 @@ int main(int argc, char **argv) {
         algo_lib::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_prot::FDb_Init();
         acr_ed::FDb_Init();
         algo_lib::_db.argc = argc;
         algo_lib::_db.argv = argv;
@@ -5970,6 +5767,7 @@ int main(int argc, char **argv) {
     }
     try {
         acr_ed::FDb_Uninit();
+        lib_prot::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();

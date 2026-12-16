@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches over HTTP or Kafka at a set rate
+// Target: otlptraf (exe) -- OTLP load sender: send synthetic or replayed OTLP batches, or Prometheus remote_write requests, over HTTP or Kafka at a set rate
 // Exceptions: yes
 // Source: cpp/otlptraf/grpc.cpp
 //
@@ -32,24 +32,14 @@
 #include "include/lib_gzip.h"
 #include "include/lib_otlp.h"
 
-// Return the value of the header or trailer NAME of RESP, matched without case, or empty.
-static tempstr GrpcHeader(lib_curl::FResponse &resp, strptr name) {
-    tempstr ret;
-    ind_beg(lib_curl::FResponse_headers_curs, line, resp) {
-        if (algo::StrEqual(algo::Trimmed(algo::Pathcomp(line, ":LL")), name, false)) {
-            ret = algo::Trimmed(algo::Pathcomp(line, ":LR"));
-        }
-    }ind_end;
-    return ret;
-}
-
 // Most bytes of an answer's message once inflated: a response holds a count and a message.
 static const i64 AnswerMax = 1 << 20;
 
 // Done hook of a grpc export: read the status and the answer, which the server may
 // compress with the request's grpc-encoding, and finish the export.
 static void OnGrpcDone(otlptraf::FExport &exp, lib_curl::FCall &call) {
-    tempstr status(GrpcHeader(call.resp, "grpc-status"));
+    otlptraf::SetAnswer(exp, call);
+    strptr status = lib_curl::GetHeader(call.resp, "grpc-status");
     bool answered = call.err == "" && call.resp.code == 200 && status == "0";
     i64 rejected = 0;
     tempstr err(call.err);
@@ -75,7 +65,7 @@ static void OnGrpcDone(otlptraf::FExport &exp, lib_curl::FCall &call) {
     tempstr fail;
     if (!answered || rejected > 0) {
         fail << Keyval("url", call.req.url) << Keyval("code", call.resp.code) << Keyval("grpc_status", status)
-             << Keyval("grpc_message", GrpcHeader(call.resp, "grpc-message")) << Keyval("err", err)
+             << Keyval("grpc_message", lib_curl::GetHeader(call.resp, "grpc-message")) << Keyval("err", err)
              << Keyval("rejected", rejected);
     }
     bool reached = call.err == "";

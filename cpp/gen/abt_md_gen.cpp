@@ -58,6 +58,7 @@
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
 lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
+lib_prot::FDb   lib_prot::_db;    // dependency found via dev.targdep
 abt_md::FDb     abt_md::_db;      // dependency found via dev.targdep
 
 abt_md::_db_bh_file_section_curs::~_db_bh_file_section_curs() {
@@ -149,6 +150,8 @@ namespace abt_md { // gen:ns_print_proto
     static bool          metric_name_InputMaybe(x2db::MetricName &elem) __attribute__((nothrow));
     // func:abt_md.FDb.metric_label.InputMaybe
     static bool          metric_label_InputMaybe(x2db::MetricLabel &elem) __attribute__((nothrow));
+    // func:abt_md.FDb.cppsplit.InputMaybe
+    static bool          cppsplit_InputMaybe(dmmeta::Cppsplit &elem) __attribute__((nothrow));
     // func:abt_md.FDb.mdsection.LoadStatic
     static void          mdsection_LoadStatic() __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
@@ -500,6 +503,38 @@ void abt_md::FComptest_Uninit(abt_md::FComptest& parent) {
     abt_md::FNs* p_target = abt_md::ind_ns_Find(target_Get(parent));
     if (p_target)  {
         c_comptest_Remove(*p_target, parent);// remove comptest from index c_comptest
+    }
+}
+
+// --- abt_md.FCppsplit.base.CopyOut
+// Copy fields out of row
+void abt_md::cppsplit_CopyOut(abt_md::FCppsplit &row, dmmeta::Cppsplit &out) {
+    out.cppsplit = row.cppsplit;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- abt_md.FCppsplit.base.CopyIn
+// Copy fields in to row
+void abt_md::cppsplit_CopyIn(abt_md::FCppsplit &row, dmmeta::Cppsplit &in) {
+    row.cppsplit = in.cppsplit;
+    row.comment = in.comment;
+}
+
+// --- abt_md.FCppsplit.ns.Get
+algo::strptr abt_md::ns_Get(abt_md::FCppsplit& parent) {
+    return algo::Pathcomp(parent.cppsplit, ".RL");
+}
+
+// --- abt_md.FCppsplit.prefix.Get
+algo::strptr abt_md::prefix_Get(abt_md::FCppsplit& parent) {
+    return algo::Pathcomp(parent.cppsplit, ".RR");
+}
+
+// --- abt_md.FCppsplit..Uninit
+void abt_md::FCppsplit_Uninit(abt_md::FCppsplit& parent) {
+    abt_md::FNs* p_ns = abt_md::ind_ns_Find(ns_Get(parent));
+    if (p_ns)  {
+        c_cppsplit_Remove(*p_ns, parent);// remove cppsplit from index c_cppsplit
     }
 }
 
@@ -928,7 +963,7 @@ static void abt_md::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'abt_md.Input'  signature:'5cd8292d31050af44a87b1130056a50b2930a380'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'abt_md.Input'  signature:'100807c90dbb305e9c18382576c983c3cc96ae50'");
 }
 
 // --- abt_md.FDb._db.InsertStrptrMaybe
@@ -1143,6 +1178,12 @@ bool abt_md::InsertStrptrMaybe(algo::strptr str) {
             retval = retval && metric_label_InputMaybe(elem);
             break;
         }
+        case abt_md_TableId_dmmeta_Cppsplit: { // finput:abt_md.FDb.cppsplit
+            dmmeta::Cppsplit elem;
+            retval = dmmeta::Cppsplit_ReadStrptrMaybe(elem, str);
+            retval = retval && cppsplit_InputMaybe(elem);
+            break;
+        }
         default:
         break;
     } //switch
@@ -1188,6 +1229,7 @@ bool abt_md::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispsigcheck"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispatch_msg"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dmmeta.cstr"),recursive);
+        retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dmmeta.cppsplit"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dev.gitfile"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dev.target"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dev.readmefile"),recursive);
@@ -1470,6 +1512,12 @@ bool abt_md::RemoveStrptrMaybe(algo::strptr str) {
         }
         case abt_md_TableId_x2db_MetricLabel: { // finput:abt_md.FDb.metric_label
             // finput abt_md.FDb.metric_label: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case abt_md_TableId_dmmeta_Cppsplit: { // finput:abt_md.FDb.cppsplit
+            // finput abt_md.FDb.cppsplit: random delete unsupported
             // (need reftype del:Y plus a Thash on the pkey)
             retval = false;
             break;
@@ -9091,6 +9139,113 @@ void abt_md::ind_metric_name_AbsReserve(int n) {
     }
 }
 
+// --- abt_md.FDb.cppsplit.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+abt_md::FCppsplit& abt_md::cppsplit_Alloc() {
+    abt_md::FCppsplit* row = cppsplit_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("abt_md.out_of_mem  field:abt_md.FDb.cppsplit  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- abt_md.FDb.cppsplit.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+abt_md::FCppsplit* abt_md::cppsplit_AllocMaybe() {
+    abt_md::FCppsplit *row = (abt_md::FCppsplit*)cppsplit_AllocMem();
+    if (row) {
+        new (row) abt_md::FCppsplit; // call constructor
+    }
+    return row;
+}
+
+// --- abt_md.FDb.cppsplit.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+abt_md::FCppsplit* abt_md::cppsplit_InsertMaybe(const dmmeta::Cppsplit &value) {
+    abt_md::FCppsplit *row = &cppsplit_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    cppsplit_CopyIn(*row,const_cast<dmmeta::Cppsplit&>(value));
+    bool ok = cppsplit_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        cppsplit_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- abt_md.FDb.cppsplit.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* abt_md::cppsplit_AllocMem() {
+    u64 new_nelems     = _db.cppsplit_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    abt_md::FCppsplit*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.cppsplit_lary[bsr];
+        if (!lev) {
+            lev=(abt_md::FCppsplit*)algo_lib::malloc_AllocMem(sizeof(abt_md::FCppsplit) * (u64(1)<<bsr));
+            _db.cppsplit_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.cppsplit_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- abt_md.FDb.cppsplit.RemoveAll
+// Remove all elements from Lary
+void abt_md::cppsplit_RemoveAll() {
+    for (u64 n = _db.cppsplit_n; n>0; ) {
+        n--;
+        cppsplit_qFind(u64(n)).~FCppsplit(); // destroy last element
+        _db.cppsplit_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.cppsplit.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void abt_md::cppsplit_RemoveLast() {
+    u64 n = _db.cppsplit_n;
+    if (n > 0) {
+        n -= 1;
+        cppsplit_qFind(u64(n)).~FCppsplit();
+        _db.cppsplit_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.cppsplit.InputMaybe
+static bool abt_md::cppsplit_InputMaybe(dmmeta::Cppsplit &elem) {
+    bool retval = true;
+    retval = cppsplit_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- abt_md.FDb.cppsplit.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool abt_md::cppsplit_XrefMaybe(abt_md::FCppsplit &row) {
+    bool retval = true;
+    (void)row;
+    abt_md::FNs* p_ns = abt_md::ind_ns_Find(ns_Get(row));
+    if (UNLIKELY(!p_ns)) {
+        algo_lib::ResetErrtext() << "abt_md.bad_xref  index:abt_md.FDb.ind_ns" << Keyval("key", ns_Get(row));
+        return false;
+    }
+    // insert cppsplit into index c_cppsplit
+    if (true) { // user-defined insert condition
+        c_cppsplit_Insert(*p_ns, row);
+    }
+    return retval;
+}
+
 // --- abt_md.FDb.mdsection.Alloc
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -10035,6 +10190,17 @@ void abt_md::FDb_Init() {
         FatalErrorExit("out of memory"); // (abt_md.FDb.ind_metric_name)
     }
     memset(_db.ind_metric_name_buckets_elems, 0, sizeof(abt_md::FMetricName*)*_db.ind_metric_name_buckets_n); // (abt_md.FDb.ind_metric_name)
+    // initialize LAry cppsplit (abt_md.FDb.cppsplit)
+    _db.cppsplit_n = 0;
+    memset(_db.cppsplit_lary, 0, sizeof(_db.cppsplit_lary)); // zero out all level pointers
+    abt_md::FCppsplit* cppsplit_first = (abt_md::FCppsplit*)algo_lib::malloc_AllocMem(sizeof(abt_md::FCppsplit) * (u64(1)<<4));
+    if (!cppsplit_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.cppsplit_lary[i]  = cppsplit_first;
+        cppsplit_first    += 1ULL<<i;
+    }
     _db.mdsection_n = 0; // mdsection: initialize count
     _db.zd_cmdpage_head = NULL; // (abt_md.FDb.zd_cmdpage)
     _db.zd_cmdpage_n = 0; // (abt_md.FDb.zd_cmdpage)
@@ -10051,6 +10217,9 @@ void abt_md::FDb_Uninit() {
     ind_human_text_Cascdel(); // dmmeta.cascdel:abt_md.FDb.ind_human_text
 
     // abt_md.FDb.mdsection.Uninit (Inlary)  //
+    // skip destruction in global scope
+
+    // abt_md.FDb.cppsplit.Uninit (Lary)  //
     // skip destruction in global scope
 
     // abt_md.FDb.ind_metric_name.Uninit (Thash)  //
@@ -11098,6 +11267,66 @@ void abt_md::c_dispatch_Reserve(abt_md::FNs& parent, u64 n) {
     }
 }
 
+// --- abt_md.FNs.c_cppsplit.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void abt_md::c_cppsplit_Insert(abt_md::FNs& parent, abt_md::FCppsplit& row) {
+    if (!row.ns_c_cppsplit_in_ary) {
+        c_cppsplit_Reserve(parent, 1);
+        u64 n  = parent.c_cppsplit_n++;
+        parent.c_cppsplit_elems[n] = &row;
+        row.ns_c_cppsplit_in_ary = true;
+    }
+}
+
+// --- abt_md.FNs.c_cppsplit.InsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+bool abt_md::c_cppsplit_InsertMaybe(abt_md::FNs& parent, abt_md::FCppsplit& row) {
+    bool retval = !ns_c_cppsplit_InAryQ(row);
+    c_cppsplit_Insert(parent,row); // check is performed in _Insert again
+    return retval;
+}
+
+// --- abt_md.FNs.c_cppsplit.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void abt_md::c_cppsplit_Remove(abt_md::FNs& parent, abt_md::FCppsplit& row) {
+    i64 n = parent.c_cppsplit_n;
+    if (bool_Update(row.ns_c_cppsplit_in_ary,false)) {
+        abt_md::FCppsplit* *elems = parent.c_cppsplit_elems;
+        // search backward, so that most recently added element is found first.
+        // if found, shift array.
+        for (i64 i = n-1; i>=0; i--) {
+            abt_md::FCppsplit* elem = elems[i]; // fetch element
+            if (elem == &row) {
+                i64 j = i + 1;
+                size_t nbytes = sizeof(abt_md::FCppsplit*) * (n - j);
+                memmove(elems + i, elems + j, nbytes);
+                parent.c_cppsplit_n = n - 1;
+                break;
+            }
+        }
+    }
+}
+
+// --- abt_md.FNs.c_cppsplit.Reserve
+// Reserve space in index for N more elements;
+void abt_md::c_cppsplit_Reserve(abt_md::FNs& parent, u64 n) {
+    u64 old_max = parent.c_cppsplit_max;
+    if (UNLIKELY(parent.c_cppsplit_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_cppsplit_n + n), 4);
+        u64 old_size = old_max * sizeof(abt_md::FCppsplit*);
+        u64 new_size = new_max * sizeof(abt_md::FCppsplit*);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.c_cppsplit_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("abt_md.out_of_memory  field:abt_md.FNs.c_cppsplit");
+        }
+        parent.c_cppsplit_elems = (abt_md::FCppsplit**)new_mem;
+        parent.c_cppsplit_max = new_max;
+    }
+}
+
 // --- abt_md.FNs.zd_finput.Insert
 // Insert row into linked list. If row is already in linked list, do nothing.
 void abt_md::zd_finput_Insert(abt_md::FNs& parent, abt_md::FFinput& row) {
@@ -11205,6 +11434,9 @@ void abt_md::FNs_Init(abt_md::FNs& parent) {
     parent.c_dispatch_elems = NULL; // (abt_md.FNs.c_dispatch)
     parent.c_dispatch_n = 0; // (abt_md.FNs.c_dispatch)
     parent.c_dispatch_max = 0; // (abt_md.FNs.c_dispatch)
+    parent.c_cppsplit_elems = NULL; // (abt_md.FNs.c_cppsplit)
+    parent.c_cppsplit_n = 0; // (abt_md.FNs.c_cppsplit)
+    parent.c_cppsplit_max = 0; // (abt_md.FNs.c_cppsplit)
     parent.zd_finput_head = NULL; // (abt_md.FNs.zd_finput)
     parent.zd_finput_n = 0; // (abt_md.FNs.zd_finput)
     parent.zd_finput_tail = NULL; // (abt_md.FNs.zd_finput)
@@ -11215,6 +11447,9 @@ void abt_md::FNs_Init(abt_md::FNs& parent) {
 // --- abt_md.FNs..Uninit
 void abt_md::FNs_Uninit(abt_md::FNs& parent) {
     ind_ns_Remove(parent); // remove ns from index ind_ns
+
+    // abt_md.FNs.c_cppsplit.Uninit (Ptrary)  //Split points of the namespace's .cpp text
+    algo_lib::malloc_FreeMem(parent.c_cppsplit_elems, sizeof(abt_md::FCppsplit*)*parent.c_cppsplit_max); // (abt_md.FNs.c_cppsplit)
 
     // abt_md.FNs.c_dispatch.Uninit (Ptrary)  //
     algo_lib::malloc_FreeMem(parent.c_dispatch_elems, sizeof(abt_md::FDispatch*)*parent.c_dispatch_max); // (abt_md.FNs.c_dispatch)
@@ -11908,6 +12143,7 @@ const char* abt_md::value_ToCstr(const abt_md::TableId& parent) {
         case abt_md_TableId_x2db_Cmd       : ret = "x2db.Cmd";  break;
         case abt_md_TableId_x2db_Cmdsample : ret = "x2db.Cmdsample";  break;
         case abt_md_TableId_atfdb_Comptest : ret = "atfdb.Comptest";  break;
+        case abt_md_TableId_dmmeta_Cppsplit: ret = "dmmeta.Cppsplit";  break;
         case abt_md_TableId_dmmeta_Cstr    : ret = "dmmeta.Cstr";  break;
         case abt_md_TableId_x2db_Ctlctype  : ret = "x2db.Ctlctype";  break;
         case abt_md_TableId_dmmeta_Ctype   : ret = "dmmeta.Ctype";  break;
@@ -12197,12 +12433,20 @@ bool abt_md::value_SetStrptrMaybe(abt_md::TableId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"pstream",7)==0) { value_SetEnum(parent,abt_md_TableId_dev_pkgupstream); ret = true; break; }
                     break;
                 }
+                case LE_STR8('d','m','m','e','t','a','.','C'): {
+                    if (memcmp(rhs.elems+8,"ppsplit",7)==0) { value_SetEnum(parent,abt_md_TableId_dmmeta_Cppsplit); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('d','m','m','e','t','a','.','D'): {
                     if (memcmp(rhs.elems+8,"ispatch",7)==0) { value_SetEnum(parent,abt_md_TableId_dmmeta_Dispatch); ret = true; break; }
                     break;
                 }
                 case LE_STR8('d','m','m','e','t','a','.','S'): {
                     if (memcmp(rhs.elems+8,"simfile",7)==0) { value_SetEnum(parent,abt_md_TableId_dmmeta_Ssimfile); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('d','m','m','e','t','a','.','c'): {
+                    if (memcmp(rhs.elems+8,"ppsplit",7)==0) { value_SetEnum(parent,abt_md_TableId_dmmeta_cppsplit); ret = true; break; }
                     break;
                 }
                 case LE_STR8('d','m','m','e','t','a','.','d'): {
@@ -12324,6 +12568,7 @@ int main(int argc, char **argv) {
         algo_lib::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_prot::FDb_Init();
         abt_md::FDb_Init();
         algo_lib::_db.argc = argc;
         algo_lib::_db.argv = argv;
@@ -12340,6 +12585,7 @@ int main(int argc, char **argv) {
     }
     try {
         abt_md::FDb_Uninit();
+        lib_prot::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();

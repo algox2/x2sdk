@@ -45,8 +45,8 @@ static void CsvPrint(algo::aryptr<cstring> in, cstring &out) {
 }
 
 static void HandleLine(strptr line, int lineno) {
-    ssim2csv::name_RemoveAll();
-    ssim2csv::value_RemoveAll();
+    ary_RemoveAll(ssim2csv::_db.name);
+    ary_RemoveAll(ssim2csv::_db.value);
 
     ssim2csv::FFlatten &flatten = ssim2csv::flatten_Alloc();
     flatten.in = line;
@@ -62,8 +62,8 @@ static void HandleLine(strptr line, int lineno) {
             if (ch_N(fl.prefix)) name << ".";
             name << attr.name;
             if (!ssim2csv::ind_expand_Find(name)) {
-                ssim2csv::name_Alloc() << name;
-                ssim2csv::value_Alloc() << attr.value;
+                ary_Alloc(ssim2csv::_db.name) << name;
+                ary_Alloc(ssim2csv::_db.value) << attr.value;
             } else {
                 ssim2csv::FFlatten &newfl = ssim2csv::flatten_Alloc();
                 newfl.in = attr.value;
@@ -71,15 +71,15 @@ static void HandleLine(strptr line, int lineno) {
             }
         }ind_end;
     }
-    if (ssim2csv::value_N() > 0) {
+    if (ary_N(ssim2csv::_db.value) > 0) {
         tempstr out_name;
         tempstr out_value;
-        CsvPrint(RestFrom(ssim2csv::name_Getary(),1),out_name);
-        CsvPrint(RestFrom(ssim2csv::value_Getary(),1),out_value);
-        ssim2csv::FOutfile &outfile = ssim2csv::ind_outfile_GetOrCreate(ssim2csv::value_qFind(0));
+        CsvPrint(RestFrom(ary_Getary(ssim2csv::_db.name),1),out_name);
+        CsvPrint(RestFrom(ary_Getary(ssim2csv::_db.value),1),out_value);
+        ssim2csv::FOutfile &outfile = ssim2csv::ind_outfile_GetOrCreate(ary_qFind(ssim2csv::_db.value, 0));
         if (!ValidQ(outfile.fildes.fd)) {
             tempstr fname;
-            fname << ssim2csv::value_qFind(0) << ".csv";
+            fname << ary_qFind(ssim2csv::_db.value, 0) << ".csv";
             prerr("open "<<fname);
             outfile.header = out_name;
             outfile.fildes.fd = OpenWrite(fname);

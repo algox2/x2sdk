@@ -351,6 +351,8 @@ namespace atf_ci { // update-hdr
     // that holds part of this one.
     // A deny pattern refuses the files it matches, whatever else matches them.  A
     // pattern has no negation, so test/%.sh with deny:Y states "no .sh" among test/%.
+    // A tracked source under cpp/ needs a dev.targsrc row: a .cpp no target compiles, such as
+    // the file of a dmmeta.cppsplit row without its row, fails the link of its users.
     // void citest_gitfile(); // atfdb.citest:gitfile
     // void citest_scanreadme(); // atfdb.citest:scanreadme
     // void citest_quickreadme(); // atfdb.citest:quickreadme

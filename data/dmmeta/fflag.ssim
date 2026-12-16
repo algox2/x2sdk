@@ -1,2 +1,3 @@
 dmmeta.fflag  field:algo_lib.Cmdline.debug  cumulative:Y  emptyval:'"1"'  comment:""
 dmmeta.fflag  field:algo_lib.Cmdline.verbose  cumulative:Y  emptyval:'"1"'  comment:""
+dmmeta.fflag  field:command.x2cfg.gw  cumulative:N  emptyval:'"0"'  comment:"A bare -gw names x2 gateway 0 of node 0"

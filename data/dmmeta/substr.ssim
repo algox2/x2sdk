@@ -114,6 +114,8 @@ dmmeta.substr  field:dmmeta.Cafter.after  expr:/RR  srcfield:dmmeta.Cafter.cafte
 dmmeta.substr  field:dmmeta.Cafter.ctype  expr:/RL  srcfield:dmmeta.Cafter.cafter
 dmmeta.substr  field:dmmeta.Cfmt.ctype  expr:.RL  srcfield:dmmeta.Cfmt.cfmt
 dmmeta.substr  field:dmmeta.Cfmt.strfmt  expr:.RR  srcfield:dmmeta.Cfmt.cfmt
+dmmeta.substr  field:dmmeta.Cppsplit.ns  expr:.RL  srcfield:dmmeta.Cppsplit.cppsplit
+dmmeta.substr  field:dmmeta.Cppsplit.prefix  expr:.RR  srcfield:dmmeta.Cppsplit.cppsplit
 dmmeta.substr  field:dmmeta.Ctype.name  expr:.RR  srcfield:dmmeta.Ctype.ctype
 dmmeta.substr  field:dmmeta.Ctype.ns  expr:.RL  srcfield:dmmeta.Ctype.ctype
 dmmeta.substr  field:dmmeta.Ctypelang.ctype  expr:/RL  srcfield:dmmeta.Ctypelang.ctypelang
@@ -217,6 +219,7 @@ dmmeta.substr  field:ssim2mysql.FColumn.ssimfile  expr:.RL  srcfield:ssim2mysql.
 dmmeta.substr  field:x2db.Alarm.code  expr:@LL  srcfield:x2db.Alarm.alarm
 dmmeta.substr  field:x2db.Alarm.object  expr:@LR  srcfield:x2db.Alarm.alarm
 dmmeta.substr  field:x2db.Alarm.objinst  expr:.LR  srcfield:x2db.Alarm.object
+dmmeta.substr  field:x2db.Alarm.objlocal  expr:.LR  srcfield:x2db.Alarm.objinst
 dmmeta.substr  field:x2db.Alarm.objprefix  expr:.LL  srcfield:x2db.Alarm.objinst
 dmmeta.substr  field:x2db.Alarm.objtype  expr:.LL  srcfield:x2db.Alarm.object
 dmmeta.substr  field:x2db.Apimethod.cmd  expr:.LR.LL  srcfield:x2db.Apimethod.apimethod

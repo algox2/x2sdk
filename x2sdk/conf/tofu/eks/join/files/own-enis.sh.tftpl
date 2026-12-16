@@ -1,0 +1,10 @@
+%{ if length(own_enis) > 0 ~}
+# The ENIs no x2 pod takes are the OS's: networkd runs DHCP on each, also on one that
+# attaches after this boot, with its routes in a table of its own and a rule from its
+# address, so an answer to the ENI's public address (ssh to ctrl's EIP) leaves by that ENI
+# and the primary interface keeps the main table.
+%{ for i, e in own_enis ~}
+printf '[Match]\nPermanentMACAddress=%s\n\n[Network]\nDHCP=ipv4\n\n[DHCPv4]\nRouteTable=%s\n\n[RoutingPolicyRule]\nFrom=%s/32\nTable=%s\n' ${e.mac} ${101 + i} ${e.address} ${101 + i} > /etc/systemd/network/05-x2-own${i + 1}.network
+%{ endfor ~}
+networkctl reload
+%{ endif ~}

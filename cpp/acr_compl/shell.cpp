@@ -43,7 +43,7 @@ bool acr_compl::Main_SplitLineToArgv() {
                 if (!paren_level) {
                     strptr word = RestFrom(FirstN(buf,ind),word_start);
                     if (!need_arg) {
-                        word_Alloc() = word;
+                        ary_Alloc(acr_compl::_db.word) = word;
                     } else {
                         need_arg = !ch_N(word);
                     }
@@ -162,7 +162,7 @@ bool acr_compl::Main_SplitLineToArgv() {
     prcat(debug,"atf_compl.parse_word" << Keyval("need_arg",need_arg) << Keyval("state",state));
     bool ok = !need_arg && state !=redir;
     if (ok) {
-        word_Alloc() = RestFrom(FirstN(buf,ind),word_start);
+        ary_Alloc(acr_compl::_db.word) = RestFrom(FirstN(buf,ind),word_start);
     }
     return ok;
 }

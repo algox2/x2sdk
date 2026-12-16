@@ -284,7 +284,8 @@ check_pg() {
 # cluster is ready, and -temp starts its instance that way.  This check fetches
 # the page and looks for its title, for up to a minute, since the console starts
 # after the cluster.  A console that never answers is most often one x2sup
-# could not start; its reason is in the supervisor's log.
+# could not start, or whose nginx refused to start; the first reason the
+# supervisor's log gives goes into the row.
 check_ui() {
     local url got why i
     url=http://127.0.0.1:${X2UI_PORT:-3000}/
@@ -299,7 +300,7 @@ check_ui() {
         if echo "$got" | grep -q "<title>x2ui</title>"; then
             report ui "$url" Y "x2ui served the console page"
         else
-            why=$(grep -h "reaper_namespace\|userproc_exit" "${X2INITDIR:-/dev/null}.log" 2>/dev/null | head -1 | tr -d '"')
+            why=$(grep -h "reaper_namespace\|userproc_exit\|x2sup.ui_fail\|\[emerg\]" "${X2INITDIR:-/dev/null}.log" 2>/dev/null | head -1 | tr -d '"')
             report ui "$url" N "no console page${why:+; x2sup: $why}"
         fi
     fi

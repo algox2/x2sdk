@@ -1,0 +1,44 @@
+# Copy the instance of a cluster that kubex2 runs on EKS to this machine, where
+# bench.yml, x2cli and x2bench read it, as deploy.yml leaves it on the ssh target.
+#
+#   ansible-playbook eks-instance.yml -e cluster=aws-amd64-4p -e bench=aws-amd64-4p-pub
+#
+# kubex2 made the cluster's genesis in its pod and keeps the instance, with its
+# tokens and topo.ssim, as instance.tgz in the Secret <cluster>-genesis of the
+# namespace x2.  kubectl reads the Secret with the kubeconfig that the EKS
+# root's kubeconfig_command wrote.  The OpenTofu output of the EKS root,
+# written with
+#   tofu -chdir=x2sdk/conf/tofu/eks output -json > temp/deploy/<cluster>.tf.json
+# gives each machine's public address.
+#
+# 1. Unpack instance.tgz into the instance directory, temp/deploy/<cluster>.
+# 2. Write known_hosts and the rows x2tune reads (instance.yml).
+
+- name: Copy the instance that kubex2 made
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars.yml]
+  tasks:
+    - name: Read the deploy's files
+      ansible.builtin.include_tasks: inventory.yml
+
+    - name: Make the instance directory
+      ansible.builtin.file:
+        path: "{{ instdir }}"
+        state: directory
+        mode: "0700"
+
+    # The Secret holds root's token, so it reaches the instance directory
+    # through a pipe and never a file or a log.
+    - name: Unpack the instance from the Secret {{ cluster }}-genesis
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail;
+          kubectl -n x2 get secret {{ cluster | quote }}-genesis -o jsonpath='{.data.instance\.tgz}'
+          | base64 -d | tar -xz -C {{ instdir | quote }}
+        executable: /bin/bash
+      changed_when: true
+
+    - name: Write the cluster's known_hosts and the rows that x2tune reads
+      ansible.builtin.include_tasks: instance.yml

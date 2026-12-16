@@ -195,6 +195,7 @@ const char* x2cmd::value_ToCstr(const x2cmd::FieldId& parent) {
         case x2cmd_FieldId_max_fire        : ret = "max_fire";  break;
         case x2cmd_FieldId_every           : ret = "every";  break;
         case x2cmd_FieldId_periodsec       : ret = "periodsec";  break;
+        case x2cmd_FieldId_forsec          : ret = "forsec";  break;
         case x2cmd_FieldId_when            : ret = "when";  break;
         case x2cmd_FieldId_faultpt         : ret = "faultpt";  break;
         case x2cmd_FieldId_mc              : ret = "mc";  break;
@@ -745,6 +746,9 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR6('f','i','l','t','e','r'): {
                     value_SetEnum(parent,x2cmd_FieldId_filter); ret = true; break;
+                }
+                case LE_STR6('f','o','r','s','e','c'): {
+                    value_SetEnum(parent,x2cmd_FieldId_forsec); ret = true; break;
                 }
                 case LE_STR6('i','s','s','u','e','r'): {
                     value_SetEnum(parent,x2cmd_FieldId_issuer); ret = true; break;
@@ -6615,6 +6619,7 @@ const char *x2cmd::fault_help = "fault: Make one IO call site misbehave on purpo
 "    -max_fire   int     0     (with -create) Firings per object before the fault goes dormant; 0 = no limit\n"
 "    -every      int     1     (with -create) Fire on every Nth matching event\n"
 "    -periodsec  double  0     (with -create) Re-arm and fire again every this many seconds; 0 = never\n"
+"    -forsec     double  0     (with -create) Stop firing this many seconds after the row applies; 0 = no limit\n"
 "    -when       string  \"\"    (with -create) Tuple of attr:regx pairs the event must match\n"
 "    -comment    string  \"\"    (with -create) Why the fault stands\n"
 "    -faultpt                  Show the fault points, their actions, and whether this build admits each\n";
@@ -6705,6 +6710,9 @@ bool x2cmd::fault_ReadFieldMaybe(x2cmd::fault& parent, algo::strptr field, algo:
         case x2cmd_FieldId_periodsec: {
             retval = double_ReadStrptrMaybe(parent.periodsec, strval);
         } break;
+        case x2cmd_FieldId_forsec: {
+            retval = double_ReadStrptrMaybe(parent.forsec, strval);
+        } break;
         case x2cmd_FieldId_when: {
             retval = algo::cstring_ReadStrptrMaybe(parent.when, strval);
         } break;
@@ -6748,6 +6756,7 @@ void x2cmd::fault_Init(x2cmd::fault& parent) {
     parent.max_fire = u32(0);
     parent.every = u32(1);
     parent.periodsec = double(0);
+    parent.forsec = double(0);
     parent.when = algo::strptr("");
     parent.comment = algo::strptr("");
     parent.faultpt = bool(false);
@@ -6888,6 +6897,12 @@ void x2cmd::fault_PrintArgv(x2cmd::fault& row, algo::cstring& str) {
         str << " -periodsec:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.forsec == 0)) {
+        ch_RemoveAll(temp);
+        double_Print(row.forsec, temp);
+        str << " -forsec:";
+        strptr_PrintBash(temp,str);
+    }
     if (!(row.when == "")) {
         ch_RemoveAll(temp);
         cstring_Print(row.when, temp);
@@ -7004,6 +7019,11 @@ void x2cmd::fault_ToArgv(x2cmd::fault& row, algo::StringAry& args) {
         double_Print(row.periodsec, temp);
         ary_Alloc(args) << "-periodsec:" << temp;
     }
+    if (!(row.forsec == 0)) {
+        ch_RemoveAll(temp);
+        double_Print(row.forsec, temp);
+        ary_Alloc(args) << "-forsec:" << temp;
+    }
     if (!(row.when == "")) {
         ch_RemoveAll(temp);
         cstring_Print(row.when, temp);
@@ -7081,6 +7101,9 @@ void x2cmd::fault_Print(x2cmd::fault& row, algo::cstring& str) {
 
     double_Print(row.periodsec, temp);
     PrintAttrSpaceReset(str,"periodsec", temp);
+
+    double_Print(row.forsec, temp);
+    PrintAttrSpaceReset(str,"forsec", temp);
 
     algo::cstring_Print(row.when, temp);
     PrintAttrSpaceReset(str,"when", temp);
@@ -7190,6 +7213,9 @@ i32 x2cmd::fault_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_a
             *out_anon = false;
         } break;
         case x2cmd_FieldId_periodsec: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_forsec: { //
             *out_anon = false;
         } break;
         case x2cmd_FieldId_when: { //
@@ -26219,9 +26245,10 @@ bool x2cmd::CmdOpt(algo::strptr cmd, i32 idx, x2cmd::FieldId& out_field, algo::s
             case 14: out_field = x2cmd_FieldId_max_fire; out_argvtype = "int"; out_comment = "(with -create) Firings per object before the fault goes dormant; 0 = no limit"; break;
             case 15: out_field = x2cmd_FieldId_every; out_argvtype = "int"; out_comment = "(with -create) Fire on every Nth matching event"; break;
             case 16: out_field = x2cmd_FieldId_periodsec; out_argvtype = "double"; out_comment = "(with -create) Re-arm and fire again every this many seconds; 0 = never"; break;
-            case 17: out_field = x2cmd_FieldId_when; out_argvtype = "string"; out_comment = "(with -create) Tuple of attr:regx pairs the event must match"; break;
-            case 18: out_field = x2cmd_FieldId_comment; out_argvtype = "string"; out_comment = "(with -create) Why the fault stands"; break;
-            case 19: out_field = x2cmd_FieldId_faultpt; out_argvtype = ""; out_comment = "Show the fault points, their actions, and whether this build admits each"; break;
+            case 17: out_field = x2cmd_FieldId_forsec; out_argvtype = "double"; out_comment = "(with -create) Stop firing this many seconds after the row applies; 0 = no limit"; break;
+            case 18: out_field = x2cmd_FieldId_when; out_argvtype = "string"; out_comment = "(with -create) Tuple of attr:regx pairs the event must match"; break;
+            case 19: out_field = x2cmd_FieldId_comment; out_argvtype = "string"; out_comment = "(with -create) Why the fault stands"; break;
+            case 20: out_field = x2cmd_FieldId_faultpt; out_argvtype = ""; out_comment = "Show the fault points, their actions, and whether this build admits each"; break;
             default: retval = false; break;
         }
     } else if (cmd == "grp") {

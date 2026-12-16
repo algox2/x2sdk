@@ -430,9 +430,9 @@ static void ApmBuildShow(strptr run, int status, strptr source, strptr commit) {
 // Build package pkg from a commit other than HEAD with apm -build -ref, and from the tree
 // as it stands without -ref, and check that each build holds its own source:
 // 1. Stand up the tree of package pkg (ApmPkgTree), give pkg the stubs bin/amc,
-//    bin/update-hdr, bin/abt_md and bin/ai that the regenerate and build stages run in
-//    the build repository, and a stub bin/abt that logs its directory and arguments to
-//    temp/abt.log, and make the tree a git repository.
+//    bin/update-hdr, bin/atf_ci, bin/abt_md and bin/ai that the regenerate and build
+//    stages run in the build repository, and a stub bin/abt that logs its directory and
+//    arguments to temp/abt.log, and make the tree a git repository.
 // 2. Commit txt/pkg/README.md as "one", then as "two", then write "three" and leave it
 //    uncommitted.
 // 3. Run apm pkg -build -ref:HEAD~1.  Check that it exits 0, that the build repository
@@ -452,9 +452,10 @@ void atf_comp::comptest_apm_BuildRef() {
     ApmRunX("chmod +x bin/stub bin/ai bin/abt");
     ApmRunX("ln -s stub bin/amc");
     ApmRunX("ln -s stub bin/update-hdr");
+    ApmRunX("ln -s stub bin/atf_ci");
     ApmRunX("ln -s stub bin/abt_md");
     tempstr gitfile(algo::FileToString(atf_comp::TempPath("data/dev/gitfile.ssim"), algo::FileFlags()));
-    strptr bin_list = "abt abt_md acr acr_dm ai amc apm stub update-gitfile update-hdr";
+    strptr bin_list = "abt abt_md acr acr_dm ai amc apm atf_ci stub update-gitfile update-hdr";
     ind_beg(algo::Word_curs, bin, bin_list) {
         gitfile << "dev.gitfile  gitfile:bin/" << bin << "\n";
     }ind_end;

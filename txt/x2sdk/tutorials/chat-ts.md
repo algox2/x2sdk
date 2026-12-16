@@ -1,5 +1,9 @@
-## Tutorial: a chat room in TypeScript
-<a href="#tutorial-a-chat-room-in-typescript"></a>
+---
+order: 15
+---
+
+## A chat room in TypeScript
+<a href="#a-chat-room-in-typescript"></a>
 
 In [Tutorial 2](/txt/x2sdk/tutorials/tut02.md) you made a stream and wrote and
 read it from the shell.  This tutorial uses one stream as a chat room, from a

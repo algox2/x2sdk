@@ -120,6 +120,8 @@ const char* report::value_ToCstr(const report::FieldId& parent) {
         case report_FieldId_n_unit         : ret = "n_unit";  break;
         case report_FieldId_n_record       : ret = "n_record";  break;
         case report_FieldId_n_byte         : ret = "n_byte";  break;
+        case report_FieldId_answer_code    : ret = "answer_code";  break;
+        case report_FieldId_n_answer_byte  : ret = "n_answer_byte";  break;
         case report_FieldId_ok_sec         : ret = "ok_sec";  break;
         case report_FieldId_span_sec       : ret = "span_sec";  break;
         case report_FieldId_lat_p50_ms     : ret = "lat_p50_ms";  break;
@@ -170,6 +172,13 @@ const char* report::value_ToCstr(const report::FieldId& parent) {
         case report_FieldId_npub           : ret = "npub";  break;
         case report_FieldId_nsub           : ret = "nsub";  break;
         case report_FieldId_nworker        : ret = "nworker";  break;
+        case report_FieldId_node           : ret = "node";  break;
+        case report_FieldId_state          : ret = "state";  break;
+        case report_FieldId_healthy        : ret = "healthy";  break;
+        case report_FieldId_ngw            : ret = "ngw";  break;
+        case report_FieldId_nanswer        : ret = "nanswer";  break;
+        case report_FieldId_nnode          : ret = "nnode";  break;
+        case report_FieldId_nup            : ret = "nup";  break;
         case report_FieldId_id             : ret = "id";  break;
         case report_FieldId_stream         : ret = "stream";  break;
         case report_FieldId_msg_sec        : ret = "msg_sec";  break;
@@ -251,6 +260,12 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR3('l','o','c'): {
                     value_SetEnum(parent,report_FieldId_loc); ret = true; break;
                 }
+                case LE_STR3('n','g','w'): {
+                    value_SetEnum(parent,report_FieldId_ngw); ret = true; break;
+                }
+                case LE_STR3('n','u','p'): {
+                    value_SetEnum(parent,report_FieldId_nup); ret = true; break;
+                }
                 case LE_STR3('s','e','q'): {
                     value_SetEnum(parent,report_FieldId_seq); ret = true; break;
                 }
@@ -282,6 +297,9 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR4('n','m','s','g'): {
                     value_SetEnum(parent,report_FieldId_nmsg); ret = true; break;
+                }
+                case LE_STR4('n','o','d','e'): {
+                    value_SetEnum(parent,report_FieldId_node); ret = true; break;
                 }
                 case LE_STR4('n','p','u','b'): {
                     value_SetEnum(parent,report_FieldId_npub); ret = true; break;
@@ -341,6 +359,12 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR5('n','_','m','s','g'): {
                     value_SetEnum(parent,report_FieldId_n_msg); ret = true; break;
+                }
+                case LE_STR5('n','n','o','d','e'): {
+                    value_SetEnum(parent,report_FieldId_nnode); ret = true; break;
+                }
+                case LE_STR5('s','t','a','t','e'): {
+                    value_SetEnum(parent,report_FieldId_state); ret = true; break;
                 }
                 case LE_STR5('v','a','l','u','e'): {
                     value_SetEnum(parent,report_FieldId_value); ret = true; break;
@@ -421,6 +445,9 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR7('e','l','e','c','t','e','d'): {
                     value_SetEnum(parent,report_FieldId_elected); ret = true; break;
                 }
+                case LE_STR7('h','e','a','l','t','h','y'): {
+                    value_SetEnum(parent,report_FieldId_healthy); ret = true; break;
+                }
                 case LE_STR7('h','i','t','r','a','t','e'): {
                     value_SetEnum(parent,report_FieldId_hitrate); ret = true; break;
                 }
@@ -435,6 +462,9 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR7('n','_','s','t','a','r','t'): {
                     value_SetEnum(parent,report_FieldId_n_start); ret = true; break;
+                }
+                case LE_STR7('n','a','n','s','w','e','r'): {
+                    value_SetEnum(parent,report_FieldId_nanswer); ret = true; break;
                 }
                 case LE_STR7('n','w','o','r','k','e','r'): {
                     value_SetEnum(parent,report_FieldId_nworker); ret = true; break;
@@ -709,6 +739,10 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
         }
         case 11: {
             switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('a','n','s','w','e','r','_','c'): {
+                    if (memcmp(rhs.elems+8,"ode",3)==0) { value_SetEnum(parent,report_FieldId_answer_code); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('c','a','c','h','e','d','_','f'): {
                     if (memcmp(rhs.elems+8,"ile",3)==0) { value_SetEnum(parent,report_FieldId_cached_file); ret = true; break; }
                     break;
@@ -789,6 +823,10 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
             switch (algo::ReadLE64(rhs.elems)) {
                 case LE_STR8('l','a','t','_','p','9','9','9'): {
                     if (memcmp(rhs.elems+8,"_usec",5)==0) { value_SetEnum(parent,report_FieldId_lat_p999_usec); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('n','_','a','n','s','w','e','r'): {
+                    if (memcmp(rhs.elems+8,"_byte",5)==0) { value_SetEnum(parent,report_FieldId_n_answer_byte); ret = true; break; }
                     break;
                 }
                 case LE_STR8('n','_','m','y','s','t','e','r'): {
@@ -1821,6 +1859,12 @@ bool report::otlptraf_ReadFieldMaybe(report::otlptraf& parent, algo::strptr fiel
         case report_FieldId_n_byte: {
             retval = u64_ReadStrptrMaybe(parent.n_byte, strval);
         } break;
+        case report_FieldId_answer_code: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.answer_code, strval);
+        } break;
+        case report_FieldId_n_answer_byte: {
+            retval = u64_ReadStrptrMaybe(parent.n_answer_byte, strval);
+        } break;
         case report_FieldId_ok_sec: {
             retval = double_ReadStrptrMaybe(parent.ok_sec, strval);
         } break;
@@ -1876,6 +1920,7 @@ void report::otlptraf_Init(report::otlptraf& parent) {
     parent.n_unit = u64(0);
     parent.n_record = u64(0);
     parent.n_byte = u64(0);
+    parent.n_answer_byte = u64(0);
     parent.ok_sec = double(0.0);
     parent.span_sec = double(0.0);
     parent.lat_p50_ms = double(0.0);
@@ -1928,6 +1973,12 @@ void report::otlptraf_Print(report::otlptraf& row, algo::cstring& str) {
 
     u64_Print(row.n_byte, temp);
     PrintAttrSpaceReset(str,"n_byte", temp);
+
+    algo::cstring_Print(row.answer_code, temp);
+    PrintAttrSpaceReset(str,"answer_code", temp);
+
+    u64_Print(row.n_answer_byte, temp);
+    PrintAttrSpaceReset(str,"n_answer_byte", temp);
 
     double_Print(row.ok_sec, temp);
     PrintAttrSpaceReset(str,"ok_sec", temp);
@@ -2665,6 +2716,183 @@ void report::x2bench_test_Print(report::x2bench_test& row, algo::cstring& str) {
 
     u32_Print(row.nworker, temp);
     PrintAttrSpaceReset(str,"nworker", temp);
+}
+
+// --- report.x2diag_gw..ReadFieldMaybe
+bool report::x2diag_gw_ReadFieldMaybe(report::x2diag_gw& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    report::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case report_FieldId_gw: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.gw, strval);
+        } break;
+        case report_FieldId_node: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.node, strval);
+        } break;
+        case report_FieldId_state: {
+            retval = algo::Smallstr20_ReadStrptrMaybe(parent.state, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- report.x2diag_gw..ReadStrptrMaybe
+// Read fields of report::x2diag_gw from an ascii string.
+// The format of the string is an ssim Tuple
+bool report::x2diag_gw_ReadStrptrMaybe(report::x2diag_gw &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "report.x2diag_gw");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && x2diag_gw_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- report.x2diag_gw..Print
+// print string representation of ROW to string STR
+// cfmt:report.x2diag_gw.String  printfmt:Tuple
+void report::x2diag_gw_Print(report::x2diag_gw& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "report.x2diag_gw";
+
+    algo::Smallstr50_Print(row.gw, temp);
+    PrintAttrSpaceReset(str,"gw", temp);
+
+    algo::Smallstr50_Print(row.node, temp);
+    PrintAttrSpaceReset(str,"node", temp);
+
+    algo::Smallstr20_Print(row.state, temp);
+    PrintAttrSpaceReset(str,"state", temp);
+}
+
+// --- report.x2diag_gwhealth..ReadFieldMaybe
+bool report::x2diag_gwhealth_ReadFieldMaybe(report::x2diag_gwhealth& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    report::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case report_FieldId_healthy: {
+            retval = bool_ReadStrptrMaybe(parent.healthy, strval);
+        } break;
+        case report_FieldId_ngw: {
+            retval = u32_ReadStrptrMaybe(parent.ngw, strval);
+        } break;
+        case report_FieldId_nanswer: {
+            retval = u32_ReadStrptrMaybe(parent.nanswer, strval);
+        } break;
+        case report_FieldId_nnode: {
+            retval = u32_ReadStrptrMaybe(parent.nnode, strval);
+        } break;
+        case report_FieldId_nup: {
+            retval = u32_ReadStrptrMaybe(parent.nup, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- report.x2diag_gwhealth..ReadStrptrMaybe
+// Read fields of report::x2diag_gwhealth from an ascii string.
+// The format of the string is an ssim Tuple
+bool report::x2diag_gwhealth_ReadStrptrMaybe(report::x2diag_gwhealth &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "report.x2diag_gwhealth");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && x2diag_gwhealth_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- report.x2diag_gwhealth..Print
+// print string representation of ROW to string STR
+// cfmt:report.x2diag_gwhealth.String  printfmt:Tuple
+void report::x2diag_gwhealth_Print(report::x2diag_gwhealth& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "report.x2diag_gwhealth";
+
+    bool_Print(row.healthy, temp);
+    PrintAttrSpaceReset(str,"healthy", temp);
+
+    u32_Print(row.ngw, temp);
+    PrintAttrSpaceReset(str,"ngw", temp);
+
+    u32_Print(row.nanswer, temp);
+    PrintAttrSpaceReset(str,"nanswer", temp);
+
+    u32_Print(row.nnode, temp);
+    PrintAttrSpaceReset(str,"nnode", temp);
+
+    u32_Print(row.nup, temp);
+    PrintAttrSpaceReset(str,"nup", temp);
+}
+
+// --- report.x2diag_node..ReadFieldMaybe
+bool report::x2diag_node_ReadFieldMaybe(report::x2diag_node& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    report::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case report_FieldId_node: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.node, strval);
+        } break;
+        case report_FieldId_state: {
+            retval = algo::Smallstr20_ReadStrptrMaybe(parent.state, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- report.x2diag_node..ReadStrptrMaybe
+// Read fields of report::x2diag_node from an ascii string.
+// The format of the string is an ssim Tuple
+bool report::x2diag_node_ReadStrptrMaybe(report::x2diag_node &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "report.x2diag_node");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && x2diag_node_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- report.x2diag_node..Print
+// print string representation of ROW to string STR
+// cfmt:report.x2diag_node.String  printfmt:Tuple
+void report::x2diag_node_Print(report::x2diag_node& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "report.x2diag_node";
+
+    algo::Smallstr50_Print(row.node, temp);
+    PrintAttrSpaceReset(str,"node", temp);
+
+    algo::Smallstr20_Print(row.state, temp);
+    PrintAttrSpaceReset(str,"state", temp);
 }
 
 // --- report.x2read..ReadFieldMaybe

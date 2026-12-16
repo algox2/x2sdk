@@ -21,7 +21,7 @@ variable "region" {
 }
 
 variable "az" {
-  description = "Availability zone of every machine, such as us-east-1b; empty takes the region's first"
+  description = "Availability zone of every machine of a file whose nodes name no zone, such as us-east-1b; the zone the file's nodes name wins; empty: the region's first"
   type        = string
   default     = ""
 }

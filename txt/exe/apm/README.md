@@ -342,9 +342,12 @@ apm openacr -publish -dest:github           # the same, then commit, push, reset
 `-build` proves that a package builds in a repository that starts empty.  For
 each selected package it creates a git repository under
 `temp/apm-build/<package>` and runs the stages of `-publish` there.  It
-builds the source's own `apm`, `acr`, `acr_dm`, `amc`, `src_ed`, `abt_md` and
-`acr_compl` with `abt` where they are out of date, pushes the projection,
-regenerates it with those tools, and builds it with `ai`.  So a build older
+builds the source's own `apm`, `acr`, `acr_dm`, `amc`, `src_ed`, `abt_md`,
+`acr_compl` and `atf_ci` with `abt` where they are out of date, pushes the projection,
+regenerates it with those tools, and builds it with `ai`.  The regeneration
+writes the package's own `bin/bootstrap` scripts (`atf_ci bootstrap`), since the
+package's targets can compile fewer sources than this tree's, as when another
+package carries a split file of a namespace (`dmmeta.cppsplit`).  So a build older
 than its source never writes the package's generated code, and on a built tree
 the first stage builds nothing.  A tool that does not build prints
 `apm.tools_fail` with the path of its build log.  A package that builds `abt_ts` also gets its

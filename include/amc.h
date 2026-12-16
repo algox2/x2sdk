@@ -1809,7 +1809,7 @@ namespace amc { // update-hdr
     // Write into OUT the include block that opens every .cpp file of NS: the hard-coded
     // include, then the headers of the namespaces the .cpp uses, then the endinclude pragma
     // (abt stops scanning for headers there).  A namespace split into several .cpp files
-    // (dmmeta.nscpp.ncpp) opens each of them with the same block.
+    // (dmmeta.cppsplit) opens each of them with the same block.
     void PrintCppInclude(amc::FNs &ns, cstring &out);
 
     // Emit #pragma once for all headers and inline headers, #includes for all cpp files, and include
@@ -2780,7 +2780,8 @@ namespace amc { // update-hdr
     //     (user-implemented function, prototype is in amc-generated header)
     // void gen_check_pbuf(); // amcdb.gen:check_pbuf
 
-    // Check that the variants of every oneof share one presence mask.  A oneof is a
+    // Check that the codec can tell an unset field from a set one where the wire cannot.
+    // The variants of every oneof share one presence mask.  A oneof is a
     // union: at most one variant may be set, and the encoder must write at most one.
     // With variants a and b and no mask, the encoder guards each field with the proto3
     // default test, so a record with both nonzero writes both field numbers and the peer
@@ -2788,9 +2789,13 @@ namespace amc { // update-hdr
     // sibling bits a store clears live on the mask it writes.
     // So the mutual exclusion lives in one mask: a store sets the variant's bit and
     // clears every sibling's bit on that mask, and the encoder's presence guard is true
-    // for at most one.  This runs after gen_pmask, which derives the mask's member set
-    // (a pmaskfld with no member rows takes every field of the ctype).
-    // void gen_check_pbufcase(); // amcdb.gen:check_pbufcase
+    // for at most one.
+    // A singular submessage is a pmask member, a oneof variant, or named by
+    // dmmeta.fpbufalways, which declares it always written (UnguardedSubmsgQ).
+    // This runs after gen_pmask, which derives the mask's member set (a pmaskfld with no
+    // member rows takes every field of the ctype); gen_check_pbuf runs before it, so
+    // the presence checks live here.
+    // void gen_check_pbufpresence(); // amcdb.gen:check_pbufpresence
 
     // Generate the protobuf codec of a cpbuf ctype: the encoder (write each fpbuf field
     // to a byte array, in field order, or in reverse field order for a dmmeta.cpbufrev message,
@@ -2835,6 +2840,18 @@ namespace amc { // update-hdr
     // Emit the by-name decoder of a protobuf namespace: decode bytes as the message a name
     // selects and print it as a tuple, the inverse of PbufEncodeTuple.
     // void tfunc_Ns_PbufDecodeTuple(); // amcdb.tfunc:Ns.PbufDecodeTuple
+
+    // Emit the decoder of one value of any protobuf type, by its descriptor.proto number: a
+    // length-delimited type into STR, unread; a real into D; any other scalar into I.
+    // void tfunc_Ns_PbtypeDecode(); // amcdb.tfunc:Ns.PbtypeDecode
+
+    // Emit the encoder of the JSON value of any protobuf scalar type, by its descriptor.proto
+    // number: the type's JSON form reads the value, and its codec writes it.
+    // void tfunc_Ns_PbtypeJsonEncode(); // amcdb.tfunc:Ns.PbtypeJsonEncode
+
+    // Emit the printer of a value of any protobuf scalar type as proto3 JSON, by its
+    // descriptor.proto number: the type's JSON form prints I or D as the type's C++ type.
+    // void tfunc_Ns_PbtypeText(); // amcdb.tfunc:Ns.PbtypeText
 
     // -------------------------------------------------------------------
     // cpp/amc/pmask.cpp -- Presence masks

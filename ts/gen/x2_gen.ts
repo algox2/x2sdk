@@ -2494,7 +2494,7 @@ export class MemberHb {
     member_id: MemberId; // ID of member
     flags: MemberFlags;
     next_seq: bigint; // Next seq for this member
-    beg: bigint; // Holder: oldest seq it holds, [beg,next_seq); a committer partition row: at least its applied floor
+    beg: bigint; // Holder: oldest seq it holds, [beg,next_seq); a committer's partition row: the floor its store applied
     size_bytes: bigint; // Size in bytes (optional)
     load: number; // Load of the member's owning proc: serve cursors on a receive proc, publish rate in K msg/s on a gateway
     bpdemand: number; // How hard this member asks publishers to be held, 0-255; 255 = withhold their credit until it advances
@@ -2572,7 +2572,7 @@ export interface MemberHbJson {
     member_id: MemberIdJson; // ID of member
     flags: MemberFlagsJson;
     next_seq: bigint; // Next seq for this member
-    beg: bigint; // Holder: oldest seq it holds, [beg,next_seq); a committer partition row: at least its applied floor
+    beg: bigint; // Holder: oldest seq it holds, [beg,next_seq); a committer's partition row: the floor its store applied
     size_bytes: bigint; // Size in bytes (optional)
     load: number; // Load of the member's owning proc: serve cursors on a receive proc, publish rate in K msg/s on a gateway
     bpdemand: number; // How hard this member asks publishers to be held, 0-255; 255 = withhold their credit until it advances

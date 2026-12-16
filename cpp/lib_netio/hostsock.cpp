@@ -18,9 +18,10 @@
 // Source: cpp/lib_netio/hostsock.cpp
 //
 // The host socket census: one lib_netio.FDb.hostsock row for each tcp and udp
-// socket on the host, whoever owns it, with its local port, address and state.
-// A supervisor reads the table to pick a free port range, and Bind reads it to
-// refuse a port that another socket listens on.
+// socket on the host, whoever owns it, with its local port, address and state, its
+// remote port, and the bytes in its send and receive queues.  A supervisor reads the
+// table to pick a free port range, Bind reads it to refuse a port that another socket
+// listens on, and a test reads the queues to know a peer has read what was sent.
 
 #include "include/algo.h"
 #include "include/lib_netio.h"
@@ -77,6 +78,9 @@ static void ReadPcblist(const char *mib, bool tcp) {
         hostsock.ipv6 = ipv6;
         hostsock.ipv4.ipv4 = ipv6 ? 0 : ntohl(xinp->inp_dependladdr.inp46_local.ia46_addr4.s_addr);
         hostsock.wild = ipv6 ? IN6_IS_ADDR_UNSPECIFIED(&xinp->inp_dependladdr.inp6_local) : hostsock.ipv4.ipv4 == 0;
+        hostsock.remport = ntohs(xinp->inp_fport);
+        hostsock.txqueue = u32(xinp->xi_socket.so_snd.sb_cc);
+        hostsock.rxqueue = u32(xinp->xi_socket.so_rcv.sb_cc);
         off = step >= reclen ? off + step : len;
     }
 }
@@ -102,15 +106,18 @@ static i64 ProcnetHex(algo::strptr hex) {
 // another shape adds no row, which covers the header and a truncated line.
 // The kernel prints a v4 address as the u32 in network order, so ntohl yields
 // the address on a host of either byte order.  A tcp state of 0A is LISTEN and
-// 06 is TIME_WAIT.
+// 06 is TIME_WAIT.  The remote address field has the local field's shape, and the queue
+// field is "<hex tx_queue>:<hex rx_queue>".
 static void ReadProcnet(algo::strptr path, bool tcp) {
     if (algo::FileQ(path)) {
         ind_beg(algo::FileLine_curs, line, path) {
             algo::StringIter it(line);
             algo::GetWordCharf(it);                        // sl
             algo::strptr local = algo::GetWordCharf(it);   // local_address
-            algo::GetWordCharf(it);                        // rem_address
+            algo::strptr rem = algo::GetWordCharf(it);     // rem_address
             algo::strptr st = algo::GetWordCharf(it);      // st
+            algo::strptr queue = algo::GetWordCharf(it);   // tx_queue:rx_queue
+            algo::strptr hexremport = algo::Pathcomp(rem, ":RR");
             algo::strptr host = algo::Pathcomp(local, ":RL");
             algo::strptr hexport = algo::Pathcomp(local, ":RR");
             i64 port = ch_N(hexport) == 4 ? ProcnetHex(hexport) : -1;
@@ -125,6 +132,9 @@ static void ReadProcnet(algo::strptr path, bool tcp) {
                 hostsock.ipv6 = ipv6;
                 hostsock.ipv4.ipv4 = ipv6 ? 0 : ntohl(u32(ipv4));
                 hostsock.wild = ipv6 ? host == "00000000000000000000000000000000" : hostsock.ipv4.ipv4 == 0;
+                hostsock.remport = u16(i64_Max(ch_N(hexremport) == 4 ? ProcnetHex(hexremport) : 0, 0));
+                hostsock.txqueue = u32(i64_Max(ProcnetHex(algo::Pathcomp(queue, ":LL")), 0));
+                hostsock.rxqueue = u32(i64_Max(ProcnetHex(algo::Pathcomp(queue, ":LR")), 0));
             }
         }ind_end;
     }

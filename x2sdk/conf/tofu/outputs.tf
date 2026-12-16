@@ -10,19 +10,14 @@
 
 output "machines" {
   description = "Each host and worker: its public address, the MAC of each interface, the EBS volume of each drive"
-  value = {
-    for name, m in local.machines : name => {
-      public_ip = aws_instance.machine[name].public_ip
-      mac = merge(
-        { ctrl = data.aws_network_interface.ctrl[name].mac_address },
-        { for key, i in local.machine_intf : i.net => aws_network_interface.data[key].mac_address if i.machine == name },
-      )
-      volume_id = { for key, d in local.host_drive : d.device => aws_ebs_volume.data[key].id if d.host == name }
-    }
-  }
+  value = { for name, h in module.hosts.hosts : name => {
+    public_ip = h.public_ip
+    mac       = h.mac
+    volume_id = h.volume_id
+  } }
 }
 
 output "console" {
   description = "The address of the x2ui console on each host under ui, for a browser"
-  value       = [for h in lookup(local.cfg, "ui", []) : "http://${aws_instance.machine[h].public_ip}:${var.ui_port}"]
+  value       = [for h in lookup(local.cfg, "ui", []) : "http://${module.hosts.hosts[h].public_ip}:${var.ui_port}"]
 }

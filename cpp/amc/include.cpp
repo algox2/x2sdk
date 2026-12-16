@@ -78,7 +78,7 @@ static void CollectParentns(amc::FNs &tgt, amc::FNs &parentns) {
 // Write into OUT the include block that opens every .cpp file of NS: the hard-coded
 // include, then the headers of the namespaces the .cpp uses, then the endinclude pragma
 // (abt stops scanning for headers there).  A namespace split into several .cpp files
-// (dmmeta.nscpp.ncpp) opens each of them with the same block.
+// (dmmeta.cppsplit) opens each of them with the same block.
 void amc::PrintCppInclude(amc::FNs &ns, cstring &out) {
     out << "#include \"include/algo.h\"  // hard-coded include\n";
     if (ch_N(ns.ns)) {

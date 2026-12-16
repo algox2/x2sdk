@@ -149,11 +149,13 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_syntax
     ,dmmeta_FieldId_set
     ,dmmeta_FieldId_cppkeyword
+    ,dmmeta_FieldId_cppsplit
+    ,dmmeta_FieldId_ns
+    ,dmmeta_FieldId_prefix
     ,dmmeta_FieldId_ctor
     ,dmmeta_FieldId_size
     ,dmmeta_FieldId_alignment
     ,dmmeta_FieldId_strequiv
-    ,dmmeta_FieldId_ns
     ,dmmeta_FieldId_ctypelang
     ,dmmeta_FieldId_lang
     ,dmmeta_FieldId_dispatch
@@ -228,7 +230,6 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_oneof
     ,dmmeta_FieldId_json
     ,dmmeta_FieldId_fprefix
-    ,dmmeta_FieldId_prefix
     ,dmmeta_FieldId_require
     ,dmmeta_FieldId_partial
     ,dmmeta_FieldId_regxtype
@@ -281,7 +282,6 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_heartbeat
     ,dmmeta_FieldId_nstype
     ,dmmeta_FieldId_license
-    ,dmmeta_FieldId_ncpp
     ,dmmeta_FieldId_nsinclude
     ,dmmeta_FieldId_sys
     ,dmmeta_FieldId_nslang
@@ -400,6 +400,8 @@ extern const char *  dmmeta_Ns_ns_js;              // js               fconst:dm
 extern const char *  dmmeta_Ns_ns_kafka;           // kafka            fconst:dmmeta.Ns.ns/kafka
 extern const char *  dmmeta_Ns_ns_kapicli;         // kapicli          fconst:dmmeta.Ns.ns/kapicli
 extern const char *  dmmeta_Ns_ns_kapidb;          // kapidb           fconst:dmmeta.Ns.ns/kapidb
+extern const char *  dmmeta_Ns_ns_kubex2;          // kubex2           fconst:dmmeta.Ns.ns/kubex2
+extern const char *  dmmeta_Ns_ns_kubex2db;        // kubex2db         fconst:dmmeta.Ns.ns/kubex2db
 extern const char *  dmmeta_Ns_ns_lib_agg;         // lib_agg          fconst:dmmeta.Ns.ns/lib_agg
 extern const char *  dmmeta_Ns_ns_lib_amcdb;       // lib_amcdb        fconst:dmmeta.Ns.ns/lib_amcdb
 extern const char *  dmmeta_Ns_ns_lib_ams;         // lib_ams          fconst:dmmeta.Ns.ns/lib_ams
@@ -445,6 +447,8 @@ extern const char *  dmmeta_Ns_ns_otlppb;          // otlppb           fconst:dm
 extern const char *  dmmeta_Ns_ns_otlptraf;        // otlptraf         fconst:dmmeta.Ns.ns/otlptraf
 extern const char *  dmmeta_Ns_ns_parquet;         // parquet          fconst:dmmeta.Ns.ns/parquet
 extern const char *  dmmeta_Ns_ns_pbapidb;         // pbapidb          fconst:dmmeta.Ns.ns/pbapidb
+extern const char *  dmmeta_Ns_ns_pbdesc;          // pbdesc           fconst:dmmeta.Ns.ns/pbdesc
+extern const char *  dmmeta_Ns_ns_prompb;          // prompb           fconst:dmmeta.Ns.ns/prompb
 extern const char *  dmmeta_Ns_ns_pyalgo_lib;      // pyalgo_lib       fconst:dmmeta.Ns.ns/pyalgo_lib
 extern const char *  dmmeta_Ns_ns_pylib_ams;       // pylib_ams        fconst:dmmeta.Ns.ns/pylib_ams
 extern const char *  dmmeta_Ns_ns_pylib_x2cli;     // pylib_x2cli      fconst:dmmeta.Ns.ns/pylib_x2cli
@@ -492,7 +496,6 @@ extern const char *  dmmeta_Ns_ns_wsdb;            // wsdb             fconst:dm
 extern const char *  dmmeta_Ns_ns_wt;              // wt               fconst:dmmeta.Ns.ns/wt
 extern const char *  dmmeta_Ns_ns_x2;              // x2               fconst:dmmeta.Ns.ns/x2
 extern const char *  dmmeta_Ns_ns_x2bench;         // x2bench          fconst:dmmeta.Ns.ns/x2bench
-extern const char *  dmmeta_Ns_ns_x2benchlaunch;   // x2benchlaunch    fconst:dmmeta.Ns.ns/x2benchlaunch
 extern const char *  dmmeta_Ns_ns_x2cdc;           // x2cdc            fconst:dmmeta.Ns.ns/x2cdc
 extern const char *  dmmeta_Ns_ns_x2cli;           // x2cli            fconst:dmmeta.Ns.ns/x2cli
 extern const char *  dmmeta_Ns_ns_x2cmd;           // x2cmd            fconst:dmmeta.Ns.ns/x2cmd
@@ -780,6 +783,7 @@ extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cpbuf;                // dm
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cpbufrev;             // dmmeta.cpbufrev              fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cpbufrev
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cppfunc;              // dmmeta.cppfunc               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cppfunc
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cppkeyword;           // dmmeta.cppkeyword            fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cppkeyword
+extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cppsplit;             // dmmeta.cppsplit              fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cppsplit
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cpptype;              // dmmeta.cpptype               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cpptype
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_csize;                // dmmeta.csize                 fconst:dmmeta.Ssimfile.ssimfile/dmmeta.csize
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cstr;                 // dmmeta.cstr                  fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cstr
@@ -917,6 +921,8 @@ extern const char *  dmmeta_Ssimfile_ssimfile_httpdb_status;               // ht
 extern const char *  dmmeta_Ssimfile_ssimfile_httpdb_version;              // httpdb.version               fconst:dmmeta.Ssimfile.ssimfile/httpdb.version
 extern const char *  dmmeta_Ssimfile_ssimfile_kapidb_compression;          // kapidb.compression           fconst:dmmeta.Ssimfile.ssimfile/kapidb.compression
 extern const char *  dmmeta_Ssimfile_ssimfile_kapidb_error;                // kapidb.error                 fconst:dmmeta.Ssimfile.ssimfile/kapidb.error
+extern const char *  dmmeta_Ssimfile_ssimfile_kubex2db_kind;               // kubex2db.kind                fconst:dmmeta.Ssimfile.ssimfile/kubex2db.kind
+extern const char *  dmmeta_Ssimfile_ssimfile_kubex2db_step;               // kubex2db.step                fconst:dmmeta.Ssimfile.ssimfile/kubex2db.step
 extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_uiverb;                // lltdb.uiverb                 fconst:dmmeta.Ssimfile.ssimfile/lltdb.uiverb
 extern const char *  dmmeta_Ssimfile_ssimfile_pbapidb_fpbufsub;            // pbapidb.fpbufsub             fconst:dmmeta.Ssimfile.ssimfile/pbapidb.fpbufsub
 extern const char *  dmmeta_Ssimfile_ssimfile_pbapidb_rpc;                 // pbapidb.rpc                  fconst:dmmeta.Ssimfile.ssimfile/pbapidb.rpc
@@ -959,6 +965,7 @@ extern const char *  dmmeta_Ssimfile_ssimfile_x2db_core;                   // x2
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_ctlctype;               // x2db.ctlctype                fconst:dmmeta.Ssimfile.ssimfile/x2db.ctlctype
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_dedup;                  // x2db.dedup                   fconst:dmmeta.Ssimfile.ssimfile/x2db.dedup
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_dedupfld;               // x2db.dedupfld                fconst:dmmeta.Ssimfile.ssimfile/x2db.dedupfld
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_diag;                   // x2db.diag                    fconst:dmmeta.Ssimfile.ssimfile/x2db.diag
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_fldformat;              // x2db.fldformat               fconst:dmmeta.Ssimfile.ssimfile/x2db.fldformat
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_fldstyle;               // x2db.fldstyle                fconst:dmmeta.Ssimfile.ssimfile/x2db.fldstyle
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_framing;                // x2db.framing                 fconst:dmmeta.Ssimfile.ssimfile/x2db.framing
@@ -1027,6 +1034,7 @@ namespace dmmeta { // gen:ns_pkeytypedef
     typedef algo::Smallstr100 CfmtPkey;
     typedef algo::Smallstr100 CpbufPkey;
     typedef algo::Smallstr20 CppkeywordPkey;
+    typedef algo::Smallstr100 CppsplitPkey;
     typedef algo::Smallstr100 CtypePkey;
     typedef algo::Smallstr100 CtypelangPkey;
     typedef algo::Smallstr100 DispatchPkey;
@@ -1062,6 +1070,7 @@ namespace dmmeta { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 LogcatPkey;
     typedef algo::Smallstr50 MsgstripPkey;
     typedef algo::Smallstr16 NsPkey;
+    typedef algo::Smallstr16 NscppPkey;
     typedef algo::Smallstr16 NsdbPkey;
     typedef algo::Smallstr50 NsincludePkey;
     typedef algo::Smallstr100 NslangPkey;
@@ -1109,6 +1118,7 @@ namespace dmmeta { struct Cpbuf; }
 namespace dmmeta { struct Cpbufrev; }
 namespace dmmeta { struct Cppfunc; }
 namespace dmmeta { struct Cppkeyword; }
+namespace dmmeta { struct Cppsplit; }
 namespace dmmeta { struct Cpptype; }
 namespace dmmeta { struct Csize; }
 namespace dmmeta { struct Cstr; }
@@ -1809,6 +1819,36 @@ bool                 Cppkeyword_ReadStrptrMaybe(dmmeta::Cppkeyword &parent, algo
 // cfmt:dmmeta.Cppkeyword.String  printfmt:Tuple
 // func:dmmeta.Cppkeyword..Print
 void                 Cppkeyword_Print(dmmeta::Cppkeyword& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- dmmeta.Cppsplit
+struct Cppsplit { // dmmeta.Cppsplit: Split point of a namespace's generated .cpp file, by ctype name
+    algo::Smallstr100   cppsplit;   // <ns>.<prefix>
+    algo::Comment       comment;    //
+    // func:dmmeta.Cppsplit..Ctor
+    inline               Cppsplit() __attribute__((nothrow));
+};
+// func:dmmeta.Cppsplit.ns.Get
+algo::strptr         ns_Get(dmmeta::Cppsplit& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:dmmeta.Cppsplit.ns.Get2
+algo::strptr         Cppsplit_ns_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:dmmeta.Cppsplit.prefix.Get
+algo::strptr         prefix_Get(dmmeta::Cppsplit& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:dmmeta.Cppsplit.prefix.Get2
+algo::strptr         Cppsplit_prefix_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:dmmeta.Cppsplit..Concat_ns_prefix
+tempstr              Cppsplit_Concat_ns_prefix( const algo::strptr& ns ,const algo::strptr& prefix );
+// func:dmmeta.Cppsplit..ReadFieldMaybe
+bool                 Cppsplit_ReadFieldMaybe(dmmeta::Cppsplit& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of dmmeta::Cppsplit from an ascii string.
+// The format of the string is an ssim Tuple
+// func:dmmeta.Cppsplit..ReadStrptrMaybe
+bool                 Cppsplit_ReadStrptrMaybe(dmmeta::Cppsplit &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:dmmeta.Cppsplit.String  printfmt:Tuple
+// func:dmmeta.Cppsplit..Print
+void                 Cppsplit_Print(dmmeta::Cppsplit& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- dmmeta.Cpptype
 struct Cpptype { // dmmeta.Cpptype: Ask amc for a fieldwise constructor
@@ -4030,12 +4070,11 @@ void                 Ns_Print(dmmeta::Ns& row, algo::cstring& str) __attribute__
 // --- dmmeta.Nscpp
 struct Nscpp { // dmmeta.Nscpp: Generate C++ code for this namespace
     algo::Smallstr16   ns;        //
-    u32                ncpp;      //   1  Number of .cpp files amc writes for the namespace
     algo::Comment      comment;   //
     // func:dmmeta.Nscpp..Ctor
     inline               Nscpp() __attribute__((nothrow));
     // func:dmmeta.Nscpp..FieldwiseCtor
-    explicit inline               Nscpp(const algo::strptr& in_ns, u32 in_ncpp, const algo::Comment& in_comment) __attribute__((nothrow));
+    explicit inline               Nscpp(const algo::strptr& in_ns, const algo::Comment& in_comment) __attribute__((nothrow));
 };
 // func:dmmeta.Nscpp..ReadFieldMaybe
 bool                 Nscpp_ReadFieldMaybe(dmmeta::Nscpp& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
@@ -4043,9 +4082,6 @@ bool                 Nscpp_ReadFieldMaybe(dmmeta::Nscpp& parent, algo::strptr fi
 // The format of the string is an ssim Tuple
 // func:dmmeta.Nscpp..ReadStrptrMaybe
 bool                 Nscpp_ReadStrptrMaybe(dmmeta::Nscpp &parent, algo::strptr in_str) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:dmmeta.Nscpp..Init
-inline void          Nscpp_Init(dmmeta::Nscpp& parent);
 // print string representation of ROW to string STR
 // cfmt:dmmeta.Nscpp.String  printfmt:Tuple
 // func:dmmeta.Nscpp..Print
@@ -5028,6 +5064,7 @@ inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cpbuf &row);
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cpbufrev &row);// cfmt:dmmeta.Cpbufrev.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cppfunc &row);// cfmt:dmmeta.Cppfunc.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cppkeyword &row);// cfmt:dmmeta.Cppkeyword.String
+inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cppsplit &row);// cfmt:dmmeta.Cppsplit.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cpptype &row);// cfmt:dmmeta.Cpptype.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Csize &row);// cfmt:dmmeta.Csize.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cstr &row);// cfmt:dmmeta.Cstr.String

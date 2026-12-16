@@ -1540,13 +1540,16 @@ namespace atf_comp { // update-hdr
     // each field takes.
     // A singular field decodes into its own member.  Under pb_type message that member
     // holds the earlier occurrence, so the nested decoder merges into it (pbt.Msg.bare
-    // and .sub).  A pmask member decodes in place and the decoder marks it present
-    // (.opt, .sub); storing through Set would copy the value on every occurrence.
+    // and .sub).  .bare and .computed carry no presence bit, so a dmmeta.fpbufalways row
+    // declares each always written (amc.pbuf_presence refuses one without).  A pmask
+    // member decodes in place and the decoder marks it present (.opt, .sub); storing through Set would copy the value on every occurrence.
     // Shapes with no member to decode into pay for a temporary: .slice (bitfld
     // accessors), .netval (byte-swapping pair) and .cond (Set moves the record between
     // fcond lists).  Only .computed seeds its temporary from the current value, because
     // it is both accessor-routed and a message, so Get is the merge's only way to see
-    // the earlier occurrence.  pbt.Rep appends through Alloc in every branch.
+    // the earlier occurrence.  pbt.Rep appends through Alloc in every branch, and
+    // removes the element again when its decode fails.  Each store and presence mark
+    // waits for a good decode.
     // void comptest_amc_PbufStore(); // atfdb.comptest:amc.PbufStore
 
     // Give a global ctype an Opt field, print the field's Print, and check that amc
@@ -1669,6 +1672,15 @@ namespace atf_comp { // update-hdr
     // no row itself.  proto2 writes the scalar unconditionally; proto3 guards it with
     // the default-value test.
     // void comptest_amc_BadPbufSyntax(); // atfdb.comptest:amc.BadPbufSyntax
+
+    // Give amc four singular pb_type:message fields and one repeated one, and check that
+    // amc reports amc.pbuf_presence for the one the encoder could not leave off the wire.
+    // An empty submessage is still bytes, so only a presence bit tells the encoder that a
+    // submessage is unset.  pbt.Msg.bare has none, and an unset one would go out as a
+    // present empty submessage.  The controls draw no report: .masked is a member of a
+    // pmask, .always is named by dmmeta.fpbufalways, .items is repeated, and pbt.All.sub
+    // sits on a pmask with no member rows, which takes every field of its ctype.
+    // void comptest_amc_BadPbufPresence(); // atfdb.comptest:amc.BadPbufPresence
 
     // Give amc four ctypes that each declare a oneof, and check that amc reports
     // amc.pbuf_oneof for the three whose variants share no single pmask.
@@ -2292,9 +2304,9 @@ namespace atf_comp { // update-hdr
     // Build package pkg from a commit other than HEAD with apm -build -ref, and from the tree
     // as it stands without -ref, and check that each build holds its own source:
     // 1. Stand up the tree of package pkg (ApmPkgTree), give pkg the stubs bin/amc,
-    // bin/update-hdr, bin/abt_md and bin/ai that the regenerate and build stages run in
-    // the build repository, and a stub bin/abt that logs its directory and arguments to
-    // temp/abt.log, and make the tree a git repository.
+    // bin/update-hdr, bin/atf_ci, bin/abt_md and bin/ai that the regenerate and build
+    // stages run in the build repository, and a stub bin/abt that logs its directory and
+    // arguments to temp/abt.log, and make the tree a git repository.
     // 2. Commit txt/pkg/README.md as "one", then as "two", then write "three" and leave it
     // uncommitted.
     // 3. Run apm pkg -build -ref:HEAD~1.  Check that it exits 0, that the build repository

@@ -29,73 +29,6 @@
 inline  acr_my::trace::trace() {
 }
 
-// --- acr_my.FDb.ary_ns.EmptyQ
-// Return true if index is empty
-inline bool acr_my::ary_ns_EmptyQ() {
-    return _db.ary_ns_n == 0;
-}
-
-// --- acr_my.FDb.ary_ns.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* acr_my::ary_ns_Find(u64 t) {
-    u64 idx = t;
-    u64 lim = _db.ary_ns_n;
-    if (idx >= lim) return NULL;
-    return _db.ary_ns_elems + idx;
-}
-
-// --- acr_my.FDb.ary_ns.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> acr_my::ary_ns_Getary() {
-    return algo::aryptr<algo::cstring>(_db.ary_ns_elems, _db.ary_ns_n);
-}
-
-// --- acr_my.FDb.ary_ns.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* acr_my::ary_ns_Last() {
-    return ary_ns_Find(u64(_db.ary_ns_n-1));
-}
-
-// --- acr_my.FDb.ary_ns.Max
-// Return max. number of items in the array
-inline i64 acr_my::ary_ns_Max() {
-    return _db.ary_ns_max;
-}
-
-// --- acr_my.FDb.ary_ns.N
-// Return number of items in the array
-inline i64 acr_my::ary_ns_N() {
-    return _db.ary_ns_n;
-}
-
-// --- acr_my.FDb.ary_ns.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void acr_my::ary_ns_Reserve(i64 n) {
-    u64 new_n = _db.ary_ns_n + n;
-    if (UNLIKELY(new_n > _db.ary_ns_max)) {
-        ary_ns_AbsReserve(new_n);
-    }
-}
-
-// --- acr_my.FDb.ary_ns.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& acr_my::ary_ns_qFind(u64 t) {
-    return _db.ary_ns_elems[t];
-}
-
-// --- acr_my.FDb.ary_ns.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& acr_my::ary_ns_qLast() {
-    return ary_ns_qFind(u64(_db.ary_ns_n-1));
-}
-
-// --- acr_my.FDb.ary_ns.rowid_Get
-// Return row id of specified element
-inline u64 acr_my::ary_ns_rowid_Get(algo::cstring &elem) {
-    u64 id = &elem - _db.ary_ns_elems;
-    return u64(id);
-}
-
 // --- acr_my.FDb.nsdb.EmptyQ
 // Return true if index is empty
 inline bool acr_my::nsdb_EmptyQ() {
@@ -178,31 +111,6 @@ inline acr_my::FSsimfile& acr_my::ssimfile_qFind(u64 t) {
     u64 base  = u64(1)<<bsr;
     u64 index = x-base;
     return _db.ssimfile_lary[bsr][index];
-}
-
-// --- acr_my.FDb.ary_ns_curs.Next
-// proceed to next item
-inline void acr_my::_db_ary_ns_curs_Next(_db_ary_ns_curs &curs) {
-    curs.index++;
-}
-
-// --- acr_my.FDb.ary_ns_curs.Reset
-inline void acr_my::_db_ary_ns_curs_Reset(_db_ary_ns_curs &curs, acr_my::FDb &parent) {
-    curs.elems = parent.ary_ns_elems;
-    curs.n_elems = parent.ary_ns_n;
-    curs.index = 0;
-}
-
-// --- acr_my.FDb.ary_ns_curs.ValidQ
-// cursor points to valid item
-inline bool acr_my::_db_ary_ns_curs_ValidQ(_db_ary_ns_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- acr_my.FDb.ary_ns_curs.Access
-// item access
-inline algo::cstring& acr_my::_db_ary_ns_curs_Access(_db_ary_ns_curs &curs) {
-    return curs.elems[curs.index];
 }
 
 // --- acr_my.FDb.nsdb_curs.Reset

@@ -119,11 +119,16 @@ inline  amcdb::Lang::Lang() {
 inline  amcdb::Langsrc::Langsrc() {
 }
 
-// --- amcdb.Pbtype..Init
-// Set all fields to initial values.
-inline void amcdb::Pbtype_Init(amcdb::Pbtype& parent) {
-    parent.wire_type = u8(0);
-    parent.argtype = algo::strptr("");
+// --- amcdb.Pbtype.descnum.GetEnum
+// Get value of field as enum type
+inline amcdb_Pbtype_descnum_Enum amcdb::descnum_GetEnum(const amcdb::Pbtype& parent) {
+    return amcdb_Pbtype_descnum_Enum(parent.descnum);
+}
+
+// --- amcdb.Pbtype.descnum.SetEnum
+// Set value of field from enum type.
+inline void amcdb::descnum_SetEnum(amcdb::Pbtype& parent, amcdb_Pbtype_descnum_Enum rhs) {
+    parent.descnum = u8(rhs);
 }
 
 // --- amcdb.Pbtype..Ctor

@@ -85,7 +85,7 @@ curl -s -X GET http://<gateway>:<httpport>/api/v1/alarm
 | object          | `string`   |         | Alarmed object: objtype.objinst |
 | objtype         | `string`   |         | Alarmed object type |
 | objinst         | `string`   |         | Alarmed object instance |
-| objprefix       | `string`   |         | Prefix of alarmed object instance (service name) |
+| objprefix       | `string`   |         | Node of the alarmed object instance: the part of objinst before its first dot |
 | objname         | `string`   |         | Human-facing name of the alarmed object; empty when its key is its name |
 | flag            | `Flag`     |         | Flag: raised or cleared |
 | severity        | `Severity` |         | Perceived severity |
@@ -103,3 +103,4 @@ curl -s -X GET http://<gateway>:<httpport>/api/v1/alarm
 | alerted         | `bool`     |         | The raise of this episode was announced (alert.raise); its clear is then announced |
 | runid           | `u64`      |         | The monitor run that wrote this record (x2mon's runid); 0 from any other writer |
 | from            | `string`   | ""      | source process |
+| objlocal        | `string`   |         | Alarmed object instance past objprefix: the object on its node (a proc's bareproc) |

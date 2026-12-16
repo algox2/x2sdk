@@ -1,5 +1,6 @@
-# Prepare a machine of the deploy, node or worker: the interfaces, the TSC rate,
-# the container runtime that host_runtime names, and the machine's image.
+# Prepare a machine of the deploy, node or worker: the interfaces, the directory
+# of x2's host settings, the container runtime that host_runtime names, and the
+# machine's image.
 
 # Ansible gives its temporary files to an unprivileged user, the bench
 # play's worker user, with setfacl, which the acl package installs.
@@ -16,17 +17,21 @@
   delay: 15
 
 # On AWS, Ansible finds each interface by the MAC that OpenTofu reports, and
-# names it after its network, as the x2 rows name it, with a jumbo MTU.  ctrl is
-# the primary interface: it takes the file's address and the default route
-# from DHCP.  int and ext take the file's addresses with no lifetime, and the
-# kernel adds each its subnet's route.  An interface takes its new name when the
-# machine boots again.
+# names it after its network, as the x2 rows name it, with a jumbo MTU.  The
+# instance's primary interface takes its address and the default route from
+# DHCP: ctrl, at the file's address, from the reference root; from the EKS
+# root, whose primary sits on an EKS node subnet, the interface the output
+# names primary.  Every other interface takes the file's address with no
+# lifetime, and the kernel adds each its subnet's route.  An interface takes
+# its new name when the machine boots again.
 #
 # EC2 drops a packet whose source address is not an address of the interface
 # that sends it.  So a reply leaves by the interface that holds its source
-# address: int and ext each get a routing table of their own, which a rule picks
-# for that source, holding the subnet on-link and a default route via the
-# subnet's router, the subnet's first address after the network address.
+# address: each interface but the primary gets a routing table of its own, which
+# a rule picks for that source, holding the subnet on-link and a default route
+# via the subnet's router, the subnet's first address after the network address.
+# On a bench worker of the EKS root, ssh reaches the public address of ctrl,
+# and the reply leaves by ctrl this way.
 # Without it, a client on the ctrl subnet that dials a node's ext address, as
 # kafka.yml does, sends its SYN, and the node's SYN-ACK leaves by ctrl and is
 # dropped.  Traffic within a subnet stays on-link.
@@ -55,7 +60,7 @@
           {{ net }}:
             match: {macaddress: "{{ mac }}"}
             set-name: {{ net }}
-      {% if net == 'ctrl' %}
+      {% if net == ('primary' if 'primary' in x2_tf.mac else 'ctrl') %}
             dhcp4: true
       {% else %}
       {%   set cidr = cfg.networks[net].cidr %}
@@ -84,39 +89,14 @@
   ansible.builtin.reboot:
   when: netplan is changed
 
-# On x86, x2 reads the rate of the CPU's time stamp counter from the kernel.
-# A VM's kernel, as on EC2, offers no tsc_freq_khz, so the rate that the kernel
-# measured at boot goes to /etc/x2.d/tscfreq_khz, which the containers mount.
-# On ARM, x2 reads the counter's rate from the cntfrq_el0 register, and the
-# host needs no such file.
-- name: Look for the kernel's TSC rate
-  ansible.builtin.stat:
-    path: /sys/devices/system/cpu/cpu0/tsc_freq_khz
-  register: tscsys
-  when: ansible_architecture == 'x86_64'
-
-- name: Read the TSC rate that the kernel measured at boot
-  ansible.builtin.shell:
-    cmd: >-
-      journalctl -k -b 0 --no-pager |
-      grep -oP 'tsc: (Refined TSC clocksource calibration|Detected) \K[0-9.]+(?= MHz)' | tail -1
-  register: tscmhz
-  changed_when: false
-  failed_when: tscmhz.stdout == ''
-  when: ansible_architecture == 'x86_64' and not tscsys.stat.exists
-
+# x2's host settings: x2tune writes the TSC rate there (tscfreq_khz) where the
+# kernel exports none, and the containers mount it.  deploy.yml runs x2tune on a
+# node's host, bench.yml on a worker.
 - name: Make the directory of x2's host settings
   ansible.builtin.file:
     path: /etc/x2.d
     state: directory
     mode: "0755"
-
-- name: State the TSC rate for x2
-  ansible.builtin.copy:
-    dest: /etc/x2.d/tscfreq_khz
-    mode: "0644"
-    content: "{{ (tscmhz.stdout | float * 1000) | int }}\n"
-  when: ansible_architecture == 'x86_64' and not tscsys.stat.exists
 
 # A node's host runs the x2-server image, a UI host the x2-ui image.  The
 # runtime's own file installs the runtime and logs in to the image's registry.

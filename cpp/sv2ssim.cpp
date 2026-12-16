@@ -61,7 +61,7 @@ void sv2ssim::AllocField(strptr name) {
 // Convert LINE into token array _db.linetok.  With a headerline, drop fields beyond it;
 // without one, create fields on the fly.
 void sv2ssim::TokenizeLine(strptr line) {
-    linetok_RemoveAll();
+    ary_RemoveAll(sv2ssim::_db.linetok);
     algo_lib::CsvParse csvparse;
     csvparse.sep=_db.cmdline.separator;
     if (_db.cmdline.separator != ',') {
@@ -71,18 +71,18 @@ void sv2ssim::TokenizeLine(strptr line) {
     csvparse.input=line;
     RunCsvParse(csvparse);
     ind_beg(algo_lib::csvparse_ary_tok_curs,tok,csvparse) {
-        linetok_Alloc()=tok;
+        ary_Alloc(sv2ssim::_db.linetok)=tok;
     }ind_end;
 
     if (_db.cmdline.header) {
-        if (field_N()>0 && linetok_N()>field_N()) {
+        if (field_N()>0 && ary_N(sv2ssim::_db.linetok)>field_N()) {
             _db.n_wideline++;
-            while (linetok_N() > field_N()) {
-                linetok_RemoveLast();
+            while (ary_N(sv2ssim::_db.linetok) > field_N()) {
+                ary_RemoveLast(sv2ssim::_db.linetok);
             }
         }
     } else {
-        while (field_N() < linetok_N()) {
+        while (field_N() < ary_N(sv2ssim::_db.linetok)) {
             AllocField(tempstr()<<"field"<<field_N());
         }
     }
@@ -90,14 +90,14 @@ void sv2ssim::TokenizeLine(strptr line) {
 
 // Create FIELD records out of current tokens
 void sv2ssim::CreateFields() {
-    ind_beg(_db_linetok_curs,linetok,_db) {
+    ind_beg(algo::StringAry_ary_curs,linetok,sv2ssim::_db.linetok) {
         AllocField(linetok);
     }ind_end;
 }
 
 // Update FIELD records based on current tokens
 void sv2ssim::UpdateFields() {
-    ind_beg(_db_linetok_curs,linetok,_db) {
+    ind_beg(algo::StringAry_ary_curs,linetok,sv2ssim::_db.linetok) {
         FField &field=field_qFind(ind_curs(linetok).index);
         i32_UpdateMax(field.maxwid, ch_N(linetok));
         if (field.couldbe_bool) {
@@ -227,7 +227,7 @@ tempstr sv2ssim::CurlineToString() {
         out << _db.cmdline.ctype;// typetag
     }
     ind_beg(_db_zd_selfield_curs,field,_db) {
-        cstring *tok = linetok_Find(field.rowid);
+        cstring *tok = ary_Find(sv2ssim::_db.linetok, field.rowid);
         strptr tokval = tok ? strptr(*tok) : strptr();
         if (out != "") {
             out << _db.cmdline.outseparator;

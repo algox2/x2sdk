@@ -27,6 +27,8 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -42,6 +44,7 @@
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
 lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
+lib_prot::FDb   lib_prot::_db;    // dependency found via dev.targdep
 lib_ams::FDb    lib_ams::_db;     // dependency found via dev.targdep
 amsspy::FDb     amsspy::_db;      // dependency found via dev.targdep
 
@@ -1056,6 +1059,7 @@ int main(int argc, char **argv) {
         algo_lib::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_prot::FDb_Init();
         lib_ams::FDb_Init();
         amsspy::FDb_Init();
         algo_lib::_db.argc = argc;
@@ -1074,6 +1078,7 @@ int main(int argc, char **argv) {
     try {
         amsspy::FDb_Uninit();
         lib_ams::FDb_Uninit();
+        lib_prot::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();

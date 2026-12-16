@@ -490,7 +490,7 @@ struct Benchhost { // atfdb.Benchhost: A host x2bench spawns socket workers on, 
     algo::cstring       imgtag;      // Image a worker runs in under podman; empty runs it on the host
     algo::cstring       runopt;      // Podman options of the node's imgdb.rspec row, as x2rel renders them
     algo::Smallstr50    netns;       // Network namespace the worker container joins; host: the host's network; a row with an image needs one
-    algo::cstring       vfpci;       // PCI addresses, comma-separated, of the functions whose uverbs it gets
+    algo::cstring       vfpci;       // PCI addresses, comma-separated, of the functions whose uverbs devices the container gets
     algo::Smallstr50    slice;       // Systemd slice the container runs under (--cgroup-parent)
     algo::cstring       cpuset;      // CPUs the container runs on (--cpuset-cpus), from the node's poolcpu
     algo::cstring       mems;        // Memory node the container allocates on (--cpuset-mems)

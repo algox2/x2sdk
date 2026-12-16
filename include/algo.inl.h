@@ -665,6 +665,12 @@ inline u64  algo::CeilingLog2(u64 orig) {
     return orig>1 ? u64_BitScanReverse(orig-1)+1 : 0;
 }
 
+// Return the bytes EncodeVLCLEU64 writes for V, 1 to 10: one per 7 bits up to the top set
+// bit, and 1 for zero.
+inline int algo::VLCLEU64Bytes(u64 v) {
+    return int(u64_BitScanReverse(v | 1)) / 7 + 1;
+}
+
 
 inline u32  algo::FloorLog2(u32 i) {
     u32 log = 0; while (i>>=1) log++; return log;

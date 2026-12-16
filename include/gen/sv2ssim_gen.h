@@ -66,7 +66,6 @@ namespace sv2ssim { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
 namespace sv2ssim { struct _db_field_curs; }
-namespace sv2ssim { struct _db_linetok_curs; }
 namespace sv2ssim { struct _db_svtype_curs; }
 namespace sv2ssim { struct _db_bltin_curs; }
 namespace sv2ssim { struct _db_zd_selfield_curs; }
@@ -137,9 +136,7 @@ struct FDb { // sv2ssim.FDb: In-memory database for sv2ssim
     command::sv2ssim    cmdline;                   //
     sv2ssim::FField*    field_lary[36];            // level array
     i64                 field_n;                   // number of elements in array
-    algo::cstring*      linetok_elems;             // pointer to elements
-    u64                 linetok_n;                 // number of elements in array
-    u64                 linetok_max;               // max. capacity of array before realloc
+    algo::StringAry     linetok;                   // Current line, tokenized
     sv2ssim::FSvtype*   svtype_lary[36];           // level array
     i64                 svtype_n;                  // number of elements in array
     sv2ssim::FField**   ind_field_buckets_elems;   // pointer to bucket array
@@ -237,87 +234,6 @@ inline sv2ssim::FField& field_qFind(i32 t) __attribute__((nothrow, pure));
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
 // func:sv2ssim.FDb.field.XrefMaybe
 bool                 field_XrefMaybe(sv2ssim::FField &row);
-
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:sv2ssim.FDb.linetok.Addary
-algo::aryptr<algo::cstring> linetok_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:sv2ssim.FDb.linetok.Alloc
-algo::cstring&       linetok_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:sv2ssim.FDb.linetok.AllocAt
-algo::cstring&       linetok_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:sv2ssim.FDb.linetok.AllocN
-algo::aryptr<algo::cstring> linetok_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:sv2ssim.FDb.linetok.AllocNAt
-algo::aryptr<algo::cstring> linetok_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:sv2ssim.FDb.linetok.EmptyQ
-inline bool          linetok_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:sv2ssim.FDb.linetok.Find
-inline algo::cstring* linetok_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:sv2ssim.FDb.linetok.Getary
-inline algo::aryptr<algo::cstring> linetok_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:sv2ssim.FDb.linetok.Last
-inline algo::cstring* linetok_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:sv2ssim.FDb.linetok.Max
-inline i64           linetok_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:sv2ssim.FDb.linetok.N
-inline i64           linetok_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:sv2ssim.FDb.linetok.Remove
-void                 linetok_Remove(u64 i) __attribute__((nothrow));
-// func:sv2ssim.FDb.linetok.RemoveAll
-void                 linetok_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:sv2ssim.FDb.linetok.RemoveLast
-void                 linetok_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:sv2ssim.FDb.linetok.Reserve
-inline void          linetok_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:sv2ssim.FDb.linetok.AbsReserve
-void                 linetok_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:sv2ssim.FDb.linetok.qFind
-inline algo::cstring& linetok_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:sv2ssim.FDb.linetok.qLast
-inline algo::cstring& linetok_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:sv2ssim.FDb.linetok.rowid_Get
-inline u64           linetok_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:sv2ssim.FDb.linetok.AllocNVal
-algo::aryptr<algo::cstring> linetok_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:sv2ssim.FDb.linetok.ReadStrptrMaybe
-bool                 linetok_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:sv2ssim.FDb.linetok.Insary
-void                 linetok_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:sv2ssim.FDb.linetok.RemRegion
-void                 linetok_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -507,17 +423,6 @@ inline void          _db_field_curs_Next(_db_field_curs &curs) __attribute__((no
 // item access
 // func:sv2ssim.FDb.field_curs.Access
 inline sv2ssim::FField& _db_field_curs_Access(_db_field_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:sv2ssim.FDb.linetok_curs.Next
-inline void          _db_linetok_curs_Next(_db_linetok_curs &curs) __attribute__((nothrow));
-// func:sv2ssim.FDb.linetok_curs.Reset
-inline void          _db_linetok_curs_Reset(_db_linetok_curs &curs, sv2ssim::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:sv2ssim.FDb.linetok_curs.ValidQ
-inline bool          _db_linetok_curs_ValidQ(_db_linetok_curs &curs) __attribute__((nothrow));
-// item access
-// func:sv2ssim.FDb.linetok_curs.Access
-inline algo::cstring& _db_linetok_curs_Access(_db_linetok_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:sv2ssim.FDb.svtype_curs.Reset
 inline void          _db_svtype_curs_Reset(_db_svtype_curs &curs, sv2ssim::FDb &parent) __attribute__((nothrow));
@@ -753,15 +658,6 @@ struct _db_field_curs {// cursor
     sv2ssim::FDb *parent;
     i64 index;
     _db_field_curs(){ parent=NULL; index=0; }
-};
-
-
-struct _db_linetok_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    _db_linetok_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

@@ -1,3 +1,7 @@
+---
+icon: shield
+---
+
 ## Licensing
 <a href="#licensing"></a>
 
@@ -34,7 +38,7 @@ allow use on live data, and it does not let you change the server or
 distribute it.  [LICENSE-server.md](/LICENSE-server.md) gives its exact terms.
 
 Any other use of the server, such as running it in production or in a
-product, needs a commercial license from AlgoX2.  Contact sales@algox2.com or
+product, needs a commercial license from AlgoX2.  Contact us at
 https://algox2.com/contact.
 
 ### What comes next

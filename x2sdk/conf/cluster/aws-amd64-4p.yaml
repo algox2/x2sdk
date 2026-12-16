@@ -8,6 +8,7 @@
 # Check it with: x2topo -cfg:aws-amd64-4p -check > /dev/null
 name: aws-amd64-4p
 hostsize: r8a.4xlarge
+memgb: 128
 devtype: ec2
 cmtpernode: 2
 txnpernode: 2

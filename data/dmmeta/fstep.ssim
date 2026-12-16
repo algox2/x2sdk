@@ -17,6 +17,7 @@ dmmeta.fstep  fstep:atf_amc.FDb.bh_time_entry_recur  steptype:TimeHookRecur  ste
 dmmeta.fstep  fstep:atf_amc.FDb.bh_time_entry_once  steptype:InlineOnce  stepband:work  comment:""
 dmmeta.fstep  fstep:atf_nrun.FDb.ind_running  steptype:InlineRecur  stepband:work  comment:""
 dmmeta.fstep  fstep:atf_nrun.FDb.zd_todo  steptype:InlineRecur  stepband:work  comment:""
+dmmeta.fstep  fstep:kubex2.FDb.resync  steptype:InlineRecur  stepband:work  comment:"One pass over the clusters"
 dmmeta.fstep  fstep:lib_ams.FDb.cd_fdin_eof  steptype:Armed  stepband:work  comment:""
 dmmeta.fstep  fstep:lib_ams.FDb.cd_fdin_read  steptype:Inline  stepband:input  comment:""
 dmmeta.fstep  fstep:lib_ams.FDb.cd_poll_read  steptype:Inline  stepband:input  comment:""

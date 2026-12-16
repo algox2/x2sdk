@@ -19,6 +19,7 @@ dmmeta.hook  field:atf_comp.FComptest.step  parent:N
 dmmeta.hook  field:atf_fuzz.FFuzzstrat.step  parent:N
 dmmeta.hook  field:atf_unit.FUnittest.step  parent:N
 dmmeta.hook  field:doc.FDocpage.step  parent:N
+dmmeta.hook  field:kubex2.FStep.decide  parent:N
 dmmeta.hook  field:lib_ams.FDb.h_amsmsg  parent:N
 dmmeta.hook  field:lib_ams.FDb.h_pub_metric  parent:N
 dmmeta.hook  field:lib_ams.FDb.h_sigchld  parent:N
@@ -33,6 +34,7 @@ dmmeta.hook  field:lib_avro.FAvwire.walk  parent:N
 dmmeta.hook  field:lib_avro.FWalkevent.print  parent:N
 dmmeta.hook  field:lib_avro.Walk.h_event  parent:N
 dmmeta.hook  field:lib_curl.FCall.done  parent:N
+dmmeta.hook  field:lib_exec.FSyscmd.h_complete  parent:N
 dmmeta.hook  field:lib_gzip.FCodec.compress  parent:N
 dmmeta.hook  field:lib_gzip.FCodec.inflate  parent:N
 dmmeta.hook  field:lib_json.FJsonform.print  parent:N

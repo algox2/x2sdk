@@ -135,7 +135,7 @@ async function Call(page: Page, acct: number, amount: number, name: string) {
   await page.click(`button[name=${name}]`)
 }
 
-X2cli('path /public/rpc -create -t:dir -p\npath /public/rpc/req /public/rpc/reply /public/rpc/state -create -p\nacl /public/rpc/req -addperm:ui:+w\n')
+X2cli('path /public/rpc -create -t:dir -p\npath /public/rpc/req /public/rpc/reply /public/rpc/state -create -p\n')
 if (!X2cli('userproc rpc -ssim\n').includes('state:run')) {
   X2cli("userproc rpc -t:native-api -create -cmd:'samp_rpc -serve -ckpt_every:2'\n")
   const end = Date.now() + 20000

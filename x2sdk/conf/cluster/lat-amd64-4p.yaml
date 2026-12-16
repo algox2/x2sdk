@@ -9,6 +9,7 @@
 # Check it with: x2topo -cfg:lat-amd64-4p -check > /dev/null
 name: lat-amd64-4p
 hostsize: f4.metal.small
+memgb: 96
 devtype: lbm
 perf: Y
 cmtpernode: 4

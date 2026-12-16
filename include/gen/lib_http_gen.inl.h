@@ -65,12 +65,37 @@ static lib_http::FStatus &lib_http_status__505_HTTP_Version_not_supported       
 static lib_http::FStatus &lib_http_status__429_Too_Many_Requests                 = ((lib_http::FStatus*)lib_http::_db.status_data)[40];
 static lib_http::FStatus &lib_http_status__507_Insufficient_Storage              = ((lib_http::FStatus*)lib_http::_db.status_data)[41];
 
+// --- lib_http.FStatus..Init
+// Set all fields to initial values.
+inline void lib_http::FStatus_Init(lib_http::FStatus& parent) {
+    parent.ind_status_next = (lib_http::FStatus*)-1; // (lib_http.FDb.ind_status) not-in-hash
+    parent.ind_status_hashval = 0; // stored hash value
+}
+
 // --- lib_http.FStatus..Ctor
 inline  lib_http::FStatus::FStatus() {
+    lib_http::FStatus_Init(*this);
+}
+
+// --- lib_http.FStatus..Dtor
+inline  lib_http::FStatus::~FStatus() {
+    lib_http::FStatus_Uninit(*this);
 }
 
 // --- lib_http.trace..Ctor
 inline  lib_http::trace::trace() {
+}
+
+// --- lib_http.FDb.ind_status.EmptyQ
+// Return true if hash is empty
+inline bool lib_http::ind_status_EmptyQ() {
+    return _db.ind_status_n == 0;
+}
+
+// --- lib_http.FDb.ind_status.N
+// Return number of items in the hash
+inline i32 lib_http::ind_status_N() {
+    return _db.ind_status_n;
 }
 
 // --- lib_http.FDb.status.AllocMem
@@ -113,14 +138,6 @@ inline i32 lib_http::status_Max() {
 inline i32 lib_http::status_N() {
     (void)_db;//only to avoid -Wunused-parameter
     return _db.status_n;
-}
-
-// --- lib_http.FDb.status.Setary
-// Set contents of fixed array to RHS; Input length is trimmed as necessary
-inline void lib_http::status_Setary(const algo::aryptr<lib_http::FStatus> &rhs) {
-    int n = i32_Min(42, rhs.n_elems);
-    memcpy(reinterpret_cast<lib_http::FStatus*>(_db.status_data), rhs.elems, sizeof(lib_http::FStatus)*n);
-    _db.status_n = n;
 }
 
 // --- lib_http.FDb.status.qFind

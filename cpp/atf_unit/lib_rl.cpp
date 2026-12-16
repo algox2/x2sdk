@@ -232,7 +232,7 @@ static void EditBegin(strptr hist) {
     lib_rl::_db.point = 0;
     lib_rl::undo_RemoveAll();
     lib_rl::_db.undo_kind = 0;
-    lib_rl::killring_RemoveAll();
+    ary_RemoveAll(lib_rl::_db.killring);
     lib_rl::SkipLine();
 }
 
@@ -363,10 +363,10 @@ void atf_unit::unittest_lib_rl_EditWord() {
     vrfyeq_(lib_rl::_db.edit, "Hello WORLD");
     // M-c skips punctuation to the word and leaves a non-ASCII byte as it is
     Type("\x05\x15" "(xY \xc3\xa9" "A\x01");
-    i64 nkill = lib_rl::killring_N();
+    i64 nkill = ary_N(lib_rl::_db.killring);
     Type("\033c\033c");
     vrfyeq_(lib_rl::_db.edit, "(Xy \xc3\xa9" "a");
-    vrfyeq_(i64(lib_rl::killring_N()), nkill);
+    vrfyeq_(i64(ary_N(lib_rl::_db.killring)), nkill);
     EditEnd();
 }
 
@@ -516,7 +516,7 @@ void atf_unit::unittest_lib_rl_YankPop() {
     EditBegin("");
     Type("one two three\x17\x02\x17");
     vrfyeq_(lib_rl::_db.edit, "one  ");
-    vrfyeq_(i64(lib_rl::killring_N()), i64(2));
+    vrfyeq_(i64(ary_N(lib_rl::_db.killring)), i64(2));
     Type("\x05\x19");
     vrfyeq_(lib_rl::_db.edit, "one  two");
     vrfyeq_(lib_rl::YankPopQ(), true);
@@ -536,12 +536,12 @@ void atf_unit::unittest_lib_rl_YankPop() {
     vrfyeq_(lib_rl::_db.edit, "one  twox");
     // C-k at the end of the line kills nothing and adds no entry
     Type("\x0b");
-    vrfyeq_(i64(lib_rl::killring_N()), i64(2));
+    vrfyeq_(i64(ary_N(lib_rl::_db.killring)), i64(2));
     vrfyeq_(lib_rl::LastKill(), "two");
     for (int i = 0; i < 40; i++) {
         Type("k\x15");
     }
-    vrfyeq_(i64(lib_rl::killring_N()), i64(32));
+    vrfyeq_(i64(ary_N(lib_rl::_db.killring)), i64(32));
     vrfyeq_(lib_rl::LastKill(), "k");
     EditEnd();
 }

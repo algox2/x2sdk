@@ -41,8 +41,8 @@
   ansible.builtin.fail:
     msg: >-
       deploy.registry_login  registry:{{ registry }}  image:{{ x2_image }}
-      comment:'the registry refuses an anonymous pull; put X2SDK_REGISTRY_USER and X2SDK_REGISTRY_TOKEN
-      (a personal access token (classic) with read:packages for ghcr.io) in the env file, as the SDK README's Access section says'
+      comment:'the registry refuses an anonymous pull; put a user and token that may read it,
+      X2SDK_REGISTRY_USER and X2SDK_REGISTRY_TOKEN, in the env file'
   when: >-
     registry_password == '' and registry_api.status == 401
     and (registry_anon is skipped or registry_anon.status != 200)

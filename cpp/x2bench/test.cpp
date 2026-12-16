@@ -457,11 +457,11 @@ static const double kSpreadMin = 0.75;
 // runs fails them; under kSpreadMin the row keeps 0 (the gate takes -cmpthresh), and
 // x2bench prints x2bench.spread_wide and sets exit code 1.  Returns the runs used.
 static u32 WriteBaseline(algo::strptr key, algo::strptr client_endpoint, algo::strptr client_opts, algo::cstring &text, algo::cstring &del, algo::cstring &delopt) {
-    x2bench::baserun_RemoveAll();
+    ary_RemoveAll(x2bench::_db.baserun);
     ind_beg(x2bench::_db_benchrun_curs, run, x2bench::_db) if (benchcap_Get(run) == key) {
-        x2bench::baserun_Alloc() = run_Get(run);
+        ary_Alloc(x2bench::_db.baserun) = run_Get(run);
     }ind_end;
-    algo::aryptr<algo::cstring> runid = x2bench::baserun_Getary();
+    algo::aryptr<algo::cstring> runid = ary_Getary(x2bench::_db.baserun);
     std::sort(runid.elems, runid.elems + runid.n_elems, RunidNewerQ);
     u32 nrun = u32(i64_Min(i64(x2bench::_db.cmdline.nkeep), runid.n_elems));
     if (nrun > 0) {

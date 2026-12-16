@@ -29,6 +29,8 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_amcdb_gen.h"
+#include "include/gen/lib_amcdb_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -44,6 +46,7 @@
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
 lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
+lib_prot::FDb   lib_prot::_db;    // dependency found via dev.targdep
 lib_curl::FDb   lib_curl::_db;    // dependency found via dev.targdep
 ainst::FDb      ainst::_db;       // dependency found via dev.targdep
 
@@ -496,6 +499,7 @@ static void ainst::extpkg_LoadStatic() {
         ,{ "dev.extpkg  extpkg:go  comment:\"the go toolchain from the upstream tarball\"", ainst::extpkg_go }
         ,{ "dev.extpkg  extpkg:golang_migrate  comment:\"golang-migrate with the clickhouse driver, from the release source\"", ainst::extpkg_golang_migrate }
         ,{ "dev.extpkg  extpkg:grpcurl  comment:\"grpc command line client\"", ainst::extpkg_grpcurl }
+        ,{ "dev.extpkg  extpkg:helm  comment:\"Kubernetes package manager, which a deploy to Amazon EKS runs to install a controller chart\"", ainst::extpkg_helm }
         ,{ "dev.extpkg  extpkg:java  comment:\"Java development kit: the runtime for Kafka tools, javac for the Java client\"", ainst::extpkg_java }
         ,{ "dev.extpkg  extpkg:jq  comment:\"JSON on the command line, which scripts and tests filter with\"", ainst::extpkg_jq }
         ,{ "dev.extpkg  extpkg:kafka  comment:\"apache kafka broker and its jmx exporter\"", ainst::extpkg_kafka }
@@ -503,6 +507,7 @@ static void ainst::extpkg_LoadStatic() {
         ,{ "dev.extpkg  extpkg:kafkaui  comment:\"web console for kafka\"", ainst::extpkg_kafkaui }
         ,{ "dev.extpkg  extpkg:kcat  comment:\"kafka producer and consumer for the command line\"", ainst::extpkg_kcat }
         ,{ "dev.extpkg  extpkg:kdi  comment:\"kafka delta ingest, built from a pinned commit\"", ainst::extpkg_kdi }
+        ,{ "dev.extpkg  extpkg:kubectl  comment:\"Kubernetes command line, which a deploy to Amazon EKS runs against the EKS cluster\"", ainst::extpkg_kubectl }
         ,{ "dev.extpkg  extpkg:langfuse  comment:\"Langfuse web and worker, built from the release source\"", ainst::extpkg_langfuse }
         ,{ "dev.extpkg  extpkg:librdkafka  comment:\"c kafka client library\"", ainst::extpkg_librdkafka }
         ,{ "dev.extpkg  extpkg:linux_tools  comment:\"cpupower and the kernel tools of the running kernel\"", ainst::extpkg_linux_tools }
@@ -3308,6 +3313,7 @@ int main(int argc, char **argv) {
         algo_lib::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_prot::FDb_Init();
         lib_curl::FDb_Init();
         ainst::FDb_Init();
         algo_lib::_db.argc = argc;
@@ -3326,6 +3332,7 @@ int main(int argc, char **argv) {
     try {
         ainst::FDb_Uninit();
         lib_curl::FDb_Uninit();
+        lib_prot::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();

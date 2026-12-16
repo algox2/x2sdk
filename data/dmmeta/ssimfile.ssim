@@ -177,6 +177,7 @@ dmmeta.ssimfile  ssimfile:dmmeta.cpbuf  ctype:dmmeta.Cpbuf
 dmmeta.ssimfile  ssimfile:dmmeta.cpbufrev  ctype:dmmeta.Cpbufrev
 dmmeta.ssimfile  ssimfile:dmmeta.cppfunc  ctype:dmmeta.Cppfunc
 dmmeta.ssimfile  ssimfile:dmmeta.cppkeyword  ctype:dmmeta.Cppkeyword
+dmmeta.ssimfile  ssimfile:dmmeta.cppsplit  ctype:dmmeta.Cppsplit
 dmmeta.ssimfile  ssimfile:dmmeta.cpptype  ctype:dmmeta.Cpptype
 dmmeta.ssimfile  ssimfile:dmmeta.csize  ctype:dmmeta.Csize
 dmmeta.ssimfile  ssimfile:dmmeta.cstr  ctype:dmmeta.Cstr
@@ -314,6 +315,8 @@ dmmeta.ssimfile  ssimfile:httpdb.status  ctype:httpdb.Status
 dmmeta.ssimfile  ssimfile:httpdb.version  ctype:httpdb.Version
 dmmeta.ssimfile  ssimfile:kapidb.compression  ctype:kapidb.Compression
 dmmeta.ssimfile  ssimfile:kapidb.error  ctype:kapidb.Error
+dmmeta.ssimfile  ssimfile:kubex2db.kind  ctype:kubex2db.Kind
+dmmeta.ssimfile  ssimfile:kubex2db.step  ctype:kubex2db.Step
 dmmeta.ssimfile  ssimfile:lltdb.uiverb  ctype:lltdb.Uiverb
 dmmeta.ssimfile  ssimfile:pbapidb.fpbufsub  ctype:pbapidb.Fpbufsub
 dmmeta.ssimfile  ssimfile:pbapidb.rpc  ctype:pbapidb.Rpc
@@ -356,6 +359,7 @@ dmmeta.ssimfile  ssimfile:x2db.core  ctype:x2db.Core
 dmmeta.ssimfile  ssimfile:x2db.ctlctype  ctype:x2db.Ctlctype
 dmmeta.ssimfile  ssimfile:x2db.dedup  ctype:x2db.Dedup
 dmmeta.ssimfile  ssimfile:x2db.dedupfld  ctype:x2db.Dedupfld
+dmmeta.ssimfile  ssimfile:x2db.diag  ctype:x2db.Diag
 dmmeta.ssimfile  ssimfile:x2db.fldformat  ctype:x2db.Fldformat
 dmmeta.ssimfile  ssimfile:x2db.fldstyle  ctype:x2db.Fldstyle
 dmmeta.ssimfile  ssimfile:x2db.framing  ctype:x2db.Framing

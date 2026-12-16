@@ -90,7 +90,7 @@ lib_parquet::FPqrepgroup *lib_parquet::Repgroup(u8 role) {
 // Writeopt.key and Keyctx name it.
 tempstr lib_parquet::ColPath(lib_parquet::Col &col) {
     tempstr out;
-    ind_beg(lib_parquet::Col_path_curs, comp, col) {
+    ind_beg(algo::StringAry_ary_curs,comp,col.path) {
         out << (ch_N(out) ? "." : "") << comp;
     }ind_end;
     return out;
@@ -362,13 +362,13 @@ static void AddCol(lib_parquet::FFile &file, i32 ni, algo::cstring &err) {
         algo::SetIfEmpty(err, tempstr() << "the schema's column paths pass " << kMaxPathBytes << " bytes");
     }
     for (i32 i = ni; i > 0 && file.pathbyte <= kMaxPathBytes; i = node_qFind(file, i).parent) {
-        path_Alloc(col) = node_qFind(file, i).elem.name;
+        ary_Alloc(col.path) = node_qFind(file, i).elem.name;
     }
     // the walk went up; a path reads down
-    for (i32 i = 0, j = i32(path_N(col)) - 1; i < j; i++, j--) {
-        algo::cstring tmp(path_qFind(col, i));
-        path_qFind(col, i) = path_qFind(col, j);
-        path_qFind(col, j) = tmp;
+    for (i32 i = 0, j = i32(ary_N(col.path)) - 1; i < j; i++, j--) {
+        algo::cstring tmp(ary_qFind(col.path, i));
+        ary_qFind(col.path, i) = ary_qFind(col.path, j);
+        ary_qFind(col.path, j) = tmp;
     }
 }
 

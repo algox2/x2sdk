@@ -1,0 +1,43 @@
+#!/bin/sh
+# The x2 settings of this host, made at every boot by x2tune from the x2-server image: the
+# 2 MiB huge-page pool its x2 node needs and the TSC rate in /etc/x2.d/tscfreq_khz, which
+# the node pod mounts read-only.  x2tune reads the node's rows from /etc/x2.d/x2tune.ssim,
+# which user data writes, and the kernel's log.  User data installs this in cloud-init's
+# per-boot directory and runs it once at first boot, before the join; cloud-init runs it
+# at every later boot.  containerd runs x2tune, so no pod and no kubelet takes part.
+set -eu
+image='${image}'
+
+# The image is the node pod's, so the kubelet keeps it; a first boot pulls it.  An ECR
+# image is pulled with the token that the ECR credential provider the AMI gives its kubelet
+# gets for the instance's role, which goes in a hosts.toml only root reads, never on a
+# command line.  The provider: ${credential_provider}
+systemctl start containerd
+if [ -z "$(ctr -n k8s.io images ls -q "name==$image")" ]; then
+    registry=$${image%%/*}
+    hosts=/run/x2-pull
+    rm -rf "$hosts"
+    install -d -m 0700 "$hosts/$registry"
+    case "$registry" in
+    *.dkr.ecr.*.amazonaws.com)
+        printf '{"apiVersion":"credentialprovider.kubelet.k8s.io/v1","kind":"CredentialProviderRequest","image":"%s"}' "$image" |
+            '${credential_provider}' |
+            jq -r --arg r "$registry" '"server = \"https://\($r)\"\n[host.\"https://\($r)\"]\n  capabilities = [\"pull\", \"resolve\"]\n  [host.\"https://\($r)\".header]\n    Authorization = \"Basic \(.auth | to_entries[0].value | "\(.username):\(.password)" | @base64)\"\n"' \
+            > "$hosts/$registry/hosts.toml"
+        ;;
+    esac
+    ctr -n k8s.io images pull --hosts-dir "$hosts" "$image"
+    rm -rf "$hosts"
+fi
+
+have=$(cat /proc/sys/vm/nr_hugepages)
+mkdir -p /mnt/huge
+ctr -n k8s.io containers rm x2tune 2>/dev/null || true
+ctr -n k8s.io run --rm --privileged --user 0 \
+    --mount type=bind,src=/etc/x2.d,dst=/etc/x2.d,options=rbind:rw \
+    --mount type=bind,src=/mnt/huge,dst=/mnt/huge,options=rbind:rw \
+    "$image" x2tune bin/x2tune -tuneparam:'(hugepages|tscfreq)' -in:/etc/x2.d/x2tune.ssim -x2node:'${x2node}'
+if [ "$(cat /proc/sys/vm/nr_hugepages)" != "$have" ]; then
+    # A kubelet that started before this reads the pool only when it starts.
+    systemctl try-restart kubelet.service snap.kubelet-eks.daemon.service 2>/dev/null || true
+fi

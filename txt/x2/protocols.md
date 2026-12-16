@@ -1096,6 +1096,19 @@ as the value and its header block as headers.  The answer comes once every recor
 follows the OTLP transport contract: a `google.rpc.Status` on each error the route answers,
 Retry-After on 429 and 503.  [OTLP ingest](/txt/x2/otlp.md) describes it in full.
 
+#### Prometheus remote_write
+<a href="#prometheus-remote_write"></a>
+
+x2gw takes Prometheus remote_write 1.0 at `POST /api/v1/write` on its HTTP ports and the OTLP
+ports, with a bearer token, through the OTLP route's sign-in, sink rows and dedup window; a sink
+row naming a directory sends it to the directory's stream `prometheus`.  x2gw inflates the
+Snappy body and splits the `prometheus.WriteRequest` by series into `x2.HeadersMsg` records,
+each a `WriteRequest` of at most the record limit; nothing converts to OTLP.  The answer comes
+once every record commits: 204 with no body, a line of text on each refusal, 415 with Accept
+or Accept-Encoding to the 2.0 message or an encoding other than snappy, and 503 with
+Retry-After on every retryable refusal, 429's included, since Prometheus drops a batch answered
+429 by default.  [Prometheus remote_write ingest](/txt/x2/remote_write.md) describes it in full.
+
 ### Gateway Flow Control
 <a href="#gateway-flow-control"></a>
 X2GW adapts to a slow subscriber on every protocol.  It stops reading new messages for a connection whose output buffer is nearly full, and it resumes once the client drains the buffer.  A slow subscriber therefore delays its own deliveries alone.

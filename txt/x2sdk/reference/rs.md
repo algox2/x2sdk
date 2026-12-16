@@ -349,6 +349,97 @@ replay from the eof lands each record once.  The eof of a stream that other
 writers share counts their records too, so it confirms none of this
 producer's.
 
+### Checkpoint reader
+<a href="#checkpoint-reader"></a>
+
+A checkpoint reader reads its inputs into a state, emits records on its outputs,
+and writes the state down as a checkpoint now and then.  A restart resumes from
+the last checkpoint with no input lost or read twice
+([/txt/x2/checkpoint.md](/txt/x2/checkpoint.md)).
+`x2::Ckpt::new(cut, state, inputs, outputs, app)` makes one
+([/rs/x2/src/ckpt.rs](/rs/x2/src/ckpt.rs)): `cut` is the cut entry the
+checkpoints go under, `state` the stream the snapshots go to, `inputs` and
+`outputs` are slices of stream names, and `app` is a value that implements
+`x2::CkptApp`.  Then call `run(&opts, inputs)`, which runs the loop until a
+stop ends it.  `inputs` are more inputs of the loop.  The app stays reachable
+as the reader's `app` field.
+
+| `CkptApp` method  | gets                                                                    | may call on its `CkptCx` |
+| ----------------- | ----------------------------------------------------------------------- | ------------------------ |
+| `state(rec)`      | each record of the snapshot a resume reads back, before the first input |  |
+| `input(cx, rec)`  | each input record, as a `Rec`                                           | `emit(out, msg)`, `checkpoint(self)`, `stop()`, `fail(err)` |
+| `snap(cx)`        | nothing                                                                 | `publish_snap(msg)`, once per state record |
+| `reset()`         | nothing, at the start of every resume; it empties the state             |  |
+| `log(tag, attrs)` | the reader's log lines                                                  |  |
+
+- `emit` and `publish_snap` take one whole frame, as `Client::publish` does:
+  `x2::raw_record(data)` for raw bytes, or an encoded generated message such
+  as an `x2gen::x2::KeyedMsg` for a keyed view's row.  `out` is an index into
+  `outputs`, and `cx.stream()` names the input whose record `input` holds.
+- An emit places a record on an output by how many the reader has emitted
+  there.  So a restart that reads input again writes each record where it was,
+  and the gateway drops the repeats.
+- `checkpoint(self)` takes a checkpoint at the position of the record that
+  `input` holds.  The reader calls `snap` at once, so the snapshot holds the
+  state at the call.  An `x2.SnapReqMsg` in the input takes a checkpoint at
+  its position.
+- `checkpoint` and `emit` outside `input`, `publish_snap` outside `snap`, and
+  an `out` past the outputs end the run with an `x2::CkptError`.  Its `tag` is
+  lib_x2cli's name for the condition, and its `text` says what to change.
+- `cx.stop()` asks the run to stop once the method returns.
+  `Ckpt::stopper()` returns a `CkptStop`, whose `stop()` does the same from any
+  thread.  SIGTERM and SIGINT stop every run of the process.
+- A stop takes no checkpoint, and the reader takes none once it stops.  It
+  waits for a checkpoint it took to reach the cut entry, syncs every stream it
+  writes and leaves, and `run` returns.
+- `cx.fail(err)` ends the run with `err`, and the reader takes no further
+  checkpoint.  Restart the program to resume from the last checkpoint.
+- `reset` returns true once it has emptied the state.  A reader whose `reset`
+  does so resumes in place after a lost connection: the next login restores
+  the last checkpoint and reads on from it.  The default `reset` returns
+  false, and then a lost connection ends the run with an `x2::CkptError`.
+- `log` gets `ckpt_cold_start`, `ckpt_resume`, `ckpt_take`, `ckpt_refused` and
+  the rest, with their attributes as `(key, value)` pairs.  The default drops
+  them.
+- `cx.client()` returns the `Client`, for requests outside the checkpoint, such
+  as a metric.
+- The reader asks for no pubcredit.  Its inputs ride one partition, and `snap`
+  writes the whole state in one call.  A reader runs once: a second `run`
+  returns an error.
+- As a native-api userproc, set `opts.proc = x2::proc_arg()`, as for any
+  client.
+
+```rust
+struct Count(u64);
+
+impl x2::CkptApp for Count {
+    fn input(&mut self, cx: &mut x2::CkptCx<'_>, _rec: &x2::Rec<'_>) {
+        self.0 += 1;
+        cx.emit(0, &x2::raw_record(self.0.to_string().as_bytes()));
+        if self.0.is_multiple_of(100) {
+            cx.checkpoint(self);
+        }
+    }
+    fn snap(&mut self, cx: &mut x2::CkptCx<'_>) {
+        cx.publish_snap(&x2::raw_record(self.0.to_string().as_bytes()));
+    }
+    fn state(&mut self, rec: &x2::Rec<'_>) {
+        self.0 = String::from_utf8_lossy(rec.data).parse().unwrap_or(0);
+    }
+    fn reset(&mut self) -> bool {
+        self.0 = 0;
+        true
+    }
+}
+
+let mut ck = x2::Ckpt::new("/cut/count", "/x/count_state", &["/x/orders"], &["/x/count"], Count(0));
+ck.run(&x2::Options::new("127.0.0.1:9100"), vec![])?;
+```
+
+[A checkpointing userproc in Rust](/txt/x2sdk/tutorials/ckpt-rs.md) walks
+through [rs/x2/examples/counter.rs](/rs/x2/examples/counter.rs), a complete
+reader.
+
 ### The x2cli library
 <a href="#the-x2cli-library"></a>
 

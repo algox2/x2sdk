@@ -104,6 +104,7 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_alerted
     ,x2db_FieldId_runid
     ,x2db_FieldId_from
+    ,x2db_FieldId_objlocal
     ,x2db_FieldId_alm
     ,x2db_FieldId_raisesec
     ,x2db_FieldId_clearsec
@@ -154,6 +155,7 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_offset
     ,x2db_FieldId_width
     ,x2db_FieldId_aux
+    ,x2db_FieldId_diag
     ,x2db_FieldId_unit
     ,x2db_FieldId_minwidth
     ,x2db_FieldId_cumulative
@@ -352,7 +354,7 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_zone
 };
 
-enum { x2db_FieldIdEnum_N = 269 };
+enum { x2db_FieldIdEnum_N = 271 };
 
 
 // --- x2db_Gwproto_dfltport_Enum
@@ -404,6 +406,7 @@ namespace x2db { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 CorePkey;
     typedef algo::cstring DedupPkey;
     typedef algo::cstring DedupfldPkey;
+    typedef algo::Smallstr50 DiagPkey;
     typedef algo::Smallstr50 FldstylePkey;
     typedef algo::Smallstr50 FramingPkey;
     typedef algo::Smallstr50 GrpPkey;
@@ -464,6 +467,7 @@ namespace x2db { struct Core; }
 namespace x2db { struct Ctlctype; }
 namespace x2db { struct Dedup; }
 namespace x2db { struct Dedupfld; }
+namespace x2db { struct Diag; }
 namespace x2db { struct FieldId; }
 namespace x2db { struct Fldformat; }
 namespace x2db { struct Fldstyle; }
@@ -567,10 +571,17 @@ algo::strptr         objprefix_Get(x2db::Alarm& parent) __attribute__((__warn_un
 // func:x2db.Alarm.objprefix.Get2
 algo::strptr         Alarm_objprefix_Get(algo::strptr arg) __attribute__((nothrow));
 
+// func:x2db.Alarm.objlocal.Get
+algo::strptr         objlocal_Get(x2db::Alarm& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.Alarm.objlocal.Get2
+algo::strptr         Alarm_objlocal_Get(algo::strptr arg) __attribute__((nothrow));
+
 // func:x2db.Alarm..Concat_code_object
 tempstr              Alarm_Concat_code_object( const algo::strptr& code ,const algo::strptr& object );
 // func:x2db.Alarm..Concat_objtype_objinst
 tempstr              Alarm_Concat_objtype_objinst( const algo::strptr& objtype ,const algo::strptr& objinst );
+// func:x2db.Alarm..Concat_objprefix_objlocal
+tempstr              Alarm_Concat_objprefix_objlocal( const algo::strptr& objprefix ,const algo::strptr& objlocal );
 // func:x2db.Alarm..ReadFieldMaybe
 bool                 Alarm_ReadFieldMaybe(x2db::Alarm& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
 // Read fields of x2db::Alarm from an ascii string.
@@ -947,6 +958,24 @@ void                 Dedupfld_Init(x2db::Dedupfld& parent);
 // cfmt:x2db.Dedupfld.String  printfmt:Tuple
 // func:x2db.Dedupfld..Print
 void                 Dedupfld_Print(x2db::Dedupfld& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Diag
+struct Diag { // x2db.Diag
+    algo::Smallstr50   diag;      //
+    algo::Comment      comment;   //
+    // func:x2db.Diag..Ctor
+    inline               Diag() __attribute__((nothrow));
+};
+// func:x2db.Diag..ReadFieldMaybe
+bool                 Diag_ReadFieldMaybe(x2db::Diag& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Diag from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Diag..ReadStrptrMaybe
+bool                 Diag_ReadStrptrMaybe(x2db::Diag &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Diag.String  printfmt:Tuple
+// func:x2db.Diag..Print
+void                 Diag_Print(x2db::Diag& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- x2db.FieldId
 #pragma pack(push,1)
@@ -1702,9 +1731,9 @@ bool                 Otlpsignal_ReadStrptrMaybe(x2db::Otlpsignal &parent, algo::
 void                 Otlpsignal_Print(x2db::Otlpsignal& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- x2db.Otlpsink
-struct Otlpsink { // x2db.Otlpsink: The stream that takes one principal's OTLP trace batches
+struct Otlpsink { // x2db.Otlpsink: The stream that takes one principal's ingest requests: OTLP exports and Prometheus remote_write
     algo::Smallstr50   principal;   //
-    algo::cstring      stream;      // Stream each export goes to, or a directory of one stream per signal
+    algo::cstring      stream;      // Stream each ingest request goes to, or a directory of one stream per OTLP signal, prometheus for remote_write
     algo::Comment      comment;     //
     // func:x2db.Otlpsink..Ctor
     inline               Otlpsink() __attribute__((nothrow));
@@ -1821,7 +1850,7 @@ struct Proc { // x2db.Proc: Single process on an x2 node in a given topology
     algo::Smallstr30   nickname;        // Human-facing name: userproc name, ext client-id; empty for static topology procs
     algo::Smallstr50   user;            //   "root"  Security context the proc runs as; defaults to root for internal procs (never empty)
     algo::Smallstr30   parent;          // Proc this dynamic proc attaches through: gw for ext/native-api, txn for bridged; empty for topology procs
-    u32                memlimitmb;      //   0  Memory reservation plus half, MB (10^6), derived by x2topo from overheadmb+budgets; a userproc's RLIMIT_DATA; 0=none
+    u32                memlimitmb;      //   0  Memory reservation plus half, MB (10^6), derived by x2topo from overheadmb+budgets; a userproc's RLIMIT_DATA, a module's RLIMIT_CORE; 0=none
     algo::cstring      cwd;             //   ""  Namespace position the proc was created at; relative paths it opens resolve here
     algo::cstring      notify_stream;   //   ""  Stream this proc's notifications are published to; empty = none
     algo::cstring      session;         //   ""  Session that owns this proc; its end kills the proc (empty for topology procs)
@@ -2359,6 +2388,7 @@ inline algo::cstring &operator <<(algo::cstring &str, const x2db::Core &row);// 
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Ctlctype &row);// cfmt:x2db.Ctlctype.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Dedup &row);// cfmt:x2db.Dedup.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Dedupfld &row);// cfmt:x2db.Dedupfld.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Diag &row);// cfmt:x2db.Diag.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::FieldId &row);// cfmt:x2db.FieldId.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Fldformat &row);// cfmt:x2db.Fldformat.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Fldstyle &row);// cfmt:x2db.Fldstyle.String

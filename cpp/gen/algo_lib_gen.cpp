@@ -42,6 +42,7 @@ namespace algo_lib { // gen:ns_gsymbol
     const char* dev_envvar_ABT_SELFBUILD("ABT_SELFBUILD");
     const char* dev_envvar_ACR_COMPL_DEBUG_LOG("ACR_COMPL_DEBUG_LOG");
     const char* dev_envvar_ALGOFATALDIR("ALGOFATALDIR");
+    const char* dev_envvar_ALGOFATALPID("ALGOFATALPID");
     const char* dev_envvar_ALGO_DIE_WITH("ALGO_DIE_WITH");
     const char* dev_envvar_ALL_PROXY("ALL_PROXY");
     const char* dev_envvar_ATF_UNIT_TSCFREQKHZ("ATF_UNIT_TSCFREQKHZ");
@@ -4484,402 +4485,6 @@ void algo_lib::ind_logcat_AbsReserve(int n) {
     }
 }
 
-// --- algo_lib.FDb.exec_args.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<algo::cstring> algo_lib::exec_args_Addary(algo::aryptr<algo::cstring> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.exec_args_elems && rhs.elems < _db.exec_args_elems + _db.exec_args_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("algo_lib.tary_alias  field:algo_lib.FDb.exec_args  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    i64 nnew = rhs.n_elems;
-    exec_args_Reserve(nnew); // reserve space
-    i64 at = _db.exec_args_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (_db.exec_args_elems + at + i) algo::cstring(rhs[i]);
-        _db.exec_args_n++;
-    }
-    return algo::aryptr<algo::cstring>(_db.exec_args_elems + at, nnew);
-}
-
-// --- algo_lib.FDb.exec_args.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-algo::cstring& algo_lib::exec_args_Alloc() {
-    exec_args_Reserve(1);
-    i64 n  = _db.exec_args_n;
-    i64 at = n;
-    algo::cstring *elems = _db.exec_args_elems;
-    new (elems + at) algo::cstring(); // construct new element, default initializer
-    _db.exec_args_n = n+1;
-    return elems[at];
-}
-
-// --- algo_lib.FDb.exec_args.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::cstring& algo_lib::exec_args_AllocAt(i64 at) {
-    exec_args_Reserve(1);
-    i64 n  = _db.exec_args_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("algo_lib.bad_alloc_at  field:algo_lib.FDb.exec_args  comment:'index out of range'");
-    }
-    algo::cstring *elems = _db.exec_args_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
-    new (elems + at) algo::cstring(); // construct element, default initializer
-    _db.exec_args_n = n+1;
-    return elems[at];
-}
-
-// --- algo_lib.FDb.exec_args.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> algo_lib::exec_args_AllocN(i64 n_elems) {
-    exec_args_Reserve(n_elems);
-    i64 old_n  = _db.exec_args_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = _db.exec_args_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(); // construct new element, default initialize
-    }
-    _db.exec_args_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- algo_lib.FDb.exec_args.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<algo::cstring> algo_lib::exec_args_AllocNAt(i64 n_elems, i64 at) {
-    exec_args_Reserve(n_elems);
-    i64 n  = _db.exec_args_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("algo_lib.bad_alloc_n_at  field:algo_lib.FDb.exec_args  comment:'index out of range'");
-    }
-    algo::cstring *elems = _db.exec_args_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) algo::cstring(); // construct new element, default initialize
-    }
-    _db.exec_args_n = n+n_elems;
-    return algo::aryptr<algo::cstring>(elems+at,n_elems);
-}
-
-// --- algo_lib.FDb.exec_args.Remove
-// Remove item by index. If index outside of range, do nothing.
-void algo_lib::exec_args_Remove(u64 i) {
-    u64 lim = _db.exec_args_n;
-    algo::cstring *elems = _db.exec_args_elems;
-    if (i < lim) {
-        elems[i].~cstring(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
-        _db.exec_args_n = lim - 1;
-    }
-}
-
-// --- algo_lib.FDb.exec_args.RemoveAll
-void algo_lib::exec_args_RemoveAll() {
-    u64 n = _db.exec_args_n;
-    for (u64 i=0; i<n; i++) {
-        _db.exec_args_elems[i].~cstring();
-    }
-    _db.exec_args_n = 0;
-}
-
-// --- algo_lib.FDb.exec_args.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void algo_lib::exec_args_RemoveLast() {
-    u64 n = _db.exec_args_n;
-    if (n > 0) {
-        n -= 1;
-        exec_args_qFind(u64(n)).~cstring();
-        _db.exec_args_n = n;
-    }
-}
-
-// --- algo_lib.FDb.exec_args.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void algo_lib::exec_args_AbsReserve(i64 n) {
-    u64 old_max  = _db.exec_args_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::lpool_ReallocMem(_db.exec_args_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("algo_lib.tary_nomem  field:algo_lib.FDb.exec_args  comment:'out of memory'");
-        }
-        _db.exec_args_elems = (algo::cstring*)new_mem;
-        _db.exec_args_max = new_max;
-    }
-}
-
-// --- algo_lib.FDb.exec_args.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> algo_lib::exec_args_AllocNVal(i64 n_elems, const algo::cstring& val) {
-    exec_args_Reserve(n_elems);
-    i64 old_n  = _db.exec_args_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = _db.exec_args_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(val);
-    }
-    _db.exec_args_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- algo_lib.FDb.exec_args.ReadStrptrMaybe
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-bool algo_lib::exec_args_ReadStrptrMaybe(algo::strptr in_str) {
-    bool retval = true;
-    algo::cstring &elem = exec_args_Alloc();
-    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
-    if (!retval) {
-        exec_args_RemoveLast();
-    }
-    return retval;
-}
-
-// --- algo_lib.FDb.exec_args.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void algo_lib::exec_args_Insary(algo::aryptr<algo::cstring> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.exec_args_elems && rhs.elems < _db.exec_args_elems + _db.exec_args_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("algo_lib.tary_alias  field:algo_lib.FDb.exec_args  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(_db.exec_args_n+1))) {
-        FatalErrorExit("algo_lib.bad_insary  field:algo_lib.FDb.exec_args  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = _db.exec_args_n - at;
-    exec_args_Reserve(nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (_db.exec_args_elems + at + nnew + i) algo::cstring(_db.exec_args_elems[at + i]);
-        _db.exec_args_elems[at + i].~cstring(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (_db.exec_args_elems + at + i) algo::cstring(rhs[i]);
-    }
-    _db.exec_args_n += nnew;
-}
-
-// --- algo_lib.FDb.exec_args.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void algo_lib::exec_args_RemRegion(i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, _db.exec_args_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            _db.exec_args_elems[i].~cstring();
-        }
-        memmove(_db.exec_args_elems+beg, _db.exec_args_elems+end, sizeof(algo::cstring) * (_db.exec_args_n-end));
-        _db.exec_args_n -= n;
-    }
-}
-
-// --- algo_lib.FDb.dirstack.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<algo::cstring> algo_lib::dirstack_Addary(algo::aryptr<algo::cstring> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.dirstack_elems && rhs.elems < _db.dirstack_elems + _db.dirstack_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("algo_lib.tary_alias  field:algo_lib.FDb.dirstack  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    i64 nnew = rhs.n_elems;
-    dirstack_Reserve(nnew); // reserve space
-    i64 at = _db.dirstack_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (_db.dirstack_elems + at + i) algo::cstring(rhs[i]);
-        _db.dirstack_n++;
-    }
-    return algo::aryptr<algo::cstring>(_db.dirstack_elems + at, nnew);
-}
-
-// --- algo_lib.FDb.dirstack.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-algo::cstring& algo_lib::dirstack_Alloc() {
-    dirstack_Reserve(1);
-    i64 n  = _db.dirstack_n;
-    i64 at = n;
-    algo::cstring *elems = _db.dirstack_elems;
-    new (elems + at) algo::cstring(); // construct new element, default initializer
-    _db.dirstack_n = n+1;
-    return elems[at];
-}
-
-// --- algo_lib.FDb.dirstack.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::cstring& algo_lib::dirstack_AllocAt(i64 at) {
-    dirstack_Reserve(1);
-    i64 n  = _db.dirstack_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("algo_lib.bad_alloc_at  field:algo_lib.FDb.dirstack  comment:'index out of range'");
-    }
-    algo::cstring *elems = _db.dirstack_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
-    new (elems + at) algo::cstring(); // construct element, default initializer
-    _db.dirstack_n = n+1;
-    return elems[at];
-}
-
-// --- algo_lib.FDb.dirstack.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> algo_lib::dirstack_AllocN(i64 n_elems) {
-    dirstack_Reserve(n_elems);
-    i64 old_n  = _db.dirstack_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = _db.dirstack_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(); // construct new element, default initialize
-    }
-    _db.dirstack_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- algo_lib.FDb.dirstack.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<algo::cstring> algo_lib::dirstack_AllocNAt(i64 n_elems, i64 at) {
-    dirstack_Reserve(n_elems);
-    i64 n  = _db.dirstack_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("algo_lib.bad_alloc_n_at  field:algo_lib.FDb.dirstack  comment:'index out of range'");
-    }
-    algo::cstring *elems = _db.dirstack_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) algo::cstring(); // construct new element, default initialize
-    }
-    _db.dirstack_n = n+n_elems;
-    return algo::aryptr<algo::cstring>(elems+at,n_elems);
-}
-
-// --- algo_lib.FDb.dirstack.Remove
-// Remove item by index. If index outside of range, do nothing.
-void algo_lib::dirstack_Remove(u64 i) {
-    u64 lim = _db.dirstack_n;
-    algo::cstring *elems = _db.dirstack_elems;
-    if (i < lim) {
-        elems[i].~cstring(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
-        _db.dirstack_n = lim - 1;
-    }
-}
-
-// --- algo_lib.FDb.dirstack.RemoveAll
-void algo_lib::dirstack_RemoveAll() {
-    u64 n = _db.dirstack_n;
-    for (u64 i=0; i<n; i++) {
-        _db.dirstack_elems[i].~cstring();
-    }
-    _db.dirstack_n = 0;
-}
-
-// --- algo_lib.FDb.dirstack.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void algo_lib::dirstack_RemoveLast() {
-    u64 n = _db.dirstack_n;
-    if (n > 0) {
-        n -= 1;
-        dirstack_qFind(u64(n)).~cstring();
-        _db.dirstack_n = n;
-    }
-}
-
-// --- algo_lib.FDb.dirstack.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void algo_lib::dirstack_AbsReserve(i64 n) {
-    u64 old_max  = _db.dirstack_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::lpool_ReallocMem(_db.dirstack_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("algo_lib.tary_nomem  field:algo_lib.FDb.dirstack  comment:'out of memory'");
-        }
-        _db.dirstack_elems = (algo::cstring*)new_mem;
-        _db.dirstack_max = new_max;
-    }
-}
-
-// --- algo_lib.FDb.dirstack.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> algo_lib::dirstack_AllocNVal(i64 n_elems, const algo::cstring& val) {
-    dirstack_Reserve(n_elems);
-    i64 old_n  = _db.dirstack_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = _db.dirstack_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(val);
-    }
-    _db.dirstack_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- algo_lib.FDb.dirstack.ReadStrptrMaybe
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-bool algo_lib::dirstack_ReadStrptrMaybe(algo::strptr in_str) {
-    bool retval = true;
-    algo::cstring &elem = dirstack_Alloc();
-    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
-    if (!retval) {
-        dirstack_RemoveLast();
-    }
-    return retval;
-}
-
-// --- algo_lib.FDb.dirstack.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void algo_lib::dirstack_Insary(algo::aryptr<algo::cstring> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.dirstack_elems && rhs.elems < _db.dirstack_elems + _db.dirstack_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("algo_lib.tary_alias  field:algo_lib.FDb.dirstack  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(_db.dirstack_n+1))) {
-        FatalErrorExit("algo_lib.bad_insary  field:algo_lib.FDb.dirstack  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = _db.dirstack_n - at;
-    dirstack_Reserve(nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (_db.dirstack_elems + at + nnew + i) algo::cstring(_db.dirstack_elems[at + i]);
-        _db.dirstack_elems[at + i].~cstring(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (_db.dirstack_elems + at + i) algo::cstring(rhs[i]);
-    }
-    _db.dirstack_n += nnew;
-}
-
-// --- algo_lib.FDb.dirstack.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void algo_lib::dirstack_RemRegion(i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, _db.dirstack_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            _db.dirstack_elems[i].~cstring();
-        }
-        memmove(_db.dirstack_elems+beg, _db.dirstack_elems+end, sizeof(algo::cstring) * (_db.dirstack_n-end));
-        _db.dirstack_n -= n;
-    }
-}
-
 // --- algo_lib.FDb.imdb.Alloc
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -5405,6 +5010,7 @@ void algo_lib::FDb_Init() {
     _db.exit_code = i32(0);
     _db.n_temp = u32(0);
     _db.last_signal = u32(0);
+    _db.fatalerr_pid = i32(0);
     _db.limit = algo::SchedTime(0x7fffffffffffffff);
     Userinit(); // dmmeta.ffunc:algo_lib.FDb._db/Userinit
     // initialize LAry imtable (algo_lib.FDb.imtable)
@@ -5479,12 +5085,6 @@ void algo_lib::FDb_Init() {
     }
     memset(_db.ind_logcat_buckets_elems, 0, sizeof(algo_lib::FLogcat*)*_db.ind_logcat_buckets_n); // (algo_lib.FDb.ind_logcat)
     _db.tstamp_fmt = algo::strptr("%Y/%m/%dT%H:%M:%S.%.6X ");
-    _db.exec_args_elems 	= 0; // (algo_lib.FDb.exec_args)
-    _db.exec_args_n     	= 0; // (algo_lib.FDb.exec_args)
-    _db.exec_args_max   	= 0; // (algo_lib.FDb.exec_args)
-    _db.dirstack_elems 	= 0; // (algo_lib.FDb.dirstack)
-    _db.dirstack_n     	= 0; // (algo_lib.FDb.dirstack)
-    _db.dirstack_max   	= 0; // (algo_lib.FDb.dirstack)
     _db.imdb_n = 0; // imdb: initialize count
     _db.logcat_n = 0; // logcat: initialize count
     _db.epoll_fd = i32(-1);
@@ -5614,18 +5214,6 @@ void algo_lib::FDb_Uninit() {
     // algo_lib.FDb.imdb.Uninit (Inlary)  //
     // skip destruction in global scope
 
-    // algo_lib.FDb.dirstack.Uninit (Tary)  //Directory stack for PushDir/PopDir
-    // remove all elements from algo_lib.FDb.dirstack
-    dirstack_RemoveAll();
-    // free memory for Tary algo_lib.FDb.dirstack
-    algo_lib::lpool_FreeMem(_db.dirstack_elems, sizeof(algo::cstring)*_db.dirstack_max); // (algo_lib.FDb.dirstack)
-
-    // algo_lib.FDb.exec_args.Uninit (Tary)  //
-    // remove all elements from algo_lib.FDb.exec_args
-    exec_args_RemoveAll();
-    // free memory for Tary algo_lib.FDb.exec_args
-    algo_lib::lpool_FreeMem(_db.exec_args_elems, sizeof(algo::cstring)*_db.exec_args_max); // (algo_lib.FDb.exec_args)
-
     // algo_lib.FDb.ind_logcat.Uninit (Thash)  //
     // skip destruction of ind_logcat in global scope
 
@@ -5732,6 +5320,7 @@ void algo_lib::FProc_Init(algo_lib::FProc& parent) {
     parent.reaper = bool(false);
     parent.cmdpid = i32(0);
     parent.closefd = bool(false);
+    parent.corelimitmb = u32(0);
 }
 
 // --- algo_lib.FProc..Uninit
@@ -7374,6 +6963,7 @@ void algo_lib::Spawn_Init(algo_lib::Spawn& parent) {
     parent.err = i32(0);
     parent.ppid = i32(0);
     parent.errfd = i32(-1);
+    parent.corelimitmb = i64(0);
 }
 
 // --- algo_lib.TableId.value.ToCstr

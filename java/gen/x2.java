@@ -2684,7 +2684,7 @@ public final class x2 {
         public MemberId member_id = new MemberId();  // ID of member
         public MemberFlags flags = new MemberFlags();
         public long next_seq;  // Next seq for this member
-        public long beg;  // Holder: oldest seq it holds, [beg,next_seq); a committer partition row: at least its applied floor
+        public long beg;  // Holder: oldest seq it holds, [beg,next_seq); a committer's partition row: the floor its store applied
         public long size_bytes;  // Size in bytes (optional)
         public int load;  // Load of the member's owning proc: serve cursors on a receive proc, publish rate in K msg/s on a gateway
         public int bpdemand;  // How hard this member asks publishers to be held, 0-255; 255 = withhold their credit until it advances

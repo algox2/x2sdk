@@ -54,7 +54,7 @@ Usage: x2bench [options]
     -token            string  ""                 Present this token outright, instead of finding one for -user
     -user             string  ""                 Authenticate as this principal, using a stored token; empty = bench
     -r                                           Authenticate as root; shorthand for -user:root
-    -hbtimeout        int     0                  Gateway idle-drop deadline sec to ask for; 0 = framing default
+    -hbtimeout        int     60                 Idle-drop deadline sec every connection of the run asks for; 0 = framing default
     -cut                      Y                  Cut the partitions each test publishes to, so retention keeps its output
     -backpressure     string  ""                 shm workers: lag band A-B, in records, of a reading worker's claim
     -gw               string  ""                 (worker) Gateways the worker attaches to, derived from the flow
@@ -666,7 +666,8 @@ atfdb.benchhost  benchhost:x2w@bench-2.example.com  dir:release  comment:""
 The key `benchhost` is the ssh destination, `<user>@<host>`, and `dir` is the
 directory a worker runs in.  An empty `dir` is the login directory.  x2bench
 deals the workers round-robin over the rows, and starts each one with
-`ssh -o BatchMode=yes <user>@<host> bash` in its `dir`.  So each host must
+`ssh -o BatchMode=yes -o ConnectTimeout=10 <user>@<host> bash -c '<command>'` in its `dir`,
+holding the session's stdin open so that the worker ends when x2bench does.  So each host must
 accept the ssh login with no password, and ssh must know its host key: from
 `~/.ssh/known_hosts`, or from the file that `-knownhosts` names.  A line that is not an
 `atfdb.benchhost` row stops the run with `x2bench.bad_benchhost`.
@@ -684,11 +685,16 @@ yourself when you point x2bench at a cluster.
 
 A row that names an image (`imgtag`) runs each of its workers in a short-lived
 container of that image on the host.  x2bench then sends the host
-`bin/x2benchlaunch -benchhost:<row> -wname:<worker> -worker:<command>`, which reads the
-same row from its release and replaces itself with `sudo -n podman run` of the worker
-([x2benchlaunch](/txt/exe/x2benchlaunch/README.md)).  The launcher links none of
-x2bench's libraries, so the host needs only the C and C++ runtime, sudo and podman;
-the worker image provides the rest.  x2rel fills the fields from the x2w node's inventory: the
+`exec sudo -n podman run` of the worker, built from the row: the namespace, slice, CPUs
+and memory node, the podman options, the environment of the row's network stack from the
+x2db netstack rows of the instance, read with its benchhost rows, and the uverbs device of each virtual
+function the row names, with `rdma_cm`, so the worker gets none of the gateways' devices
+on the same host.  Before it opens its gateway session, x2bench reads from each such host a pool can reach, over
+ssh the release directory's absolute path and owner, and each function's uverbs device
+from its sysfs directory; a function with none stops the run with
+`x2bench.benchhost_noverbs`.  The worker runs as the release's owner, under the host's
+`/etc/passwd` and `/etc/group`.  The host needs only sudo and podman; the worker image provides
+x2bench's libraries.  x2rel fills the fields from the x2w node's inventory: the
 image of the rspec its inventory names for worker containers and that rspec's
 podman options and volumes, less those naming a per-node value such as the node's
 name; the namespace and functions of its load generators; the slice, CPUs
@@ -989,12 +995,16 @@ length.
 #### -r -- Authenticate as root; shorthand for -user:root
 <a href="#-r"></a>
 
-#### -hbtimeout -- Gateway idle-drop deadline sec to ask for; 0 = framing default
+#### -hbtimeout -- Idle-drop deadline sec every connection of the run asks for; 0 = framing default
 <a href="#-hbtimeout"></a>
 
-Every connection of the run, the orchestrator's and each worker's, asks the gateway to drop it
-after this many silent seconds.  `atf_x2 stream.scale` sets 2, shorter than its path create, to
-check that the orchestrator keeps its connections alive while it waits on a child.
+Every socket connection of the run asks the gateway to drop it after this many silent seconds:
+the orchestrator's, each socket worker's, and each x2cli or x2write the orchestrator runs.  A shm
+worker's bridge takes its deadline from its userproc definition.  Each of them is a
+single-threaded client whose main loop stops while a write to a stalled disk waits, so the
+default, 60, outlasts the stalls of a busy dev box ([txt/rule/x2bench.md](/txt/rule/x2bench.md)).
+`atf_x2 stream.scale` sets 2, shorter than its path create, to check that the orchestrator keeps
+its connections alive while it waits on a child.
 
 #### -cut -- Cut the partitions each test publishes to, so retention keeps its output
 <a href="#-cut"></a>

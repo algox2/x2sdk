@@ -1,5 +1,9 @@
-## Tutorial: typed records in TypeScript
-<a href="#tutorial-typed-records-in-typescript"></a>
+---
+order: 25
+---
+
+## Typed records in TypeScript
+<a href="#typed-records-in-typescript"></a>
 
 The [schema guide](/txt/x2sdk/guides/schema.md) gives a stream's records a
 schema from the shell, with `x2write` and `x2read`.  This tutorial does the same

@@ -302,11 +302,10 @@ bool amc::PrivProtoQ(amc::FFunc &func) {
 }
 
 // True if FUNC is a private function of a namespace split into several .cpp files
-// (dmmeta.nscpp.ncpp above 1).  A caller of it may sit in any of the files, so it is
+// (a dmmeta.cppsplit row).  A caller of it may sit in any of the files, so it is
 // neither static nor inline; its prototype in every file declares it.
 static bool SharedPrivQ(amc::FFunc &func) {
-    amc::FNscpp *nscpp = func.p_ns ? func.p_ns->c_nscpp : NULL;
-    return PrivProtoQ(func) && nscpp && nscpp->ncpp > 1;
+    return PrivProtoQ(func) && func.p_ns && func.p_ns->c_nscpp && c_cppsplit_N(*func.p_ns) > 0;
 }
 
 // -----------------------------------------------------------------------------

@@ -298,5 +298,5 @@ the end of file it reads when its starter ends, however it ends, makes it kill e
 left.  A group no watcher takes (it failed to start, or something killed it) dies at once, and
 the next call forks a fresh watcher; ProcStart then fails the start with EPIPE.  A harness sets `_db.watch_pgroup`, so ProcStart watches every group it starts outside a
 pid namespace, or
-calls WatchGroupMaybe with a deadline, as atf_comp does for each comptest's budget.  FProc.reaper
+calls WatchGroupMaybe with a deadline, as atf_comp does for each comptest's budget and lib_exec for each command's maxtime.  FProc.reaper
 ends descendants too, but needs a user namespace, which some hosts refuse.

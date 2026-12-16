@@ -96,5 +96,5 @@ A sample is an ordinary target with its source in `cpp/samp_<name>`.  Its
 walk-through is `txt/x2sdk/samples/samp_<name>.md`, which follows a record through the
 source, and its options are in `txt/exe/samp_<name>/README.md`.  To start a
 program of your own, copy the sample closest to your problem, as
-[getting-started.md](/txt/x2sdk/getting-started.md#making-your-own-program-from-a-sample)
+[the OpenACR page](/txt/x2sdk/advanced/openacr.md#making-your-own-program-from-a-sample)
 describes.

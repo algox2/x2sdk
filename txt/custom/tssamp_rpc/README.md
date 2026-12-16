@@ -17,8 +17,8 @@ newest balance, and the account's transactions mark the page's own calls.  A cal
 that waits five seconds for its reply says that the service is not running.
 
 The page holds no code of samp_rpc.  It waits until the Demo script's first
-step has made the streams.  Inside x2ui the page writes as principal `ui`, so
-that step also grants `ui` write on `/public/rpc/req`.  x2ui serves the build at
+step has made the streams.  Inside x2ui the page writes as principal `ui`,
+which writes `/public` as every user does.  x2ui serves the build at
 `/demo/rpc/`, and the Account service app shows it in its Accounts tile.
 [Account service](/txt/x2ui/rpc.md) says what to watch.
 
@@ -38,7 +38,7 @@ X2INITDIR=<instance> pnpm -C ts/samp_rpc check
 
 Open `http://127.0.0.1:5191/`.  The check starts `samp_rpc -serve` as userproc
 `rpc`, as root in the instance that X2INITDIR names, unless it runs already, after it
-makes the streams and grants `ui` write as the Demo script does.  It
+makes the streams as the Demo script does.  It
 then makes a deposit and an overdraw from the page in a headless Chrome, and a
 deposit with samp_rpc's command-line client, and checks the replies and the
 balance the page shows.

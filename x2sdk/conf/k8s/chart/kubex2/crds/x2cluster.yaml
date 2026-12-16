@@ -1,0 +1,354 @@
+# Written by kubex2 -crd -in:data from the fields of kubex2.Spec and kubex2.Status.  Do not edit.
+---
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
+metadata:
+  name: "x2clusters.x2.algox2.com"
+spec:
+  group: "x2.algox2.com"
+  names:
+    kind: "X2Cluster"
+    listKind: "X2ClusterList"
+    plural: "x2clusters"
+    singular: "x2cluster"
+    shortNames:
+      - "x2c"
+  scope: "Namespaced"
+  versions:
+    - name: "v1alpha1"
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: "Phase"
+          type: "string"
+          jsonPath: ".status.phase"
+        - name: "FSID"
+          type: "string"
+          jsonPath: ".status.fsid"
+        - name: "Age"
+          type: "date"
+          jsonPath: ".metadata.creationTimestamp"
+      schema:
+        openAPIV3Schema:
+          description: "An x2 cluster that kubex2 runs. The CRD: what a person writes; kubex2 writes its status"
+          type: "object"
+          properties:
+            apiVersion:
+              type: "string"
+            kind:
+              type: "string"
+            metadata:
+              type: "object"
+            spec:
+              type: "object"
+              properties:
+                image:
+                  description: "The images of the cluster's pods"
+                  type: "object"
+                  properties:
+                    server:
+                      description: "<registry>/x2-server:<version>, the nodes' image; a change rolls the node pods one at a time"
+                      type: "string"
+                    ui:
+                      description: "<registry>/x2-ui:<version>, the console's image"
+                      type: "string"
+                    pullPolicy:
+                      description: "imagePullPolicy of every container"
+                      type: "string"
+                      default: "IfNotPresent"
+                  default: {}
+                cluster:
+                  description: "The cluster file (x2sdk/conf/cluster/<name>.yaml format) as text; x2topo plans from it"
+                  type: "string"
+                network:
+                  description: "How a node's pod gets its three addresses"
+                  type: "object"
+                  properties:
+                    mode:
+                      description: "host, the one mode: hostNetwork, and the hostnet init container names and addresses the ENIs"
+                      type: "string"
+                      default: "host"
+                      enum:
+                        - "host"
+                    mtu:
+                      description: "MTU of the three x2 interfaces"
+                      type: "integer"
+                      default: 9001
+                    enis:
+                      description: "The MACs of each host's x2 ENIs, one entry per host"
+                      type: "array"
+                      items:
+                        type: "object"
+                        properties:
+                          host:
+                            description: "Host name in the cluster file"
+                            type: "string"
+                          ctrl:
+                            description: "MAC of the host's ctrl ENI, lowercase with colons; empty: none"
+                            type: "string"
+                          int:
+                            description: "MAC of the host's int ENI; empty: none"
+                            type: "string"
+                          ext:
+                            description: "MAC of the host's ext ENI; empty: none"
+                            type: "string"
+                    subnets:
+                      description: "Multi-AZ: each zone's subnets, one entry per zone; none takes each network's cidr"
+                      type: "array"
+                      items:
+                        type: "object"
+                        properties:
+                          zone:
+                            description: "Zone, as the zone: of the cluster file's nodes"
+                            type: "string"
+                          ctrl:
+                            description: "The zone's subnet of the ctrl cidr; its gateway is its first address plus one"
+                            type: "string"
+                          int:
+                            description: "The zone's subnet of the int cidr"
+                            type: "string"
+                          ext:
+                            description: "The zone's subnet of the ext cidr"
+                            type: "string"
+                  default: {}
+                storage:
+                  description: "Where a node's drives and instance directory live"
+                  type: "object"
+                  properties:
+                    mode:
+                      description: "csi: a claim per drive and one for the instance; hostPath: the host mounts the drives"
+                      type: "string"
+                      default: "csi"
+                      enum:
+                        - "csi"
+                        - "hostPath"
+                    className:
+                      description: "csi: StorageClass of the drives' claims; the kubex2 chart makes x2-gp3 and x2-gp3-instance (value storage.className)"
+                      type: "string"
+                      default: "x2-gp3"
+                    instanceClassName:
+                      description: "csi: StorageClass of the instance claim; empty takes <className>-instance"
+                      type: "string"
+                    instanceSize:
+                      description: "csi: size of the instance claim"
+                      type: "string"
+                      default: "1Gi"
+                    hostPathRoot:
+                      description: "hostPath: the instance directory is <hostPathRoot>/<cluster>"
+                      type: "string"
+                      default: "/srv/x2"
+                  default: {}
+                node:
+                  description: "The node pods"
+                  type: "object"
+                  properties:
+                    shmHeadroomMi:
+                      description: "/dev/shm is a memory emptyDir of the node's shm plus this much"
+                      type: "integer"
+                      default: 256
+                    x2dHostPath:
+                      description: "Host directory stating the TSC rate, mounted at /etc/x2.d; empty mounts nothing"
+                      type: "string"
+                      default: "/etc/x2.d"
+                    hostnetImage:
+                      description: "host mode: image of the hostnet init container (a shell and ip)"
+                      type: "string"
+                      default: "public.ecr.aws/docker/library/busybox:1.37"
+                    terminationGracePeriodSeconds:
+                      description: "A clean stop takes up to 60 s for x2sup and 15 s more for its modules"
+                      type: "integer"
+                      default: 120
+                    seccomp:
+                      description: "seccompProfile type of the node container"
+                      type: "string"
+                      default: "Unconfined"
+                    tlsconf:
+                      description: "The x2db.tlsconf row x2sup takes, whose files are /instance/tls; empty: no TLS.  On Kubernetes Secret <cluster>-tls-<host> holds the files"
+                      type: "string"
+                    apps:
+                      description: "Programs every node pod carries, from the cluster file's apps: an init container per app copies the image's /app to /opt/apps/<name>"
+                      type: "array"
+                      items:
+                        type: "object"
+                        properties:
+                          name:
+                            description: "Directory under /opt/apps; lowercase letters, digits and -, as a volume name takes"
+                            type: "string"
+                          image:
+                            description: "Image whose /app holds the program, with /bin/sh and cp to copy it"
+                            type: "string"
+                    env:
+                      description: "Extra environment of the node container"
+                      type: "array"
+                      items:
+                        type: "object"
+                        properties:
+                          name:
+                            type: "string"
+                          value:
+                            type: "string"
+                  default: {}
+                console:
+                  description: "The x2ui console"
+                  type: "object"
+                  properties:
+                    enabled:
+                      description: "Run the console"
+                      type: "boolean"
+                      default: true
+                    port:
+                      description: "The console's port"
+                      type: "integer"
+                      default: 3000
+                  default: {}
+                oidc:
+                  description: "OpenID Connect issuers kubex2 creates in x2 when missing"
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      name:
+                        description: "Short name of the issuer, which users bind to (spec.users[].oidc)"
+                        type: "string"
+                      issuer:
+                        description: "Issuer URL a JWT's iss equals"
+                        type: "string"
+                      audience:
+                        description: "Comma-separated values a JWT's aud must hold one of"
+                        type: "string"
+                      claim:
+                        description: "JWT claim naming the user; empty: sub"
+                        type: "string"
+                      jwksUrl:
+                        description: "URL of the issuer's signing keys; empty: discovery"
+                        type: "string"
+                      client:
+                        description: "OAuth client id the console signs in with; empty: not offered"
+                        type: "string"
+                users:
+                  description: "Users kubex2 makes when missing, each with a token Secret"
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      name:
+                        description: "The x2 user"
+                        type: "string"
+                      perm:
+                        description: "Verbs its token may use, of rwc"
+                        type: "string"
+                        default: "rwc"
+                      ttl:
+                        description: "Seconds the token works; 0 never expires"
+                        type: "integer"
+                        default: 0
+                      roles:
+                        description: "Roles to join it to, comma-separated"
+                        type: "string"
+                      oidc:
+                        description: "Issuer of spec.oidc the user logs in with: no token, no Secret"
+                        type: "string"
+                overrides:
+                  description: "Partial objects applied onto kubex2's objects; a field kubex2 sets is refused"
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      target:
+                        description: "all, node, node/<i>, console, service/ctrl, service/ext or service/console"
+                        type: "string"
+                      object:
+                        description: "Partial object, server-side applied as manager kubex2-overrides-<target, / as ->"
+                        type: "object"
+                        x-kubernetes-preserve-unknown-fields: true
+                replace:
+                  description: "Nodes to bring back with empty drives, one at a time; kubex2 replaces node <node> once per new token"
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      node:
+                        description: "Index of the node in the cluster file"
+                        type: "integer"
+                      token:
+                        description: "Any text; a value the status does not record for the node starts one replace"
+                        type: "string"
+            status:
+              type: "object"
+              properties:
+                phase:
+                  description: "Pending, Genesis, Starting, Ready, Rolling, Replacing, Degraded or Blocked; derived from the conditions"
+                  type: "string"
+                fsid:
+                  description: "The cluster's filesystem id, from its genesis"
+                  type: "string"
+                image:
+                  description: "The x2-server image the genesis was made with"
+                  type: "string"
+                observedGeneration:
+                  description: "The generation of the spec this status is for"
+                  type: "integer"
+                nodes:
+                  description: "Each x2 node"
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      index:
+                        description: "Node index in the cluster file"
+                        type: "integer"
+                      host:
+                        description: "Host name in the cluster file"
+                        type: "string"
+                      ready:
+                        description: "The pod is Ready (its ctrl gateway accepts)"
+                        type: "boolean"
+                      x2state:
+                        description: "The state x2 records for the node (x2diag gateway), empty when x2diag read none"
+                        type: "string"
+                      current:
+                        description: "The pod runs its StatefulSet's latest template"
+                        type: "boolean"
+                      gateways:
+                        description: "The node's gateways, as the last x2diag gateway judged them"
+                        type: "array"
+                        items:
+                          type: "object"
+                          properties:
+                            gw:
+                              description: "x2gw-<i>-<g>"
+                              type: "string"
+                            state:
+                              description: "As x2diag gateway judged it: answers, silent (no answer while x2 records its node up) or down (no answer, node not up)"
+                              type: "string"
+                            since:
+                              description: "When it entered state, RFC 3339"
+                              type: "string"
+                      replaced:
+                        description: "The token of the last replace of the node that kubex2 finished (spec.replace)"
+                        type: "string"
+                conditions:
+                  description: "One per kubex2db.step"
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      type:
+                        description: "The condition: the cond of the kubex2db.step that sets it"
+                        type: "string"
+                      status:
+                        description: "True, False or Unknown"
+                        type: "string"
+                      reason:
+                        description: "One CamelCase word"
+                        type: "string"
+                      message:
+                        description: "What a person needs to know"
+                        type: "string"
+                      lastTransitionTime:
+                        description: "When status last changed, RFC 3339"
+                        type: "string"
+          required:
+            - "spec"

@@ -1,5 +1,9 @@
-## Tutorial 2: Writing and reading a stream
-<a href="#tutorial-2-writing-and-reading-a-stream"></a>
+---
+order: 2
+---
+
+## Writing and reading a stream
+<a href="#writing-and-reading-a-stream"></a>
 In this tutorial you create a stream, write three lines to it and read them
 back.  Then you create a directory of three streams, which is how X2 holds a
 partitioned topic.  [Tutorial 1](/txt/x2sdk/tutorials/tut01.md) shows how to start and
@@ -40,7 +44,7 @@ counts its bytes, headers included:
 ```
 inline-command: echo 'stream /public/hello' | x2cli
 from       perms  nmsg  size  id   path
-x2txn-0-0  rw        3   119  1.6  /public/hello
+x2txn-0-0  rw        3   119  1.4  /public/hello
 ```
 
 ### Reading
@@ -105,4 +109,4 @@ from       runlevel  target
 x2txn-0-0  service   shutdown
 ```
 
-[Tutorial 3](/txt/x2sdk/tutorials/tut03.md) writes the same stream from a C++ program.
+[Tutorial 3](/txt/x2sdk/tutorials/tut03.md) writes a stream from a program of your own.

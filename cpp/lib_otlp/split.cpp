@@ -29,7 +29,14 @@
 // a request holds it; one larger than the limit holds no item to count, and is dropped.
 // The requests together take at most lib_otlp::BatchMax, since each copies its resource and
 // scope and a small item under a large resource would multiply the export.  An item is copied
-// as it is; the stream's reader decodes it.
+// as sent; a metric's data and data points are copied as sent too.
+// The split checks the wire of each level it can walk into for some limit, whatever an item's
+// size, as lib_prom does: the request, each resource, scope and metric, and each metric's data,
+// whose data points it lists, so a malformed metric refuses whether or not it splits.  A level
+// fails when a field does not decode or a field the split lists (a resource, scope, item, data
+// or data point) is not length-delimited; Split.error names the offset.  The split reads each
+// level once (lib_pb::SplitFields), into the fields it copies and the list it deals out; it
+// walks into no item but a metric, and reads a span only for its trace id.
 //
 // A trace export the caller asks to group (Split.bytrace) goes trace by trace: each request holds
 // the spans of one trace, under copies of their resources and scopes, and carries the trace id
@@ -44,27 +51,26 @@
 // Return the bytes a group of N body bytes takes as a field numbered below 16 (a resource,
 // scope, item or metric data field): a tag byte, the length prefix and the body.
 static i64 GroupBytes(i64 n) {
-    i64 len = 1;
-    for (u64 v = u64(n); v >= 128; v >>= 7) {
-        len++;
-    }
-    return 1 + len + n;
+    return lib_pb::LenFieldBytes(1, n);
 }
 
-// Set HDR to the fields of MSG other than LISTFLD, copied as they are on the wire; return
-// false when MSG does not decode.
-static bool SplitHdr(algo::memptr msg, u32 listfld, algo::ByteAry &hdr) {
-    bool ok = true;
-    ary_RemoveAll(hdr);
-    while (ok && elems_N(msg) > 0) {
-        u8 *start = msg.elems;
-        u32 fld = 0;
-        u8 wt = 0;
-        ok = lib_pb::DecodeTag(msg, fld, wt);
-        ok = ok && lib_pb::SkipField(msg, wt);
-        if (ok && fld != listfld) {
-            ary_Addary(hdr, algo::aryptr<u8>(start, msg.elems - start));
-        }
+// Set SPLIT.error, unless an earlier failure set it, to the failure of FIELDS, the fields of
+// MSG, a message of the request that WHAT names, at its offset in the request.
+static void SplitError(lib_otlp::Split &split, algo::memptr msg, lib_pb::Fields &fields, algo::strptr what) {
+    if (ch_N(split.error) == 0) {
+        i64 offset = msg.elems - split.pb.elems + fields.bad;
+        split.error = tempstr() << "lib_otlp.bad_export" << Keyval("offset", offset)
+                                << Keyval("comment", tempstr() << "a field of " << what << " does not decode");
+    }
+}
+
+// Read MSG, a message of the request that WHAT names, into FIELDS: list its fields in LIST,
+// which must be length-delimited, and copy the others (lib_pb::SplitFields).  Return false,
+// with SPLIT.error, when it does not decode.
+static bool SplitLevel(lib_otlp::Split &split, algo::memptr msg, u64 list, lib_pb::Fields &fields, algo::strptr what) {
+    bool ok = lib_pb::SplitFields(msg, list, list, fields);
+    if (!ok) {
+        SplitError(split, msg, fields, what);
     }
     return ok;
 }
@@ -74,8 +80,8 @@ static bool SplitHdr(algo::memptr msg, u32 listfld, algo::ByteAry &hdr) {
 static i64 SplitNeed(lib_otlp::Split &split, i64 itembyte, bool scope, bool fresh) {
     bool ropen = split.ropen && !fresh;
     bool sopen = split.sopen && !fresh;
-    i64 rbyte = ropen ? ary_N(split.rbody) : ary_N(split.rhdr);
-    i64 sbyte = sopen ? ary_N(split.sbody) : ary_N(split.shdr);
+    i64 rbyte = ropen ? ary_N(split.rbody) : ary_N(split.res.hdr);
+    i64 sbyte = sopen ? ary_N(split.sbody) : ary_N(split.scope.hdr);
     i64 inner = scope ? GroupBytes(sbyte + itembyte) : itembyte;
     return (fresh ? 0 : ary_N(split.chunk)) + GroupBytes(rbyte + inner);
 }
@@ -109,11 +115,11 @@ static void SplitFlush(lib_otlp::Split &split) {
 // Open SPLIT's resource in its current request, and its scope too when SCOPE is true.
 static void SplitOpen(lib_otlp::Split &split, bool scope) {
     if (!split.ropen) {
-        split.rbody = split.rhdr;
+        split.rbody = split.res.hdr;
         split.ropen = true;
     }
     if (scope && !split.sopen) {
-        split.sbody = split.shdr;
+        split.sbody = split.scope.hdr;
         split.sopen = true;
     }
 }
@@ -144,86 +150,68 @@ static bool SplitAdd(lib_otlp::Split &split, algo::aryptr<u8> item) {
     return ary_N(split.out) <= lib_otlp::BatchMax();
 }
 
-// Return true when a fresh request of SPLIT holds a piece of a metric: MHDR, then its data
-// field of DBYTE body bytes.
-static bool SplitPieceQ(lib_otlp::Split &split, algo::ByteAry &mhdr, i64 dbyte) {
-    return SplitNeed(split, GroupBytes(ary_N(mhdr) + GroupBytes(dbyte)), true, true) <= split.limit;
+// Return true when a fresh request of SPLIT holds a piece of its metric in hand: the metric's
+// fields but its data (SPLIT.metric.hdr), then its data field of DBYTE body bytes.
+static bool SplitPieceQ(lib_otlp::Split &split, i64 dbyte) {
+    return SplitNeed(split, GroupBytes(ary_N(split.metric.hdr) + GroupBytes(dbyte)), true, true) <= split.limit;
 }
 
-// Set DATAFLD and DATA to the field of METRIC that holds its data points (gauge 5, sum 7,
-// histogram 9, exponential histogram 10 or summary 11), or DATAFLD to 0 when it holds none;
-// return false when METRIC does not decode.
-static bool SplitMetricData(algo::memptr metric, u32 &datafld, algo::memptr &data) {
+// Add to SPLIT the data points of its metric in hand, whose data field is DATAFLD, as pieces:
+// metrics that each copy its fields and its data's fields and hold as many of its data points
+// as fit.  A data point that fits no piece alone is counted rejected and copied nowhere, so
+// every piece lands in SPLIT.out and the BatchMax cap bounds the work.  Return false when the
+// requests pass lib_otlp::BatchMax.
+static bool SplitPoints(lib_otlp::Split &split, u32 datafld) {
     bool ok = true;
-    datafld = 0;
-    while (ok && elems_N(metric) > 0) {
-        u32 fld = 0;
-        u8 wt = 0;
-        ok = lib_pb::DecodeTag(metric, fld, wt);
-        if (ok && wt == 2 && (fld == 5 || fld == 7 || fld == 9 || fld == 10 || fld == 11)) {
-            datafld = fld;
-            ok = lib_pb::DecodeSubmsg(metric, data);
-        } else if (ok) {
-            ok = lib_pb::SkipField(metric, wt);
-        }
-    }
-    return ok;
-}
-
-// Add METRIC to SPLIT: whole when a fresh request holds it or it holds no data points, else
-// as pieces, metrics that each copy its fields and its data's fields and hold as many of its
-// data points (field 1) as fit.  A data point that fits no piece alone is counted rejected
-// and copied nowhere, so every piece lands in SPLIT.out and the BatchMax cap bounds the
-// work.  Return false when METRIC does not decode, or the requests pass lib_otlp::BatchMax.
-static bool SplitMetric(lib_otlp::Split &split, algo::memptr metric) {
-    u32 datafld = 0;
-    algo::memptr data;
-    algo::ByteAry mhdr;
-    algo::ByteAry dhdr;
     algo::ByteAry sub;
-    bool ok = SplitMetricData(metric, datafld, data);
-    bool whole = datafld == 0 || SplitNeed(split, GroupBytes(elems_N(metric)), true, true) <= split.limit;
-    ok = ok && (whole || (SplitHdr(metric, datafld, mhdr) && SplitHdr(data, 1, dhdr)));
     i64 dbyte = 0;
-    i64 npoint = 0;
     i64 dstart = -1;
-    while (ok && !whole && elems_N(data) > 0) {
-        u32 fld = 0;
-        u8 wt = 0;
-        algo::memptr point;
-        ok = lib_pb::DecodeTag(data, fld, wt);
-        if (ok && fld == 1 && wt == 2) {
-            ok = lib_pb::DecodeSubmsg(data, point);
-            i64 add = GroupBytes(elems_N(point));
-            npoint++;
-            if (ok && !SplitPieceQ(split, mhdr, ary_N(dhdr) + add)) {
-                split.nreject++;
-            } else if (ok) {
-                if (dstart >= 0 && !SplitPieceQ(split, mhdr, dbyte + add)) {
-                    lib_pb::EndSubmsg(sub, dstart);
-                    ok = SplitAdd(split, ary_Getary(sub));
-                    dstart = -1;
-                }
-                if (dstart < 0) {
-                    sub = mhdr;
-                    lib_pb::EncodeTag(sub, datafld, 2);
-                    dstart = lib_pb::BeginSubmsg(sub);
-                    ary_Addary(sub, ary_Getary(dhdr));
-                    dbyte = ary_N(dhdr);
-                }
-                lib_pb::EncodeTag(sub, 1, 2);
-                lib_pb::EncodeBytes(sub, point);
-                dbyte += add;
+    ind_beg(lib_pb::Fields_list_curs, point, split.data) if (ok) {
+        i64 add = elems_N(point.field);
+        if (!SplitPieceQ(split, ary_N(split.data.hdr) + add)) {
+            split.nreject++;
+        } else {
+            if (dstart >= 0 && !SplitPieceQ(split, dbyte + add)) {
+                lib_pb::EndSubmsg(sub, dstart);
+                ok = SplitAdd(split, ary_Getary(sub));
+                dstart = -1;
             }
-        } else if (ok) {
-            ok = lib_pb::SkipField(data, wt);
+            if (dstart < 0) {
+                sub = split.metric.hdr;
+                lib_pb::EncodeTag(sub, datafld, 2);
+                dstart = lib_pb::BeginSubmsg(sub);
+                ary_Addary(sub, ary_Getary(split.data.hdr));
+                dbyte = ary_N(split.data.hdr);
+            }
+            ary_Addary(sub, point.field);
+            dbyte += add;
         }
-    }
+    }ind_end;
     if (ok && dstart >= 0) {
         lib_pb::EndSubmsg(sub, dstart);
         ok = SplitAdd(split, ary_Getary(sub));
     }
-    if (ok && (whole || npoint == 0)) {
+    return ok;
+}
+
+// Add METRIC to SPLIT: whole when a fresh request holds it or it holds no data points, else as
+// pieces that deal out its data points (SplitPoints).  Read the metric and its data field (gauge
+// 5, sum 7, histogram 9, exponential histogram 10 or summary 11; the last one, as protobuf reads
+// a oneof) once each, whatever the metric's size.  Return false when either does not decode,
+// with SPLIT.error, or the requests pass lib_otlp::BatchMax.
+static bool SplitMetric(lib_otlp::Split &split, algo::memptr metric) {
+    u64 datafld = lib_pb::FieldBit(5) | lib_pb::FieldBit(7) | lib_pb::FieldBit(9) | lib_pb::FieldBit(10) | lib_pb::FieldBit(11);
+    bool whole = SplitNeed(split, GroupBytes(elems_N(metric)), true, true) <= split.limit;
+    bool ok = SplitLevel(split, metric, datafld, split.metric, "a metric");
+    lib_pb::Field *data = ok && split.metric.nlist > 0 ? &split.metric.last : NULL;
+    if (data) {
+        ok = SplitLevel(split, data->body, lib_pb::FieldBit(1), split.data, "the data of a metric");
+    }
+    whole = whole || !data || split.data.nlist == 0;
+    if (ok && !whole) {
+        ok = SplitPoints(split, data->fld);
+    }
+    if (ok && whole) {
         ok = SplitAdd(split, metric);
     }
     return ok;
@@ -233,22 +221,11 @@ static bool SplitMetric(lib_otlp::Split &split, algo::memptr metric) {
 // METRICS is true; return false when it does not decode.
 static bool SplitScope(lib_otlp::Split &split, algo::memptr scope, bool metrics) {
     SplitClose(split, false);
-    bool ok = SplitHdr(scope, 2, split.shdr);
-    bool empty = true;
-    while (ok && elems_N(scope) > 0) {
-        u32 fld = 0;
-        u8 wt = 0;
-        algo::memptr item;
-        ok = lib_pb::DecodeTag(scope, fld, wt);
-        if (ok && fld == 2 && wt == 2) {
-            ok = lib_pb::DecodeSubmsg(scope, item);
-            empty = false;
-            ok = ok && (metrics ? SplitMetric(split, item) : SplitAdd(split, item));
-        } else if (ok) {
-            ok = lib_pb::SkipField(scope, wt);
-        }
-    }
-    if (ok && empty) {
+    bool ok = SplitLevel(split, scope, lib_pb::FieldBit(2), split.scope, "a scope");
+    ind_beg(lib_pb::Fields_list_curs, item, split.scope) if (ok) {
+        ok = metrics ? SplitMetric(split, item.body) : SplitAdd(split, item.body);
+    }ind_end;
+    if (ok && split.scope.nlist == 0) {
         SplitRoom(split, 0, true);
     }
     return ok;
@@ -258,23 +235,12 @@ static bool SplitScope(lib_otlp::Split &split, algo::memptr scope, bool metrics)
 // decode.
 static bool SplitResource(lib_otlp::Split &split, algo::memptr resource, bool metrics) {
     SplitClose(split, true);
-    ary_RemoveAll(split.shdr);
-    bool ok = SplitHdr(resource, 2, split.rhdr);
-    bool empty = true;
-    while (ok && elems_N(resource) > 0) {
-        u32 fld = 0;
-        u8 wt = 0;
-        algo::memptr scope;
-        ok = lib_pb::DecodeTag(resource, fld, wt);
-        if (ok && fld == 2 && wt == 2) {
-            empty = false;
-            ok = lib_pb::DecodeSubmsg(resource, scope);
-            ok = ok && SplitScope(split, scope, metrics);
-        } else if (ok) {
-            ok = lib_pb::SkipField(resource, wt);
-        }
-    }
-    if (ok && empty) {
+    ary_RemoveAll(split.scope.hdr);
+    bool ok = SplitLevel(split, resource, lib_pb::FieldBit(2), split.res, "a resource");
+    ind_beg(lib_pb::Fields_list_curs, scope, split.res) if (ok) {
+        ok = SplitScope(split, scope.body, metrics);
+    }ind_end;
+    if (ok && split.res.nlist == 0) {
         SplitRoom(split, 0, false);
     }
     return ok;
@@ -286,17 +252,11 @@ static tempstr SpanTraceKey(algo::memptr span) {
     tempstr ret;
     bool ok = true;
     bool found = false;
+    lib_pb::Field field;
     while (ok && !found && elems_N(span) > 0) {
-        u32 fld = 0;
-        u8 wt = 0;
-        algo::memptr id;
-        ok = lib_pb::DecodeTag(span, fld, wt);
-        if (ok && fld == 1 && wt == 2) {
-            ok = lib_pb::DecodeSubmsg(span, id);
-            found = ok;
-        } else if (ok) {
-            ok = lib_pb::SkipField(span, wt);
-        }
+        ok = lib_pb::NextField(span, field);
+        found = ok && field.fld == 1 && field.wt == 2;
+        algo::memptr id = field.body;
         if (found && elems_N(id) == 16) {
             for (int i = 0; i < 16; i++) {
                 ret << "0123456789abcdef"[id.elems[i] >> 4] << "0123456789abcdef"[id.elems[i] & 15];
@@ -335,27 +295,15 @@ static bool SplitCollectScope(lib_otlp::Split &split, algo::memptr scope, i32 re
     fscope.resource = resource;
     fscope.rhdr = rhdr;
     vrfy_(lib_otlp::splitscope_XrefMaybe(fscope));
-    bool ok = SplitHdr(scope, 2, fscope.shdr);
+    bool ok = SplitLevel(split, scope, lib_pb::FieldBit(2), split.scope, "a scope");
+    fscope.shdr = split.scope.hdr;
     split.ncollect += i64(sizeof(lib_otlp::FSplitscope)) + ary_N(fscope.rhdr) + ary_N(fscope.shdr);
     ok = ok && split.ncollect <= lib_otlp::BatchMax();
-    bool empty = true;
-    while (ok && elems_N(scope) > 0) {
-        u32 fld = 0;
-        u8 wt = 0;
-        algo::memptr item;
-        ok = lib_pb::DecodeTag(scope, fld, wt);
-        if (ok && fld == 2 && wt == 2) {
-            ok = lib_pb::DecodeSubmsg(scope, item);
-            empty = false;
-            if (ok) {
-                SplitCollectSpan(split, fscope, item);
-                ok = split.ncollect <= lib_otlp::BatchMax();
-            }
-        } else if (ok) {
-            ok = lib_pb::SkipField(scope, wt);
-        }
-    }
-    if (ok && empty) {
+    ind_beg(lib_pb::Fields_list_curs, item, split.scope) if (ok) {
+        SplitCollectSpan(split, fscope, item.body);
+        ok = split.ncollect <= lib_otlp::BatchMax();
+    }ind_end;
+    if (ok && split.scope.nlist == 0) {
         lib_otlp::zd_splitempty_Insert(fscope);
     }
     return ok;
@@ -365,26 +313,14 @@ static bool SplitCollectScope(lib_otlp::Split &split, algo::memptr scope, i32 re
 // SPLIT.ncollect; return false when it does not decode or the grouping passes
 // lib_otlp::BatchMax.  A resource with no scope joins the empty ones (zd_splitempty).
 static bool SplitCollectResource(lib_otlp::Split &split, algo::memptr resource, i32 num) {
-    algo::ByteAry rhdr;
-    bool ok = SplitHdr(resource, 2, rhdr);
-    bool empty = true;
-    while (ok && elems_N(resource) > 0) {
-        u32 fld = 0;
-        u8 wt = 0;
-        algo::memptr scope;
-        ok = lib_pb::DecodeTag(resource, fld, wt);
-        if (ok && fld == 2 && wt == 2) {
-            empty = false;
-            ok = lib_pb::DecodeSubmsg(resource, scope);
-            ok = ok && SplitCollectScope(split, scope, num, rhdr);
-        } else if (ok) {
-            ok = lib_pb::SkipField(resource, wt);
-        }
-    }
-    if (ok && empty) {
+    bool ok = SplitLevel(split, resource, lib_pb::FieldBit(2), split.res, "a resource");
+    ind_beg(lib_pb::Fields_list_curs, scope, split.res) if (ok) {
+        ok = SplitCollectScope(split, scope.body, num, split.res.hdr);
+    }ind_end;
+    if (ok && split.res.nlist == 0) {
         lib_otlp::FSplitscope &fres = lib_otlp::splitscope_Alloc();
         fres.resource = num;
-        fres.rhdr = rhdr;
+        fres.rhdr = split.res.hdr;
         fres.noscope = true;
         vrfy_(lib_otlp::splitscope_XrefMaybe(fres));
         split.ncollect += i64(sizeof(lib_otlp::FSplitscope)) + ary_N(fres.rhdr);
@@ -409,8 +345,8 @@ static bool SplitTraces(lib_otlp::Split &split) {
         ind_beg(lib_otlp::splittrace_zd_splitspan_curs, span, trace) if (ok) {
             if (span.p_splitscope != cur) {
                 SplitClose(split, !cur || cur->resource != span.p_splitscope->resource);
-                split.rhdr = span.p_splitscope->rhdr;
-                split.shdr = span.p_splitscope->shdr;
+                split.res.hdr = span.p_splitscope->rhdr;
+                split.scope.hdr = span.p_splitscope->shdr;
                 cur = span.p_splitscope;
             }
             ok = SplitAdd(split, span.item);
@@ -423,12 +359,18 @@ static bool SplitTraces(lib_otlp::Split &split) {
     lib_otlp::FSplitscope *cur = NULL;
     ind_beg(lib_otlp::_db_zd_splitempty_curs, empty, lib_otlp::_db) {
         SplitClose(split, !cur || cur->resource != empty.resource || empty.noscope);
-        split.rhdr = empty.rhdr;
-        split.shdr = empty.shdr;
+        split.res.hdr = empty.rhdr;
+        split.scope.hdr = empty.shdr;
         SplitRoom(split, 0, !empty.noscope);
         cur = &empty;
     }ind_end;
     return ok && ary_N(split.out) <= lib_otlp::BatchMax();
+}
+
+// Return true when a split of an export of SIGNAL with BYTRACE (Split.bytrace) keys its
+// requests: a trace export grouped by trace; a caller that keys gives up a key's room first.
+bool lib_otlp::SplitKeysQ(lib_otlp::FOtlpsignal &signal, bool bytrace) {
+    return bytrace && signal.otlpsignal == "traces";
 }
 
 // Split PB, the export request of SIGNAL, a row of x2db.otlpsignal, into SPLIT.out: requests
@@ -437,27 +379,22 @@ static bool SplitTraces(lib_otlp::Split &split) {
 // item (data point of a metric) that does not in SPLIT.nreject.  SPLIT.outkey holds each
 // request's key.  With SPLIT.bytrace, a trace export's requests each hold the spans of one
 // trace, keyed by its trace id (SpanTraceKey), the traces in the order the export first names
-// each; any other export's requests hold its items in order, keyed by none.  Return false when PB does not
-// decode, or the requests pass lib_otlp::BatchMax; SPLIT.out then holds no complete split.
+// each; any other export's requests hold its items in order, keyed by none.  Return false, with
+// SPLIT.error, when a level of PB the split reads does not decode (lib_otlp.bad_export), whatever
+// an item's size, or the requests pass lib_otlp::BatchMax (lib_otlp.batch_max); SPLIT.out then
+// holds no complete split.
 // Grouping costs a hash per span and a copy of each resource's and scope's fields per scope.
 bool lib_otlp::SplitRequest(algo::memptr pb, lib_otlp::FOtlpsignal &signal, lib_otlp::Split &split) {
-    bool ok = true;
     bool metrics = signal.otlpsignal == "metrics";
-    bool traces = split.bytrace && signal.otlpsignal == "traces";
+    bool traces = SplitKeysQ(signal, split.bytrace);
+    split.pb = pb;
+    split.error = "";
     i32 nresource = 0;
-    while (ok && elems_N(pb) > 0) {
-        u32 fld = 0;
-        u8 wt = 0;
-        algo::memptr resource;
-        ok = lib_pb::DecodeTag(pb, fld, wt);
-        if (ok && fld == 1 && wt == 2) {
-            ok = lib_pb::DecodeSubmsg(pb, resource);
-            ok = ok && (traces ? SplitCollectResource(split, resource, nresource) : SplitResource(split, resource, metrics));
-            nresource++;
-        } else if (ok) {
-            ok = lib_pb::SkipField(pb, wt);
-        }
-    }
+    bool ok = SplitLevel(split, pb, lib_pb::FieldBit(1), split.req, "the export request");
+    ind_beg(lib_pb::Fields_list_curs, resource, split.req) if (ok) {
+        ok = traces ? SplitCollectResource(split, resource.body, nresource) : SplitResource(split, resource.body, metrics);
+        nresource++;
+    }ind_end;
     if (traces) {
         ok = ok && SplitTraces(split);
         lib_otlp::splitspan_RemoveAll();
@@ -465,5 +402,10 @@ bool lib_otlp::SplitRequest(algo::memptr pb, lib_otlp::FOtlpsignal &signal, lib_
         lib_otlp::splitscope_RemoveAll();
     }
     SplitFlush(split);
-    return ok && ary_N(split.out) <= lib_otlp::BatchMax();
+    ok = ok && ary_N(split.out) <= lib_otlp::BatchMax();
+    if (!ok && ch_N(split.error) == 0) {
+        split.error = tempstr() << "lib_otlp.batch_max" << Keyval("batch_max", lib_otlp::BatchMax())
+                                << Keyval("comment", "the requests pass BatchMax");
+    }
+    return ok;
 }

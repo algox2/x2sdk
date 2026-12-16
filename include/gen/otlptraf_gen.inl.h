@@ -21,10 +21,12 @@
 #pragma once
 #include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/ietf_gen.inl.h"
-#include "include/gen/command_gen.inl.h"
 #include "include/gen/algo_gen.inl.h"
+#include "include/gen/command_gen.inl.h"
 #include "include/gen/report_gen.inl.h"
 #include "include/gen/otlppb_gen.inl.h"
+#include "include/gen/prompb_gen.inl.h"
+#include "include/gen/lib_gzip_gen.inl.h"
 #include "include/gen/kafka_gen.inl.h"
 #include "include/gen/dmmeta_gen.inl.h"
 #include "include/gen/x2db_gen.inl.h"
@@ -341,70 +343,75 @@ inline  otlptraf::trace::trace() {
     otlptraf::trace_Init(*this);
 }
 
-// --- otlptraf.FDb.headers.EmptyQ
+// --- otlptraf.FDb.answer_code.EmptyQ
 // Return true if index is empty
-inline bool otlptraf::headers_EmptyQ() {
-    return _db.headers_n == 0;
+inline bool otlptraf::answer_code_EmptyQ() {
+    return _db.answer_code_n == 0;
 }
 
-// --- otlptraf.FDb.headers.Find
+// --- otlptraf.FDb.answer_code.Find
 // Look up row by row id. Return NULL if out of range
-inline algo::cstring* otlptraf::headers_Find(u64 t) {
+inline u64* otlptraf::answer_code_Find(u64 t) {
     u64 idx = t;
-    u64 lim = _db.headers_n;
+    u64 lim = _db.answer_code_n;
     if (idx >= lim) return NULL;
-    return _db.headers_elems + idx;
+    return _db.answer_code_elems + idx;
 }
 
-// --- otlptraf.FDb.headers.Getary
+// --- otlptraf.FDb.answer_code.Getary
 // Return array pointer by value
-inline algo::aryptr<algo::cstring> otlptraf::headers_Getary() {
-    return algo::aryptr<algo::cstring>(_db.headers_elems, _db.headers_n);
+inline algo::aryptr<u64> otlptraf::answer_code_Getary() {
+    return algo::aryptr<u64>(_db.answer_code_elems, _db.answer_code_n);
 }
 
-// --- otlptraf.FDb.headers.Last
+// --- otlptraf.FDb.answer_code.Last
 // Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* otlptraf::headers_Last() {
-    return headers_Find(u64(_db.headers_n-1));
+inline u64* otlptraf::answer_code_Last() {
+    return answer_code_Find(u64(_db.answer_code_n-1));
 }
 
-// --- otlptraf.FDb.headers.Max
+// --- otlptraf.FDb.answer_code.Max
 // Return max. number of items in the array
-inline i64 otlptraf::headers_Max() {
-    return _db.headers_max;
+inline i64 otlptraf::answer_code_Max() {
+    return _db.answer_code_max;
 }
 
-// --- otlptraf.FDb.headers.N
+// --- otlptraf.FDb.answer_code.N
 // Return number of items in the array
-inline i64 otlptraf::headers_N() {
-    return _db.headers_n;
+inline i64 otlptraf::answer_code_N() {
+    return _db.answer_code_n;
 }
 
-// --- otlptraf.FDb.headers.Reserve
+// --- otlptraf.FDb.answer_code.RemoveAll
+inline void otlptraf::answer_code_RemoveAll() {
+    _db.answer_code_n = 0;
+}
+
+// --- otlptraf.FDb.answer_code.Reserve
 // Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void otlptraf::headers_Reserve(i64 n) {
-    u64 new_n = _db.headers_n + n;
-    if (UNLIKELY(new_n > _db.headers_max)) {
-        headers_AbsReserve(new_n);
+inline void otlptraf::answer_code_Reserve(i64 n) {
+    u64 new_n = _db.answer_code_n + n;
+    if (UNLIKELY(new_n > _db.answer_code_max)) {
+        answer_code_AbsReserve(new_n);
     }
 }
 
-// --- otlptraf.FDb.headers.qFind
+// --- otlptraf.FDb.answer_code.qFind
 // 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& otlptraf::headers_qFind(u64 t) {
-    return _db.headers_elems[t];
+inline u64& otlptraf::answer_code_qFind(u64 t) {
+    return _db.answer_code_elems[t];
 }
 
-// --- otlptraf.FDb.headers.qLast
+// --- otlptraf.FDb.answer_code.qLast
 // Return reference to last element of array. No bounds checking
-inline algo::cstring& otlptraf::headers_qLast() {
-    return headers_qFind(u64(_db.headers_n-1));
+inline u64& otlptraf::answer_code_qLast() {
+    return answer_code_qFind(u64(_db.answer_code_n-1));
 }
 
-// --- otlptraf.FDb.headers.rowid_Get
+// --- otlptraf.FDb.answer_code.rowid_Get
 // Return row id of specified element
-inline u64 otlptraf::headers_rowid_Get(algo::cstring &elem) {
-    u64 id = &elem - _db.headers_elems;
+inline u64 otlptraf::answer_code_rowid_Get(u64 &elem) {
+    u64 id = &elem - _db.answer_code_elems;
     return u64(id);
 }
 
@@ -1661,28 +1668,28 @@ inline otlptraf::FConn& otlptraf::zd_connpend_qLast() {
     return *row;
 }
 
-// --- otlptraf.FDb.headers_curs.Next
+// --- otlptraf.FDb.answer_code_curs.Next
 // proceed to next item
-inline void otlptraf::_db_headers_curs_Next(_db_headers_curs &curs) {
+inline void otlptraf::_db_answer_code_curs_Next(_db_answer_code_curs &curs) {
     curs.index++;
 }
 
-// --- otlptraf.FDb.headers_curs.Reset
-inline void otlptraf::_db_headers_curs_Reset(_db_headers_curs &curs, otlptraf::FDb &parent) {
-    curs.elems = parent.headers_elems;
-    curs.n_elems = parent.headers_n;
+// --- otlptraf.FDb.answer_code_curs.Reset
+inline void otlptraf::_db_answer_code_curs_Reset(_db_answer_code_curs &curs, otlptraf::FDb &parent) {
+    curs.elems = parent.answer_code_elems;
+    curs.n_elems = parent.answer_code_n;
     curs.index = 0;
 }
 
-// --- otlptraf.FDb.headers_curs.ValidQ
+// --- otlptraf.FDb.answer_code_curs.ValidQ
 // cursor points to valid item
-inline bool otlptraf::_db_headers_curs_ValidQ(_db_headers_curs &curs) {
+inline bool otlptraf::_db_answer_code_curs_ValidQ(_db_answer_code_curs &curs) {
     return curs.index < curs.n_elems;
 }
 
-// --- otlptraf.FDb.headers_curs.Access
+// --- otlptraf.FDb.answer_code_curs.Access
 // item access
-inline algo::cstring& otlptraf::_db_headers_curs_Access(_db_headers_curs &curs) {
+inline u64& otlptraf::_db_answer_code_curs_Access(_db_answer_code_curs &curs) {
     return curs.elems[curs.index];
 }
 
@@ -2246,18 +2253,6 @@ inline void otlptraf::_db_zd_connpend_curs_Next(_db_zd_connpend_curs &curs) {
 // item access
 inline otlptraf::FConn& otlptraf::_db_zd_connpend_curs_Access(_db_zd_connpend_curs &curs) {
     return *curs.row;
-}
-
-// --- otlptraf.FExport..Init
-// Set all fields to initial values.
-inline void otlptraf::FExport_Init(otlptraf::FExport& parent) {
-    parent.n_byte = u32(0);
-    parent.p_otlpsignal = NULL;
-    parent.n_item = u32(0);
-    parent.n_unit = u32(0);
-    parent.n_wait = u32(0);
-    parent.n_record = u32(0);
-    parent.fexport_next = (otlptraf::FExport*)-1; // (otlptraf.FDb.fexport) not-in-tpool's freelist
 }
 
 // --- otlptraf.FExport..Ctor

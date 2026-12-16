@@ -52,6 +52,12 @@ inline bool lib_pb::DecodeTag(algo::memptr &buf, u32 &field_number, u8 &wire_typ
     return ok;
 }
 
+// Return the bit of field number FLD in a set of field numbers (SplitFields): bit FLD, or 0
+// for a number of 64 or more, which no such set holds.
+inline u64 lib_pb::FieldBit(u32 fld) {
+    return fld < 64 ? u64(1) << fld : 0;
+}
+
 // -----------------------------------------------------------------------------
 
 // Protobuf uint32: standard varint encoding
